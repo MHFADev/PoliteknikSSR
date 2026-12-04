@@ -260,7 +260,7 @@ export class SupabaseUserRepository implements IUserRepository {
     const { error: insertError } = await adminClient.from("profiles").upsert({
       id: authUser.id,
       full_name: meta.full_name || authUser.email?.split("@")[0] || "User",
-      role: ["siswa", "pembimbing"].includes(meta.role) ? meta.role : "siswa",
+      role: meta.role || "siswa",
       approved: false,
       created_at: authUser.created_at || new Date().toISOString(),
     }).eq("id", authUser.id);
