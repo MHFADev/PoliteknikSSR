@@ -261,7 +261,7 @@ export class SupabaseUserRepository implements IUserRepository {
       id: authUser.id,
       full_name: meta.full_name || authUser.email?.split("@")[0] || "User",
       role: meta.role || "siswa",
-      approved: true,
+      approved: false,
       created_at: authUser.created_at || new Date().toISOString(),
     }).eq("id", authUser.id);
 
@@ -277,7 +277,8 @@ export class SupabaseUserRepository implements IUserRepository {
       .eq("id", authUser.id)
       .single();
 
-    return { user: freshProfile ? this.mapToUser(freshProfile, authUser.email) : null };
+    await supabase.auth.signOut();
+    return { user: null, error: "AKUN_BELUM_DISETUJUI" };
   }
 
   /**
@@ -298,7 +299,7 @@ export class SupabaseUserRepository implements IUserRepository {
     const metadata: Record<string, any> = {
       full_name: fullName,
       role,
-      approved: true,
+      approved: false,
     };
     if (kelas) metadata.kelas = kelas;
     if (jurusanId) metadata.jurusan_id = jurusanId;
@@ -323,7 +324,7 @@ export class SupabaseUserRepository implements IUserRepository {
     if (instansi) updateData.instansi = instansi;
     if (jurusanId) updateData.jurusan_id = jurusanId;
     if (periode) updateData.periode = periode;
-    updateData.approved = true;
+    updateData.approved = false;
 
     if (Object.keys(updateData).length > 0) {
       const { error: profileError } = await admin
