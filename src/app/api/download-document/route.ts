@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,27 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Missing url parameter" }, { status: 400 });
   }
 
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(url);
+  } catch {
+    return NextResponse.json({ error: "Invalid url parameter" }, { status: 400 });
+  }
+  const host = parsedUrl.hostname;
+  const hostAllowed =
+    host === "raw.githubusercontent.com" ||
+    host === "github.com" ||
+    host.endsWith(".supabase.co");
+  if (parsedUrl.protocol !== "https:" || !hostAllowed) {
+    return NextResponse.json({ error: "Host tidak diizinkan" }, { status: 403 });
+  }
+
   try {
     const res = await fetch(url);
     if (!res.ok) {
@@ -33,7 +55,7 @@ export async function GET(request: Request) {
     const headers: Record<string, string> = {
       "Content-Type": contentType,
       "Content-Length": blob.size.toString(),
-      "Access-Control-Allow-Origin": "*",
+      
       "X-Content-Type-Options": "nosniff",
     };
 
