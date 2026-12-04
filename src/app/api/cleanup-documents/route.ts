@@ -1,10 +1,29 @@
-import { createAdminClient } from "@/lib/supabase/server";
+import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    // Hanya cron (CRON_SECRET) atau admin/owner/root yang boleh memicu cleanup
+    const cronSecret = process.env.CRON_SECRET;
+    const authHeader = request.headers.get("authorization");
+    let allowed = !!cronSecret && authHeader === `Bearer ${cronSecret}`;
+    if (!allowed) {
+      const sessionClient = createClient();
+      const { data: { user } } = await sessionClient.auth.getUser();
+      if (user) {
+        const { data: profile } = await createAdminClient()
+          .from("profiles")
+          .select("role")
+          .eq("id", user.id)
+          .single();
+        allowed = !!profile && ["admin", "owner", "root"].includes(profile.role);
+      }
+    }
+    if (!allowed) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
     const supabase = createAdminClient();
     const now = new Date().toISOString();
 
