@@ -445,6 +445,36 @@ export type Database = {
           },
         ]
       }
+      notifications: {
+        Row: {
+          created_at: string
+          id: string
+          is_read: boolean
+          link: string | null
+          message: string | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_read?: boolean
+          link?: string | null
+          message?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_read?: boolean
+          link?: string | null
+          message?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           approved: boolean
@@ -620,15 +650,6 @@ export type Database = {
       }
       delete_user_sessions: { Args: { p_user_id: string }; Returns: undefined }
       is_mentor_of: { Args: { target_student_id: string }; Returns: boolean }
-      redeem_code: {
-        Args: { p_code: string; p_user_id: string }
-        Returns: Json
-      }
-      roll_multi_with_cooldown: {
-        Args: { p_amount: number; p_user_id: string }
-        Returns: Json
-      }
-      roll_with_cooldown: { Args: { p_user_id: string }; Returns: Json }
     }
     Enums: {
       attendance_status: "hadir" | "telat"
