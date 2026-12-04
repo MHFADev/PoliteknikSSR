@@ -30,10 +30,11 @@ export default async function SiswaLayout({ children }: { children: React.ReactN
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("full_name, role, avatar_url")
+    .select("full_name, role, avatar_url, approved")
     .eq("id", user.id)
     .single();
-
+    
+    if (profile && !profile.approved) redirect("/waiting-approval");
   return (
     /* 🔥 Layout utama — bg pake var() biar otomatis ngikut mode gelap/terang */
     <NotificationProvider>
