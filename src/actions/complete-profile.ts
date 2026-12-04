@@ -28,6 +28,10 @@ export async function completeProfile(data: {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: "Sesi tidak ditemukan." }
+  const ALLOWED_ROLES = ["siswa", "pembimbing"]
+  if (!ALLOWED_ROLES.includes(data.role)) {
+    return { error: "Peran tidak valid." }
+  }
 
   const adminSupabase = createAdminClient()
 
@@ -35,7 +39,7 @@ export async function completeProfile(data: {
     .from("profiles")
     .update({
       full_name: data.fullName,
-      role: data.role as any,
+      role: data.role as "siswa" | "pembimbing",
       identity_number: data.identityNumber || null,
       jurusan_id: data.jurusanId || null,
       instansi: data.instansi || null,
