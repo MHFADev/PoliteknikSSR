@@ -30,16 +30,17 @@ export async function GET(request: Request) {
 
     if (!profile) {
       const meta = user.user_metadata || {}
-      const role = searchParams.get("role") || meta.role || "siswa"
+      const requestedRole = searchParams.get("role") || meta.role || "siswa"
+      const role = ["siswa", "pembimbing"].includes(requestedRole) ? requestedRole : "siswa"
       await admin.from("profiles").insert({
         id: user.id,
         full_name: "Pengguna Baru",
         role,
-        approved: true,
+        approved: false,
         avatar_url: meta.avatar_url || meta.picture || null,
         created_at: user.created_at,
       })
-      await admin.auth.admin.updateUserById(user.id, { user_metadata: { role, approved: true } })
+      await admin.auth.admin.updateUserById(user.id, { user_metadata: { role, approved: false } })
     }
 
     return NextResponse.redirect(`${origin}/`)
