@@ -10,7 +10,7 @@ type Notif = { user_id: string; title: string; message?: string; link?: string }
 export async function createNotifications(items: Notif[]): Promise<void> {
   if (!items.length) return;
   try {
-    const db = createAdminClient() as any;
+    const db = createAdminClient();
     await db.from("notifications").insert(items);
   } catch {
     // notif jangan sampai menggagalkan aksi utama
@@ -25,7 +25,7 @@ export async function getUnreadNotificationCounts(): Promise<Record<string, numb
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return {};
 
-  const db = createClient() as any;
+  const db = createClient();
   const { data } = await db
     .from("notifications")
     .select("link")
@@ -49,7 +49,7 @@ export async function markNotificationsRead(link: string): Promise<void> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user || !link) return;
 
-  const db = createClient() as any;
+  const db = createClient();
   await db
     .from("notifications")
     .update({ is_read: true })
