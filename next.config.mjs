@@ -14,6 +14,8 @@ const nextConfig = {
     formats: ["image/avif", "image/webp"],
   },
   experimental: {
+    // Lampiran screenshot laporan maks 5 MB lewat server action.
+    serverActions: { bodySizeLimit: "6mb" },
     // Per-icon/per-modul: barrel import tidak menarik seluruh paket.
     // (lucide-react dihapus: tidak ada di dependencies.)
     optimizePackageImports: [

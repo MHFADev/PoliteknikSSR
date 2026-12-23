@@ -197,3 +197,6 @@
   sukses, 400, 500+retry, tanpa env, rate limit — semua sesuai.
   Pengiriman Discord asli menunggu env DISCORD_REPORT_WEBHOOK valid
   di Vercel + deploy batch optimasi.
+
+## 2026-12-23 — Lapor screenshot + embed satu kolom
+- Embed anti-tumpuk, lampiran screenshot dialog→Discord, kompres client, validasi server.

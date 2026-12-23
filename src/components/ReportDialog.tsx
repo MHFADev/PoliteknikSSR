@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import {
   X,
@@ -11,6 +11,8 @@ import {
   Spinner as Loader2,
   CircleCheck as CheckCircle,
   CircleWarning as AlertCircle,
+  Image as ImageIcon,
+  Trash as Trash2,
 } from "@coolicons/react";
 import { sendReport } from "@/actions/report"
 
@@ -28,16 +30,50 @@ export function ReportDialog({ open, onClose }: Props) {
   const [message, setMessage] = useState("")
   const [sending, setSending] = useState(false)
   const [status, setStatus] = useState<{ ok: boolean; msg: string } | null>(null)
+  const [image, setImage] = useState<File | null>(null)
+  const [preview, setPreview] = useState<string | null>(null)
+  const [compressing, setCompressing] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
+
+  const clearImage = () => {
+    if (preview) URL.revokeObjectURL(preview)
+    setImage(null); setPreview(null)
+    if (fileRef.current) fileRef.current.value = ""
+  }
+
+  const pickImage = async (file: File | undefined) => {
+    if (!file) return
+    if (!["image/png", "image/jpeg", "image/webp", "image/gif"].includes(file.type)) {
+      setStatus({ ok: false, msg: "Screenshot harus berupa gambar PNG, JPG, WebP, atau GIF." }); return
+    }
+    setStatus(null); setCompressing(true)
+    try {
+      let out: File = file
+      if (file.type !== "image/gif" && file.size > 1024 * 1024) {
+        const { default: imageCompression } = await import("browser-image-compression")
+        out = await imageCompression(file, { maxSizeMB: 1, maxWidthOrHeight: 1920, useWebWorker: true })
+      }
+      if (out.size > 5 * 1024 * 1024) {
+        setStatus({ ok: false, msg: "Screenshot maksimal 5 MB. Perkecil dulu ya." }); return
+      }
+      clearImage()
+      setImage(out); setPreview(URL.createObjectURL(out))
+    } catch {
+      setStatus({ ok: false, msg: "Gagal memproses gambar. Coba gambar lain." })
+    } finally { setCompressing(false) }
+  }
 
   const handleSend = async () => {
     if (!message.trim() || sending) return
     setSending(true)
     setStatus(null)
-    const res = await sendReport(type, message.trim())
+    const form = new FormData()
+    if (image) form.append("screenshot", image)
+    const res = await sendReport(type, message.trim(), form)
     setStatus({ ok: !res.error, msg: res.error || "Laporan berhasil dikirim! Terima kasih." })
     setSending(false)
     if (!res.error) {
-      setMessage("")
+      setMessage(""); clearImage()
       setTimeout(() => { setStatus(null); onClose() }, 2000)
     }
   }
@@ -93,6 +129,26 @@ export function ReportDialog({ open, onClose }: Props) {
               style={s({ width: "100%", padding: "10px 12px", borderRadius: "10px", border: "1px solid var(--color-outline)", fontSize: "0.8125rem", lineHeight: "1.6", resize: "vertical", outline: "none", boxSizing: "border-box", fontFamily: "inherit", background: "var(--bg-input)", color: "var(--color-ink)" })}
             />
 
+            <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden
+              onChange={(e) => pickImage(e.target.files?.[0])} />
+            {preview ? (
+              <div style={s({ display: "flex", alignItems: "center", gap: "10px", marginTop: "12px", padding: "8px", borderRadius: "10px", border: "1px solid var(--color-outline)", background: "var(--bg-input)" })}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={preview} alt="Pratinjau screenshot" style={s({ width: "56px", height: "56px", objectFit: "cover", borderRadius: "8px" })} />
+                <div style={s({ flex: "1", minWidth: "0", fontSize: "0.75rem", color: "var(--color-ink-muted)" })}>
+                  Screenshot terlampir ({image ? Math.max(1, Math.round(image.size / 1024)) : 0} KB)
+                </div>
+                <button type="button" onClick={() => fileRef.current?.click()} style={s({ padding: "8px 10px", borderRadius: "8px", border: "1px solid var(--color-outline)", background: "var(--bg-card)", fontSize: "0.75rem", fontWeight: "600", cursor: "pointer", color: "var(--color-ink-muted)" })}>Ganti</button>
+                <button type="button" aria-label="Hapus screenshot" onClick={clearImage} style={s({ padding: "8px", borderRadius: "8px", border: "1px solid var(--color-outline)", background: "var(--bg-card)", cursor: "pointer", color: "#DC2626", display: "flex" })}><Trash2 className="h-4 w-4" /></button>
+              </div>
+            ) : (
+              <button type="button" disabled={compressing} onClick={() => fileRef.current?.click()}
+                style={s({ display: "flex", alignItems: "center", gap: "6px", marginTop: "12px", padding: "10px 14px", minHeight: "44px", borderRadius: "10px", border: "1px dashed var(--color-outline)", background: "var(--bg-input)", fontSize: "0.8125rem", fontWeight: "600", color: "var(--color-ink-muted)", cursor: compressing ? "wait" : "pointer" })}>
+                {compressing ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImageIcon className="h-4 w-4" />}
+                {compressing ? "Memproses gambar..." : "Tambah screenshot masalah (opsional)"}
+              </button>
+            )}
+
             {status && (
               <div style={s({ display: "flex", alignItems: "center", gap: "8px", padding: "8px 12px", borderRadius: "8px", marginTop: "12px", background: status.ok ? "#F0FDF4" : "#FEF2F2", color: status.ok ? "#166534" : "#991B1B", fontSize: "0.8125rem", fontWeight: "500" })}>
                 {status.ok ? <CheckCircle className="h-4 w-4 shrink-0" /> : <AlertCircle className="h-4 w-4 shrink-0" />}
@@ -104,7 +160,7 @@ export function ReportDialog({ open, onClose }: Props) {
               <button onClick={onClose} style={s({ padding: "8px 16px", borderRadius: "10px", border: "1px solid var(--color-outline)", background: "var(--bg-card)", fontSize: "0.8125rem", fontWeight: "600", color: "var(--color-ink-muted)", cursor: "pointer" })}>
                 Batal
               </button>
-              <button onClick={handleSend} disabled={sending || !message.trim()}
+              <button onClick={handleSend} disabled={sending || compressing || !message.trim()}
                 style={s({ display: "flex", alignItems: "center", gap: "6px", padding: "8px 18px", borderRadius: "10px", border: "none", background: !message.trim() ? "var(--color-ink-subtle)" : "linear-gradient(135deg, #6366F1, #4F46E5)", color: "#fff", fontSize: "0.8125rem", fontWeight: "600", cursor: sending || !message.trim() ? "not-allowed" : "pointer", transition: "all 0.15s" })}
               >
                 {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}

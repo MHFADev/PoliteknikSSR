@@ -63,7 +63,29 @@ export function validAvatarUrl(url: string | null | undefined): string | null {
   }
 }
 
+export const REPORT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+export const REPORT_IMAGE_TYPES: Record<string, string> = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/webp": "webp",
+  "image/gif": "gif",
+};
+
+/** Validasi gambar lampiran (client + server memakai aturan sama). */
+export function validateReportImage(type: string, size: number): string | null {
+  if (!REPORT_IMAGE_TYPES[type]) return "Screenshot harus berupa gambar PNG, JPG, WebP, atau GIF.";
+  if (size <= 0) return "File screenshot kosong.";
+  if (size > REPORT_IMAGE_MAX_BYTES) return "Screenshot maksimal 5 MB. Perkecil dulu ya.";
+  return null;
+}
+
+/** Nama file lampiran aman, tidak pernah memakai nama asli dari user. */
+export function reportAttachmentName(type: string): string {
+  return `screenshot-laporan.${REPORT_IMAGE_TYPES[type] ?? "png"}`;
+}
+
 export interface ReportPayloadInput {
+  attachmentName?: string | null;
   type: string;
   message: string;
   fullName: string | null;
@@ -82,20 +104,20 @@ export function buildDiscordReportPayload(input: ReportPayloadInput) {
   const embed: Record<string, unknown> = {
     author: avatar ? { name: reporterName, icon_url: avatar } : { name: reporterName },
     title: truncate(`${meta.icon} ${meta.title}`, 256),
-    description: quoteMessage(input.message),
+    // Satu kolom penuh: field inline bertumpuk jelek di Discord HP sempit.
+    description: `**${meta.icon} ${input.type}** • ${roleLabel}\n\n${quoteMessage(input.message)}`,
     color: meta.color,
     fields: [
-      { name: "Kategori", value: `${meta.icon} ${input.type}`, inline: true },
-      { name: "Role", value: roleLabel, inline: true },
       {
         name: "Pelapor",
         value: truncate(
-          input.email ? `**${reporterName}**\n\`${input.email}\`` : `**${reporterName}**`,
+          input.email ? `**${reporterName}** • \`${input.email}\`` : `**${reporterName}**`,
           1024
         ),
-        inline: true,
+        inline: false,
       },
     ],
+    ...(input.attachmentName ? { image: { url: `attachment://${input.attachmentName}` } } : {}),
     footer: { text: "Sistem Laporan PKL • Politeknik SSR", icon_url: SITE_ICON_URL },
     timestamp: new Date().toISOString(),
   };
@@ -129,21 +151,36 @@ export function isDiscordWebhookUrl(url: string): boolean {
 
 type FetchImpl = typeof fetch;
 
+export interface ReportAttachment { name: string; type: string; data: Blob }
+
 export async function sendDiscordReport(
   webhookUrl: string | undefined,
   payload: unknown,
   fetchImpl: FetchImpl = fetch,
-  timeoutMs = 8000
+  timeoutMs = 8000,
+  attachment?: ReportAttachment | null
 ): Promise<ReportSendResult> {
   if (!webhookUrl) return { ok: false, reason: "not-configured" };
   if (!isDiscordWebhookUrl(webhookUrl)) return { ok: false, reason: "invalid-webhook" };
 
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
+      // Dengan lampiran: multipart payload_json + files[0], embed menunjuk attachment://.
+      let body: BodyInit;
+      const headers: Record<string, string> = {};
+      if (attachment) {
+        const form = new FormData();
+        form.append("payload_json", JSON.stringify(payload));
+        form.append("files[0]", attachment.data, attachment.name);
+        body = form;
+      } else {
+        headers["Content-Type"] = "application/json";
+        body = JSON.stringify(payload);
+      }
       const res = await fetchImpl(webhookUrl, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        headers,
+        body,
         signal: AbortSignal.timeout(timeoutMs),
       });
       if (res.ok) return { ok: true };

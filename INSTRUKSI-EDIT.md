@@ -200,3 +200,7 @@ Zip yang dikembalikan ke Hilmi harus berisi source terbaru + `INSTRUKSI-EDIT.md`
   Kategori/Role/Pelapor, footer + timestamp ISO Discord, username
   webhook "Laporan PKL" + ikon situs. Batas Discord dipatuhi
   (judul 256, field 1024, total 6000), potong rapi berpenanda.
+
+## Aturan fitur Lapor (2026-12-23)
+- Embed Discord satu kolom, JANGAN field inline (bertumpuk jelek di HP sempit).
+- Lampiran screenshot opsional maks 5MB PNG/JPG/WebP/GIF, validasi client+server, nama file buatan server, tidak disimpan, multipart ke webhook + attachment://. bodySizeLimit server action 6mb jangan diturunkan.
