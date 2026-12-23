@@ -40,6 +40,7 @@ export default function AdminLokasiPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [namaLokasi, setNamaLokasi] = useState("");
   const [tempLocation, setTempLocation] = useState({
     latitude: -6.2088,
     longitude: 106.8456,
@@ -65,6 +66,7 @@ export default function AdminLokasiPage() {
       longitude: 106.8456,
       radius_meters: 50,
     };
+    setNamaLokasi("");
     setTempLocation({
       latitude: defaultLoc.latitude,
       longitude: defaultLoc.longitude,
@@ -76,6 +78,7 @@ export default function AdminLokasiPage() {
   function openEdit(loc: Location) {
     setEditing(loc);
     setError(null);
+    setNamaLokasi(loc.nama);
     setTempLocation({
       latitude: loc.latitude,
       longitude: loc.longitude,
@@ -222,7 +225,8 @@ export default function AdminLokasiPage() {
               name="nama"
               type="text"
               required
-              defaultValue={editing?.nama ?? ""}
+              value={namaLokasi}
+              onChange={(e) => setNamaLokasi(e.target.value)}
               placeholder="Gedung Utama Kampus"
               className={styles.formInput}
             />
@@ -233,6 +237,7 @@ export default function AdminLokasiPage() {
           <LocationPicker
             value={tempLocation}
             onChange={(newLoc) => setTempLocation(newLoc)}
+            onPlaceName={(name) => setNamaLokasi(name)}
           />
 
 

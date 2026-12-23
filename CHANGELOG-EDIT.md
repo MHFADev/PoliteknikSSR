@@ -230,3 +230,8 @@
 
 ## 2026-12-23 — Lapor screenshot + embed satu kolom
 - Embed anti-tumpuk, lampiran screenshot dialog→Discord, kompres client, validasi server.
+
+## 2026-12-23 — Peta interaktif setting lokasi GPS
+- Cari lokasi Nominatim + hasil klik, pin draggable, klik peta, flyTo,
+  lingkaran radius+akurasi, lat/lng manual terlipat, nama lokasi terisi
+  dari hasil cari/saran reverse. Leaflet dipin 1.9.4.

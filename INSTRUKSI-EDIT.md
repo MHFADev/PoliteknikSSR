@@ -229,3 +229,15 @@ Zip yang dikembalikan ke Hilmi harus berisi source terbaru + `INSTRUKSI-EDIT.md`
   attendance_records (latitude/longitude/gps_accuracy_m/distance_m/
   location_id/location_name) dari migrasi pkl-4. Kode wajib tetap
   jalan sebelum SQL: default jadwal + insert tanpa kolom bukti.
+
+## Aturan peta setting lokasi (2026-12-23)
+- Jalur utama admin: cari nama tempat (Nominatim OSM, debounce
+  >=650ms, min 3 huruf, accept-language=id) -> klik hasil -> pin
+  digeser cursor/sentuhan atau klik peta. Lat/lng hanya info kecil
+  + mode manual terlipat, BUKAN jalur utama.
+- Leaflet 1.9.4 pin exact + react-leaflet, dynamic import ssr:false
+  (MapPickerInner), tile OpenStreetMap + atribusi wajib tampil,
+  scrollWheelZoom mati (zoom pakai tombol/pinch), lingkaran radius
+  ikut pin+slider, lingkaran akurasi putus-putus saat Pakai Lokasi Saya.
+- Reverse geocode ringan debounce sesudah pin pindah hanya saran nama;
+  hasil cari mengisi Nama Lokasi. Jangan spam Nominatim (rate limit).
