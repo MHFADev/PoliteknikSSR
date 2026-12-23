@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -18,13 +18,28 @@ import { signInWithPassword, requestPasswordReset } from "./actions";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { PasswordEye } from "@/components/ui/PasswordEye";
 import styles from "@/styles/pages/Login.module.css";
+import { safeInternalPath } from "@/lib/attendance-rules";
+import { Suspense } from "react";
 
 const HERO_SLIDES = [
   { src: "/hero/1.jpg", alt: "Politeknik SSR" },
 ];
 
 export default function LoginPage() {
+  return (
+    <Suspense>
+      <LoginForm />
+    </Suspense>
+  );
+}
+
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirectTo = safeInternalPath(
+    searchParams.get("redirectedFrom"),
+    "/"
+  );
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -77,7 +92,7 @@ export default function LoginPage() {
       return;
     }
 
-    router.replace("/");
+    router.replace(redirectTo);
     router.refresh();
   }
 
@@ -330,7 +345,7 @@ export default function LoginPage() {
                   <div style={{ flex: 1, height: "1px", background: "var(--color-outline)" }} />
                 </div>
 
-                <GoogleSignInButton onError={setError} />
+                <GoogleSignInButton redirectTo={redirectTo} onError={setError} />
               </form>
             )}
 

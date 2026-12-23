@@ -123,6 +123,12 @@ create table if not exists public.attendance_records (
   status public.attendance_status not null default 'hadir',
   scanned_at timestamptz not null default now(),
   device_info text,
+  latitude double precision,
+  longitude double precision,
+  gps_accuracy_m double precision,
+  distance_m double precision,
+  location_id uuid, -- FK ke allowed_locations ditambah migrasi pkl-4
+  location_name text,
   unique (session_id, student_id)
 );
 

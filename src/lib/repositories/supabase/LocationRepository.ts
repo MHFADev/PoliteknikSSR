@@ -18,6 +18,7 @@ import { unstable_cache, revalidateTag } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import { LOCATIONS_TAG } from "../cache-tags";
 import type { AllowedLocation, CreateLocationInput } from "../types";
+import { evaluateGeofence, type GeofenceResult } from "@/lib/attendance-rules";
 import type { ILocationRepository } from "../interfaces/ILocationRepository";
 
 /**
@@ -183,29 +184,16 @@ export class SupabaseLocationRepository implements ILocationRepository {
    */
   async verifyLocation(
     latitude: number,
-    longitude: number
-  ): Promise<{ allowed: boolean; locationName?: string }> {
+    longitude: number,
+    accuracy?: number,
+    maxAccuracyM?: number
+  ): Promise<GeofenceResult> {
     const locations = await getCachedLocations();
-
-    // --- Jika tidak ada lokasi terdaftar, izinkan akses dari mana saja ---
-    if (!locations || locations.length === 0) {
-      return { allowed: true };
-    }
-
-    // --- Cek apakah user berada dalam radius salah satu lokasi ---
-    for (const loc of locations) {
-      const distance = haversineDistance(
-        latitude,
-        longitude,
-        loc.latitude,
-        loc.longitude
-      );
-      if (distance <= loc.radiusMeters) {
-        return { allowed: true, locationName: loc.nama };
-      }
-    }
-
-    return { allowed: false };
+    // Tanpa titik terdaftar = tidak terverifikasi (bukan izin bebas).
+    // Dulu keadaan ini mengizinkan dari mana saja — sebab GPS terasa
+    // "tidak bisa"/tidak bekerja. Pesan evaluateGeofence menjelaskan
+    // admin harus mengatur titik dulu.
+    return evaluateGeofence(locations, latitude, longitude, accuracy, maxAccuracyM);
   }
 
   /**

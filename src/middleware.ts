@@ -32,7 +32,7 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   const isAuthRoute = pathname === "/login";
-  const isProtectedRoute = pathname.startsWith("/dashboard");
+  const isProtectedRoute = pathname.startsWith("/dashboard") || pathname === "/absen";
   const isProfileRoute = pathname === "/complete-profile";
   const isWaitingRoute = pathname === "/waiting-approval";
   const isApiRoute = pathname.startsWith("/_next") || pathname.includes(".");
@@ -52,7 +52,7 @@ export async function middleware(request: NextRequest) {
   if (!user) {
     if (isProtectedRoute || isProfileRoute || isWaitingRoute) {
       const redirectUrl = new URL("/login", request.url);
-      redirectUrl.searchParams.set("redirectedFrom", pathname);
+      redirectUrl.searchParams.set("redirectedFrom", pathname + request.nextUrl.search);
       const redirectResponse = NextResponse.redirect(redirectUrl);
       for (const cookie of response.cookies.getAll()) {
         redirectResponse.cookies.set(cookie);
@@ -98,6 +98,9 @@ export async function middleware(request: NextRequest) {
 
   if (isProtectedRoute) {
     if (!approved) return redirectTo("/waiting-approval");
+    if (pathname === "/absen" && role !== "siswa") {
+      return redirectTo(dashboardPathForRole(role));
+    }
     if (!canOpenDashboard(role, pathname)) {
       return redirectTo(dashboardPathForRole(role));
     }
@@ -107,5 +110,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/login", "/complete-profile", "/waiting-approval"],
+  matcher: ["/dashboard/:path*", "/absen", "/login", "/complete-profile", "/waiting-approval"],
 };

@@ -20,6 +20,8 @@ import {
   deleteLocation,
 } from "@/actions/location";
 import { LocationPicker } from "@/components/LocationPicker";
+import { ScheduleCard } from "@/components/attendance/ScheduleCard";
+import { toast } from "@/components/ui/Toast";
 import styles from "@/styles/pages/dashboard/admin/Lokasi.module.css";
 
 type Location = {
@@ -89,7 +91,7 @@ export default function AdminLokasiPage() {
 
     const form = new FormData(e.currentTarget);
     const nama = form.get("nama") as string;
-    const radius_meters = parseFloat(form.get("radius_meters") as string);
+    const radius_meters = tempLocation.radius_meters;
 
     if (isNaN(radius_meters) || radius_meters < 1) {
       setError("Radius harus lebih dari 0.");
@@ -124,6 +126,7 @@ export default function AdminLokasiPage() {
 
     setModalOpen(false);
     setEditing(null);
+    toast(editing ? "Titik lokasi diperbarui." : "Titik lokasi ditambahkan. Presensi GPS aktif.");
     loadLocations();
   }
 
@@ -133,7 +136,8 @@ export default function AdminLokasiPage() {
 
   const confirmDeleteAction = async () => {
     if (!confirmDeleteId) return;
-    await deleteLocation(confirmDeleteId);
+    const res = await deleteLocation(confirmDeleteId);
+    toast(res.success ? "Titik lokasi dihapus." : (res.message ?? "Gagal menghapus lokasi."), res.success ? "success" : "error");
     setConfirmDeleteId(null);
     loadLocations();
   };
@@ -143,15 +147,16 @@ export default function AdminLokasiPage() {
       <div className={styles.pageHeader}>
         <h1>Lokasi GPS</h1>
         <p>
-          Atur lokasi yang diizinkan untuk verifikasi GPS saat login. Siswa
-          hanya bisa login jika berada dalam radius lokasi ini
+          Atur titik GPS dan jadwal presensi. Siswa hanya terhitung absen
+          bila scan QR di dalam radius titik ini, pada hari dan jam aktif.
+          Tanpa titik lokasi, presensi ditolak server.
         </p>
       </div>
 
       <Card>
         <CardHeader
           title="Daftar Lokasi"
-          subtitle="Siswa harus berada dalam radius salah satu lokasi ini untuk login"
+          subtitle="Siswa harus berada dalam radius salah satu titik ini saat scan QR"
           action={
             <Button onClick={openAdd}>
               <Plus className="h-4 w-4" />
@@ -166,8 +171,8 @@ export default function AdminLokasiPage() {
           </div>
         ) : locations.length === 0 ? (
           <p className={styles.emptyState}>
-            Belum ada lokasi. Tambahkan lokasi untuk mengaktifkan verifikasi
-            GPS.
+            Belum ada titik lokasi — presensi siswa saat ini DITOLAK server.
+            Tambahkan titik di lokasi PKL untuk mengaktifkan absensi.
           </p>
         ) : (
           <div className={styles.locationList}>
@@ -199,6 +204,8 @@ export default function AdminLokasiPage() {
         )}
       </Card>
 
+      <ScheduleCard />
+
       <Modal
         open={modalOpen}
         onClose={() => {
@@ -221,65 +228,13 @@ export default function AdminLokasiPage() {
             />
           </div>
 
-          <div className={styles.formGroup}>
-            <label className={styles.formLabel}>Latitude</label>
-            <input
-              type="number"
-              step="any"
-              required
-              value={tempLocation.latitude}
-              onChange={(e) =>
-                setTempLocation({
-                  ...tempLocation,
-                  latitude: parseFloat(e.target.value) || 0,
-                })
-              }
-              placeholder="-6.2088"
-              className={styles.formInput}
-            />
-          </div>
 
-          <div className={styles.formGroup}>
-            <label className={styles.formLabel}>Longitude</label>
-            <input
-              type="number"
-              step="any"
-              required
-              value={tempLocation.longitude}
-              onChange={(e) =>
-                setTempLocation({
-                  ...tempLocation,
-                  longitude: parseFloat(e.target.value) || 0,
-                })
-              }
-              placeholder="106.8456"
-              className={styles.formInput}
-            />
-          </div>
 
           <LocationPicker
             value={tempLocation}
             onChange={(newLoc) => setTempLocation(newLoc)}
           />
 
-          <div className={styles.formGroup}>
-            <label className={styles.formLabel}>Radius (meter)</label>
-            <input
-              name="radius_meters"
-              type="number"
-              required
-              min={1}
-              value={tempLocation.radius_meters}
-              onChange={(e) =>
-                setTempLocation({
-                  ...tempLocation,
-                  radius_meters: parseFloat(e.target.value) || 100,
-                })
-              }
-              placeholder="100"
-              className={styles.formInput}
-            />
-          </div>
 
           {error && <p className={styles.formError}>{error}</p>}
 

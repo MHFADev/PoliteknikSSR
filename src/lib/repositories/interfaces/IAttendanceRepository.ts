@@ -44,7 +44,15 @@ export interface IAttendanceRepository {
   verifyAndRecordAttendance(
     scannedToken: string,
     studentId: string,
-    clientTime?: Date
+    clientTime?: Date,
+    gps?: {
+      latitude: number;
+      longitude: number;
+      accuracyMeters?: number;
+      distanceMeters?: number;
+      locationId?: string;
+      locationName?: string;
+    }
   ): Promise<{ status: AttendanceStatus; error?: string }>;
 
   /**

@@ -45,9 +45,11 @@ type ScanState =
  */
 interface QRScannerProps {
   gpsReady?: boolean;
+  gpsDisabledReason?: string;
+  coords?: { latitude: number; longitude: number; accuracy?: number };
 }
 
-export function QRScanner({ gpsReady = true }: QRScannerProps) {
+export function QRScanner({ gpsReady = true, gpsDisabledReason, coords }: QRScannerProps) {
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const [state, setState] = useState<ScanState>("idle");
   const [message, setMessage] = useState<string>("");
@@ -200,22 +202,27 @@ export function QRScanner({ gpsReady = true }: QRScannerProps) {
           // GPS diambil saat scan dan diverifikasi di server. Bila GPS
           // gagal/ditolak, koordinat kosong dikirim — server menolak hanya
           // bila geofence memang dikonfigurasi untuk siswa ini.
-          const coords = await new Promise<{ latitude?: number; longitude?: number }>((resolve) => {
+          const fresh = await new Promise<{ latitude?: number; longitude?: number; accuracy?: number }>((resolve) => {
             if (typeof navigator === "undefined" || !navigator.geolocation) {
-              resolve({});
+              resolve(coords ?? {});
               return;
             }
             navigator.geolocation.getCurrentPosition(
-              (pos) => resolve({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
-              () => resolve({}),
-              { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+              (pos) => resolve({
+                latitude: pos.coords.latitude,
+                longitude: pos.coords.longitude,
+                accuracy: pos.coords.accuracy,
+              }),
+              () => resolve(coords ?? {}),
+              { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
             );
           });
           const result = await submitAttendance(
             decodedText,
             new Date().toISOString(),
-            coords.latitude,
-            coords.longitude,
+            fresh.latitude,
+            fresh.longitude,
+            fresh.accuracy,
           ) as any;
           if (result.success) {
             setState("success");
@@ -341,7 +348,7 @@ export function QRScanner({ gpsReady = true }: QRScannerProps) {
         <div className={styles.btnGroup}>
           <Button variant="blue" onClick={startScanning} disabled={!gpsReady}>
             <Camera className="h-4 w-4 mr-2" />
-            {!gpsReady ? "Menunggu lokasi..." : state === "error" ? "Coba Scan Lagi" : "Mulai Scan QR"}
+            {!gpsReady ? (gpsDisabledReason ?? "Menunggu lokasi...") : state === "error" ? "Coba Scan Lagi" : "Mulai Scan QR"}
           </Button>
           {state === "error" && (
             <Button

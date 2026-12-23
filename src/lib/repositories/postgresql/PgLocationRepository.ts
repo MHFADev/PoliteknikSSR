@@ -8,6 +8,7 @@
 import { query } from "@/lib/postgres";
 import type { AllowedLocation, CreateLocationInput } from "../types";
 import type { ILocationRepository } from "../interfaces/ILocationRepository";
+import { evaluateGeofence, type GeofenceResult } from "@/lib/attendance-rules";
 
 /**
  * haversineDistance — Hitung jarak antara dua titik koordinat (meter)
@@ -140,33 +141,17 @@ export class PgLocationRepository implements ILocationRepository {
    */
   async verifyLocation(
     latitude: number,
-    longitude: number
-  ): Promise<{ allowed: boolean; locationName?: string }> {
+    longitude: number,
+    accuracy?: number,
+    maxAccuracyM?: number
+  ): Promise<GeofenceResult> {
     try {
       const result = await query(
-        `SELECT id, nama, latitude, longitude, radius_meters
-         FROM allowed_locations`
+        `SELECT id, nama, latitude, longitude, radius_meters FROM allowed_locations`
       );
-
-      if (result.rows.length === 0) {
-        return { allowed: true };
-      }
-
-      for (const loc of result.rows) {
-        const distance = haversineDistance(
-          latitude,
-          longitude,
-          loc.latitude,
-          loc.longitude
-        );
-        if (distance <= loc.radius_meters) {
-          return { allowed: true, locationName: loc.nama };
-        }
-      }
-
-      return { allowed: false };
+      return evaluateGeofence(result.rows.map(mapLocation), latitude, longitude, accuracy, maxAccuracyM);
     } catch {
-      return { allowed: true };
+      return evaluateGeofence([], latitude, longitude, accuracy, maxAccuracyM);
     }
   }
 

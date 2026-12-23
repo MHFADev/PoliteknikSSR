@@ -3,7 +3,6 @@
 import { Repositories } from "@/lib/repositories";
 import {
   requireCaller,
-  getMentorId,
   ACCESS_DENIED,
   ADMIN_ROLES,
   isValidCoordinates,
@@ -51,18 +50,32 @@ export async function checkLoginLocation(latitude: number, longitude: number) {
     await Repositories.users().signOut();
     return {
       allowed: false,
-      error: "Anda tidak berada di lokasi yang diizinkan. Pastikan GPS aktif dan Anda berada di area kampus.",
+      error: result.message,
     };
   }
 
   return { allowed: true };
 }
 
-export async function verifyAttendanceLocation(latitude: number, longitude: number) {
+export async function verifyAttendanceLocation(
+  latitude: number,
+  longitude: number,
+  accuracy?: number
+) {
   const caller = await requireCaller();
-  if (!caller) return { allowed: false };
-  if (!isValidCoordinates(latitude, longitude)) return { allowed: false };
-  return Repositories.location().verifyLocation(latitude, longitude);
+  if (!caller)
+    return { allowed: false, reason: "invalid-coords" as const, message: ACCESS_DENIED };
+  if (!isValidCoordinates(latitude, longitude))
+    return {
+      allowed: false,
+      reason: "invalid-coords" as const,
+      message: "Koordinat GPS tidak valid. Aktifkan GPS lalu coba lagi.",
+    };
+  const { getResolvedAttendanceSettings } = await import(
+    "@/lib/repositories/supabase/AttendanceRepository"
+  );
+  const { maxGpsAccuracyM } = await getResolvedAttendanceSettings();
+  return Repositories.location().verifyLocation(latitude, longitude, accuracy, maxGpsAccuracyM);
 }
 
 export async function hasLocationsConfigured() {
@@ -130,10 +143,10 @@ export async function deleteLocation(id: string) {
 }
 
 export async function needsGpsCheck(): Promise<boolean> {
+  // GPS presensi wajib untuk semua siswa, punya pembimbing atau tidak.
   try {
     const caller = await requireCaller(["siswa"]);
-    if (!caller) return false;
-    return !!(await getMentorId(caller.id));
+    return !!caller;
   } catch {
     return false;
   }

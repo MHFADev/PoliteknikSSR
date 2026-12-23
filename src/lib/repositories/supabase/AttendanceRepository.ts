@@ -20,9 +20,15 @@
 
 import { cache } from "react";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
-import { getMentorId } from "@/lib/auth/guard";
 import { getAppSettings } from "./app-settings";
 import { verifyAnyToken, generateDailyToken } from "@/lib/qr-token";
+import {
+  DEFAULT_SCHEDULE,
+  evaluateSchedule,
+  extractQrToken,
+  wibParts,
+  type AttendanceSchedule,
+} from "@/lib/attendance-rules";
 import { randomUUID } from "crypto";
 import type {
   AttendanceSession,
@@ -31,55 +37,48 @@ import type {
 } from "../types";
 import type { IAttendanceRepository } from "../interfaces/IAttendanceRepository";
 
-// app_settings dari cache bersama; mentor_id dedupe per request
-// (jalur presensi menanyakannya juga untuk cek GPS). getSettings
-// sendiri di-dedupe: presensi QR permanen memanggilnya dua kali.
+export interface AttendanceSettingsResolved {
+  schedule: AttendanceSchedule;
+  qrExpiryHours: number;
+  maxGpsAccuracyM: number;
+}
+
+/**
+ * Jadwal presensi global yang diatur admin/owner/root di app_settings
+ * adalah otoritas (jam masuk, batas terlambat, batas scan, hari aktif).
+ * Kolom checkout_time/work_days/max_gps_accuracy_m lahir dari migrasi
+ * pkl-4; sebelum SQL dijalankan nilainya null dan default dipakai,
+ * jadi kode tetap jalan. Mentor settings tidak lagi menimpa jadwal
+ * global agar setting admin benar-benar berlaku untuk semua siswa.
+ */
 const getSettings = cache(
-  async (
-    studentId?: string
-  ): Promise<{ lateTime: string; qrExpiryHours: number; workDays: number[] }> => {
-    let lateTime = "08:10";
-    let qrExpiryHours = 12;
-    let workDays: number[] = [1, 2, 3, 4, 5];
-
-    try {
-      const [appCfg, mentorId] = await Promise.all([
-        getAppSettings(),
-        studentId ? getMentorId(studentId) : Promise.resolve(null),
-      ]);
-
-      let mentorLate: string | null = null;
-      if (mentorId) {
-        const { data: ms } = await createAdminClient().from("mentor_settings").select("late_time, work_days").eq("mentor_id", mentorId).maybeSingle();
-        mentorLate = ms?.late_time || null;
-        if (Array.isArray(ms?.work_days)) workDays = ms.work_days as number[];
-      }
-
-      if (mentorLate) lateTime = mentorLate;
-      else if (appCfg?.late_time) lateTime = appCfg.late_time;
-      if (appCfg?.qr_expiry_hours) qrExpiryHours = appCfg.qr_expiry_hours;
-    } catch {}
-
-    return { lateTime, qrExpiryHours, workDays };
+  async (): Promise<AttendanceSettingsResolved> => {
+    const appCfg = await getAppSettings().catch(() => null);
+    const workDays =
+      Array.isArray(appCfg?.work_days) && appCfg.work_days.length > 0
+        ? appCfg.work_days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6)
+        : DEFAULT_SCHEDULE.workDays;
+    return {
+      schedule: {
+        entryTime: appCfg?.entry_time || DEFAULT_SCHEDULE.entryTime,
+        lateTime: appCfg?.late_time || DEFAULT_SCHEDULE.lateTime,
+        checkoutTime: appCfg?.checkout_time || DEFAULT_SCHEDULE.checkoutTime,
+        workDays: workDays.length > 0 ? workDays : DEFAULT_SCHEDULE.workDays,
+      },
+      qrExpiryHours: appCfg?.qr_expiry_hours || 12,
+      maxGpsAccuracyM:
+        appCfg?.max_gps_accuracy_m && appCfg.max_gps_accuracy_m > 0
+          ? appCfg.max_gps_accuracy_m
+          : 100,
+    };
   }
 );
+
+export { getSettings as getResolvedAttendanceSettings };
 
 // Kolom sesi/record yang benar-benar dipetakan ke domain.
 const SESSION_COLUMNS = "id, session_date, token, expires_at, created_by, created_at";
 const RECORD_COLUMNS = "id, session_id, student_id, scanned_at, status";
-
-/**
- * isOnTimeByScanTime — Tentukan apakah scan terjadi sebelum jam batas telat
- * @param lateTime — Format "HH:MM" dari settings admin
- * @returns true jika hadir tepat waktu, false jika telat
- */
-function isOnTimeByScanTime(lateTime: string, checkTime?: Date): boolean {
-  const now = checkTime || new Date();
-  const [lateHour, lateMinute] = lateTime.split(":").map(Number);
-  const wibMinutes = (now.getUTCHours() * 60 + now.getUTCMinutes() + 420) % 1440;
-  const cutoffMinutes = lateHour * 60 + lateMinute;
-  return wibMinutes < cutoffMinutes;
-}
 
 export class SupabaseAttendanceRepository implements IAttendanceRepository {
   /**
@@ -88,7 +87,7 @@ export class SupabaseAttendanceRepository implements IAttendanceRepository {
    */
   async getTodaySession(): Promise<AttendanceSession | null> {
     const supabase = createClient();
-    const today = new Date().toISOString().slice(0, 10);
+    const today = wibParts(new Date()).date;
 
     const { data } = await supabase
       .from("attendance_sessions")
@@ -172,19 +171,31 @@ export class SupabaseAttendanceRepository implements IAttendanceRepository {
   async verifyAndRecordAttendance(
     scannedToken: string,
     studentId: string,
-    clientTime?: Date
+    clientTime?: Date,
+    gps?: {
+      latitude: number;
+      longitude: number;
+      accuracyMeters?: number;
+      distanceMeters?: number;
+      locationId?: string;
+      locationName?: string;
+    }
   ): Promise<{ status: AttendanceStatus; error?: string }> {
     const supabase = createClient();
     const adminSupabase = createAdminClient();
 
     // --- Verifikasi token QR ---
-    const verification = await verifyAnyToken(scannedToken, process.env.QR_SIGNING_SECRET!);
+    const token = extractQrToken(scannedToken);
+    if (!token) {
+      return { status: "hadir", error: "QR tidak dikenali. Scan QR presensi resmi dari admin." };
+    }
+    const verification = await verifyAnyToken(token, process.env.QR_SIGNING_SECRET!);
     if (!verification.valid) {
       return { status: "hadir", error: verification.reason };
     }
 
     let sessionId: string;
-    const todayDate = new Date().toISOString().slice(0, 10);
+    const todayDate = wibParts(new Date()).date;
 
     if (verification.payload.type === "daily") {
       // --- QR Harian: cari sesi yang sesuai dari database ---
@@ -218,7 +229,7 @@ export class SupabaseAttendanceRepository implements IAttendanceRepository {
 
       if (!todaySession) {
         const newSessionId = randomUUID();
-        const { qrExpiryHours: durationHours } = await getSettings(studentId);
+        const { qrExpiryHours: durationHours } = await getSettings();
         const expiresAt = new Date(Date.now() + durationHours * 60 * 60 * 1000);
         const token = await generateDailyToken(
           {
@@ -252,37 +263,43 @@ export class SupabaseAttendanceRepository implements IAttendanceRepository {
       return { status: "hadir", error: "Jenis QR tidak dikenali." };
     }
 
-    // --- Tentukan status hadir/telat berdasarkan jam batas telat pembimbing/admin ---
-    const { lateTime, workDays } = await getSettings(studentId);
-
-    // Validasi: hari ini termasuk hari kerja pembimbing?
-    // Jam SERVER saja — clientTime tidak dipercaya (bisa dipalsukan untuk
-    // menghindari status telat / backdate scanned_at).
+    // --- Jadwal global admin + jam SERVER WIB ---
+    // clientTime tidak dipercaya (bisa dipalsukan untuk menghindari
+    // status telat / backdate scanned_at).
     void clientTime;
     const scanDate = new Date();
-    const jakartaDate = new Date(scanDate.getTime() + 7 * 60 * 60 * 1000);
-    const scanWeekday = jakartaDate.getUTCDay();
-    if (workDays.length > 0 && !workDays.includes(scanWeekday)) {
-      const dayNames = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
-      return {
-        status: "hadir",
-        error: `Hari ${dayNames[scanWeekday]} bukan hari masuk PKL pembimbingmu. Hubungi pembimbing jika ini keliru.`,
-      };
+    const { schedule } = await getSettings();
+    const verdict = evaluateSchedule(schedule, scanDate);
+    if (!verdict.allowed) {
+      return { status: verdict.status, error: verdict.message };
     }
+    const status: AttendanceStatus = verdict.status;
 
-    const isOnTime = isOnTimeByScanTime(lateTime, scanDate);
-    const status: AttendanceStatus = isOnTime ? "hadir" : "telat";
-
-    // --- Simpan record presensi dengan timestamp SERVER ---
-    const { error } = await adminSupabase.from("attendance_records").insert({
+    // --- Simpan record presensi dengan timestamp SERVER + bukti GPS ---
+    const baseRecord = {
       session_id: sessionId,
       student_id: studentId,
       status,
       scanned_at: scanDate.toISOString(),
-    });
+    };
+    let { error } = gps
+      ? await adminSupabase.from("attendance_records").insert({
+          ...baseRecord,
+          latitude: gps.latitude,
+          longitude: gps.longitude,
+          gps_accuracy_m: gps.accuracyMeters ?? null,
+          distance_m: gps.distanceMeters ?? null,
+          location_id: gps.locationId ?? null,
+          location_name: gps.locationName ?? null,
+        } as any) // kolom pkl-4
+      : await adminSupabase.from("attendance_records").insert(baseRecord);
+    if (error && gps && /latitude|longitude|gps_accuracy|distance_m|location_/i.test(error.message)) {
+      // Migrasi pkl-4 belum dijalankan: kolom bukti GPS belum ada.
+      // Presensi tetap tercatat; bukti GPS mulai tersimpan sesudah SQL.
+      ({ error } = await adminSupabase.from("attendance_records").insert(baseRecord));
+    }
 
     if (error) {
-      // Kode 23505 = unique_violation → siswa sudah presensi hari ini
       if (error.code === "23505") {
         return { status, error: "Kamu sudah melakukan presensi hari ini." };
       }

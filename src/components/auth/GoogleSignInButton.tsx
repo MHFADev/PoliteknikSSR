@@ -106,8 +106,10 @@ const FALLBACK_BUTTON_STYLE: React.CSSProperties = {
 
 export function GoogleSignInButton({
   onError,
+  redirectTo = "/",
 }: {
   onError: (message: string | null) => void;
+  redirectTo?: string;
 }) {
   const router = useRouter();
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
@@ -141,10 +143,10 @@ export function GoogleSignInButton({
       }
       // Root page + layout dashboard yang menentukan complete-profile /
       // waiting-approval / dashboard sesuai profil & approved.
-      router.replace("/");
+      router.replace(redirectTo);
       router.refresh();
     },
-    [onError, router],
+    [onError, router, redirectTo],
   );
 
   useEffect(() => {
@@ -197,7 +199,7 @@ export function GoogleSignInButton({
   async function handleFallback() {
     setBusy(true);
     onError(null);
-    const result = await signInWithGoogle();
+    const result = await signInWithGoogle(undefined, redirectTo);
     if (result.error) {
       onError(result.error);
       setBusy(false);

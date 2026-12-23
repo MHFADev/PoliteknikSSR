@@ -49,7 +49,10 @@ export function QRGeneratorCard({
     // Library qrcode hanya dimuat saat ada sesi QR yang perlu digambar.
     import("qrcode")
       .then(({ default: QRCode }) =>
-        QRCode.toDataURL(session.token, {
+        // QR berisi URL absen, bukan token mentah: scan pakai kamera HP
+        // langsung membuka browser ke halaman presensi (login dulu bila
+        // belum, lalu kembali ke sini). Token tetap HMAC umur sesi.
+        QRCode.toDataURL(`${window.location.origin}/absen?t=${encodeURIComponent(session.token)}`, {
           margin: 1,
           width: 280,
           color: { dark: "#3572EF" },
@@ -150,8 +153,9 @@ export function QRGeneratorCard({
       </div>
 
       <p className={styles.helperText}>
-        Tampilkan QR ini di layar/proyektor. Siswa scan lewat menu Absensi QR di
-        dashboard masing-masing.
+        Tampilkan QR ini di layar/proyektor. Siswa bisa scan pakai kamera HP
+        (langsung membuka halaman absen) atau menu Absensi QR di dashboard.
+        Presensi hanya terhitung bila GPS siswa di dalam radius lokasi PKL.
       </p>
     </Card>
   );

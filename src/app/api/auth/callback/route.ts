@@ -50,7 +50,9 @@ export async function GET(request: Request) {
       await admin.auth.admin.updateUserById(user.id, { user_metadata: { role, approved: false } })
     }
 
-    return NextResponse.redirect(`${origin}/`)
+    const { safeInternalPath } = await import("@/lib/attendance-rules")
+    const next = safeInternalPath(searchParams.get("next"), "/")
+    return NextResponse.redirect(`${origin}${next}`)
   } catch (err) {
     console.error("[auth/callback] error:", err)
     return NextResponse.redirect(`${origin}/login?error=Terjadi kesalahan saat autentikasi`)

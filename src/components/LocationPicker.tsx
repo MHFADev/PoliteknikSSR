@@ -34,6 +34,8 @@ const MapPicker = dynamic(() => import("./MapPickerInner").then((m) => m.MapPick
 
 export function LocationPicker({ value, onChange }: LocationPickerProps) {
   const [geoError, setGeoError] = useState<string | null>(null);
+  const [accuracy, setAccuracy] = useState<number | null>(null);
+  const [locating, setLocating] = useState(false);
 
   const autoLocateUser = async () => {
     if (!navigator.geolocation) {
@@ -41,12 +43,16 @@ export function LocationPicker({ value, onChange }: LocationPickerProps) {
       return;
     }
 
+    setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        const { latitude, longitude } = position.coords;
+        const { latitude, longitude, accuracy: acc } = position.coords;
+        setAccuracy(Math.round(acc));
+        setLocating(false);
         onChange({ ...value, latitude, longitude });
       },
       (error) => {
+        setLocating(false);
         const msg =
           error.code === 1
             ? "Izin lokasi ditolak. Harap izinkan akses lokasi."
@@ -92,10 +98,10 @@ export function LocationPicker({ value, onChange }: LocationPickerProps) {
           type="button"
           onClick={autoLocateUser}
           className={styles.locateButton}
-          title="Dapatkan Lokasi Saat Ini"
+          title="Pakai lokasi saya sekarang sebagai titik PKL"
         >
           <LocateFixed className="w-4 h-4" />
-          GPS Saya
+          {locating ? "Mencari GPS…" : "Pakai Lokasi Saya"}
         </button>
       </div>
 
@@ -106,6 +112,9 @@ export function LocationPicker({ value, onChange }: LocationPickerProps) {
           <MapPin className="w-3 h-3" />
           <span>
             Lat: {value.latitude.toFixed(6)}, Lng: {value.longitude.toFixed(6)}
+            {accuracy !== null && (
+              <> — akurasi GPS saat diambil ±{accuracy} m{accuracy > 50 ? " (kurang pas, coba di area terbuka)" : ""}</>
+            )}
           </span>
         </div>
       </div>
@@ -124,6 +133,22 @@ export function LocationPicker({ value, onChange }: LocationPickerProps) {
             onChange({ ...value, radius_meters: parseInt(e.target.value, 10) })
           }
           className={styles.radiusSlider}
+        />
+        <label className={styles.radiusLabel} htmlFor="radius-meters-input">
+          Atau ketik radius (meter):
+        </label>
+        <input
+          id="radius-meters-input"
+          type="number"
+          min={10}
+          max={10000}
+          step={5}
+          value={value.radius_meters}
+          onChange={(e) =>
+            onChange({ ...value, radius_meters: parseFloat(e.target.value) || 10 })
+          }
+          className={styles.coordInput}
+          style={{ maxWidth: 160, minHeight: 44 }}
         />
         <div className={styles.radiusTicks}>
           <span>10m</span>

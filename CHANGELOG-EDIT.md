@@ -1,5 +1,35 @@
 # CHANGELOG-EDIT
 
+## 2026-12-23 — GPS presensi wajib + QR kamera HP + jadwal admin (lokal, belum deploy)
+
+- Diagnosis GPS "ga bisa": QR berisi token mentah (kamera HP tidak
+  membuka web), GPS dilewati bila siswa tanpa pembimbing/lokasi
+  kosong, UI bilang tetap bisa scan di luar radius, akurasi diabaikan
+  + posisi basi 60 dtk, jadwal hanya batas telat, tanggal UTC.
+- Aturan murni baru src/lib/attendance-rules.ts + 13 unit test:
+  geofence jarak/radius/akurasai, jadwal WIB, redirect aman, token QR.
+- Server: GPS wajib semua siswa, luar radius ditolak berpesan jarak
+  vs radius, akurasi buruk diminta ulang, jadwal global admin
+  (masuk/terlambat/pulang/hari aktif) jam server WIB, bukti GPS
+  tersimpan bila kolom pkl-4 ada (fallback sebelum SQL).
+- QR berisi URL /absen?t=TOKEN; /absen terproteksi, belum login
+  diarahkan login lalu kembali (email + Google GIS + fallback OAuth).
+- Siswa: status GPS hidup jarak/akurasi/dalam-luar, tombol scan/absen
+  nonaktif beralasan jelas. Admin Lokasi: picker akurasi ±m + radius
+  slider/angka + kartu Jadwal Masuk PKL, toast, copy presensi.
+- File: attendance-rules, actions/attendance+location+auth,
+  AttendanceRepository, LocationRepository(+Pg), app-settings,
+  middleware, login, GoogleSignInButton, callback, app/absen,
+  siswa/absensi, QRScanner, QRGeneratorCard, LocationPicker,
+  admin/lokasi, components/attendance/*, scripts test, schema.sql.
+- SQL: your_files/pkl-4-gps-jadwal-presensi.sql (idempotent).
+- Verifikasi: unit 13/13, guard 9/9, tsc bersih, build hijau,
+  Playwright harness 12 PASS (inside/outside/denied, jadwal admin,
+  redirect /absen->login bawa token, geolocation denied, nol scroll
+  horizontal 375/1280), screenshot gps-jadwal-375/1280.
+- Belum teruji: GPS + kamera HP fisik, login asli siswa, SQL pkl-4
+  di DB live, titik lokasi asli admin.
+
 ## 2026-12-23 — Format embed Discord fitur Lapor dirapikan (lokal, belum deploy)
 
 - Embed baru src/lib/report.ts: pengirim "Laporan PKL" + ikon situs,

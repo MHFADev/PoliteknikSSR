@@ -51,8 +51,10 @@ export interface ILocationRepository {
    */
   verifyLocation(
     latitude: number,
-    longitude: number
-  ): Promise<{ allowed: boolean; locationName?: string }>;
+    longitude: number,
+    accuracy?: number,
+    maxAccuracyM?: number
+  ): Promise<import("@/lib/attendance-rules").GeofenceResult>;
 
   /**
    * hasLocations — Cek apakah ada lokasi yang terdaftar

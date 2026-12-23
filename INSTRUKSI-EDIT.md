@@ -162,8 +162,9 @@ Zip yang dikembalikan ke Hilmi harus berisi source terbaru + `INSTRUKSI-EDIT.md`
 - complete-profile sekali saja; sesudah approved/lengkap role terkunci.
 - Review izin/nilai/sertifikat: pembimbing hanya siswa bimbingannya
   (`canReviewStudent`), admin/owner/root semua.
-- Token QR tidak pernah dikirim ke siswa. Presensi: jam server,
-  GPS dalam radius bila lokasi terkonfigurasi + siswa berpembimbing.
+- Token QR tidak pernah dikirim ke siswa sebagai data. Presensi: jam
+  server WIB, GPS WAJIB dalam radius untuk semua siswa (lihat aturan
+  GPS + jadwal di bawah).
 - API route wajib auth+role; download hanya dokumen terdaftar milik
   pemanggil/admin, bukan proxy URL bebas. Upload bucket+tipe allowlist.
 - Pengecualian publik yang disengaja: `getClasses` + `getStudyPrograms`
@@ -204,3 +205,27 @@ Zip yang dikembalikan ke Hilmi harus berisi source terbaru + `INSTRUKSI-EDIT.md`
 ## Aturan fitur Lapor (2026-12-23)
 - Embed Discord satu kolom, JANGAN field inline (bertumpuk jelek di HP sempit).
 - Lampiran screenshot opsional maks 5MB PNG/JPG/WebP/GIF, validasi client+server, nama file buatan server, tidak disimpan, multipart ke webhook + attachment://. bodySizeLimit server action 6mb jangan diturunkan.
+
+## Aturan GPS + jadwal presensi (2026-12-23, jangan dilonggarkan)
+- Aturan murni di src/lib/attendance-rules.ts (evaluateGeofence,
+  evaluateSchedule, safeInternalPath, extractQrToken), uji
+  `node scripts/test-attendance-rules.mjs` harus hijau.
+- GPS wajib semua siswa: tanpa titik lokasi terdaftar presensi
+  DITOLAK (bukan izin bebas), di luar radius ditolak dengan pesan
+  jarak vs radius, akurasi > ambang (default ±100 m, setting admin)
+  diminta ulang. Server yang menghitung haversine; client hanya
+  menampilkan status hidup (useGpsCheck + GpsStatusCard).
+- QR presensi berisi URL <origin>/absen?t=TOKEN (scan kamera HP
+  membuka browser), token HMAC umur sesi. /absen terproteksi
+  middleware; belum login -> /login?redirectedFrom=/absen?t=... dan
+  sesudah login email/Google kembali ke tujuan. Redirect hanya path
+  internal via safeInternalPath (open-redirect dilarang).
+- Jadwal global admin/owner/root di app_settings (entry_time,
+  late_time, checkout_time, work_days, max_gps_accuracy_m) adalah
+  otoritas; mentor settings tidak menimpa. Scan dibuka 2 jam sebelum
+  jam masuk, >= batas terlambat = telat, > batas scan ditolak,
+  hari non-aktif ditolak. Semua jam server WIB.
+- Kolom checkout_time/work_days/max_gps_accuracy_m + bukti GPS
+  attendance_records (latitude/longitude/gps_accuracy_m/distance_m/
+  location_id/location_name) dari migrasi pkl-4. Kode wajib tetap
+  jalan sebelum SQL: default jadwal + insert tanpa kolom bukti.

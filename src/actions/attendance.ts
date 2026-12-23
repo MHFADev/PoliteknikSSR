@@ -4,10 +4,19 @@ import { Repositories } from "@/lib/repositories";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { APP_SETTINGS_TAG } from "@/lib/repositories/cache-tags";
 import { getAppSettings } from "@/lib/repositories/supabase/app-settings";
-import { getMentorId } from "@/lib/auth/guard";
-import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { getResolvedAttendanceSettings } from "@/lib/repositories/supabase/AttendanceRepository";
+import { createAdminClient } from "@/lib/supabase/server";
 import { randomUUID } from "crypto";
 import { generateDailyToken } from "@/lib/qr-token";
+import {
+  DEFAULT_SCHEDULE,
+  evaluateSchedule,
+  extractQrToken,
+  validateSchedule,
+  wibParts,
+  type AttendanceSchedule,
+  type GeofenceResult,
+} from "@/lib/attendance-rules";
 import {
   requireCaller,
   ACCESS_DENIED,
@@ -16,26 +25,18 @@ import {
 } from "@/lib/auth/guard";
 
 /**
- * Verifikasi GPS presensi di server.
- * Perilaku mengikuti needsGpsCheck + UI existing:
- * - Lokasi belum dikonfigurasi admin → GPS tidak diwajibkan (absensi sah
- *   tidak dikunci total hanya karena geofence belum diatur).
- * - Siswa belum punya pembimbing → needsGpsCheck=false, GPS tidak diwajibkan.
- * - Selain itu: koordinat wajib valid dan berada dalam radius lokasi.
+ * Verifikasi GPS presensi di server — WAJIB untuk semua siswa.
+ * Dulu GPS dilewati bila siswa belum punya pembimbing atau lokasi
+ * belum diatur, dan pesan luar radius tidak menyebut jarak; itulah
+ * sebab fitur terasa "tidak bisa". Sekarang: tanpa titik terdaftar
+ * presensi ditolak dengan penjelasan, di luar radius ditolak dengan
+ * jarak vs radius, akurasi buruk diminta ulang.
  */
 async function verifyAttendanceGps(
-  studentId: string,
   latitude?: number,
-  longitude?: number
-): Promise<{ ok: true } | { ok: false; message: string }> {
-  // hasLocations + verifyLocation membaca daftar lokasi ter-cache;
-  // mentor_id dedupe dengan getSettings di verifyAndRecordAttendance.
-  const [hasLocations, mentorId] = await Promise.all([
-    Repositories.location().hasLocations(),
-    getMentorId(studentId),
-  ]);
-  if (!hasLocations || !mentorId) return { ok: true };
-
+  longitude?: number,
+  accuracy?: number
+): Promise<{ ok: true; geo: GeofenceResult } | { ok: false; message: string; geo?: GeofenceResult }> {
   if (!isValidCoordinates(latitude, longitude)) {
     return {
       ok: false,
@@ -43,142 +44,192 @@ async function verifyAttendanceGps(
         "Lokasi GPS wajib untuk presensi. Aktifkan GPS dan izinkan akses lokasi, lalu coba lagi.",
     };
   }
-  const loc = await Repositories.location().verifyLocation(latitude!, longitude!);
-  if (!loc.allowed) {
-    return {
-      ok: false,
-      message: "Kamu berada di luar area lokasi PKL yang diizinkan. Presensi ditolak.",
-    };
-  }
-  return { ok: true };
+  const { maxGpsAccuracyM } = await getResolvedAttendanceSettings();
+  const geo = await Repositories.location().verifyLocation(
+    latitude!,
+    longitude!,
+    accuracy,
+    maxGpsAccuracyM
+  );
+  if (!geo.allowed) return { ok: false, message: geo.message, geo };
+  return { ok: true, geo };
 }
 
 /**
- * submitAttendance — Presensi scan QR.
- * Signature berubah: tambah latitude/longitude (GPS diverifikasi server).
- * clientTimestamp tetap diterima demi kompatibilitas pemanggil lama, tapi
- * TIDAK dipercaya: status hadir/telat dan scanned_at memakai jam server.
+ * submitAttendance — Presensi scan QR (dari web maupun kamera HP).
+ * scannedToken boleh URL /absen?t=TOKEN atau token mentah QR lama.
+ * GPS + jadwal diverifikasi server; jam client tidak dipercaya.
  */
 export async function submitAttendance(
   scannedToken: string,
   clientTimestamp?: string,
   latitude?: number,
-  longitude?: number
+  longitude?: number,
+  accuracy?: number
 ) {
   void clientTimestamp;
   const caller = await requireCaller(["siswa"]);
   if (!caller) {
     return { success: false, message: "Hanya akun siswa yang sudah disetujui yang dapat melakukan presensi." };
   }
-  if (typeof scannedToken !== "string" || !scannedToken.trim()) {
-    return { success: false, message: "QR tidak terbaca. Coba scan ulang." };
+  const token = extractQrToken(scannedToken);
+  if (!token) {
+    return { success: false, message: "QR tidak dikenali. Scan QR presensi resmi dari admin." };
   }
 
-  const gps = await verifyAttendanceGps(caller.id, latitude, longitude);
-  if (!gps.ok) return { success: false, message: gps.message };
+  const gps = await verifyAttendanceGps(latitude, longitude, accuracy);
+  if (!gps.ok) {
+    return {
+      success: false,
+      message: gps.message,
+      distanceMeters: gps.geo?.distanceMeters,
+      radiusMeters: gps.geo?.radiusMeters,
+      accuracyMeters: gps.geo?.accuracyMeters,
+      locationName: gps.geo?.locationName,
+    };
+  }
 
-  const result = await Repositories.attendance().verifyAndRecordAttendance(scannedToken, caller.id);
+  const result = await Repositories.attendance().verifyAndRecordAttendance(
+    token,
+    caller.id,
+    undefined,
+    {
+      latitude: latitude!,
+      longitude: longitude!,
+      accuracyMeters: gps.geo.accuracyMeters,
+      distanceMeters: gps.geo.distanceMeters,
+      locationId: gps.geo.locationId,
+      locationName: gps.geo.locationName,
+    }
+  );
   if (result.error) return { success: false, message: result.error };
 
-  const displayTime = new Date();
-  const timeStr = displayTime.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
+  const timeStr = new Date().toLocaleTimeString("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Jakarta",
+  });
   const name = caller.fullName || "Siswa";
-
   revalidatePath("/dashboard/siswa");
   return {
     success: true,
     status: result.status,
     name,
     time: timeStr,
-    message: result.status === "hadir"
-      ? `${name}, anda hadir tepat waktu pukul ${timeStr}.`
-      : `${name}, anda telat masuk PKL. Absen pukul ${timeStr}.`,
+    locationName: gps.geo.locationName,
+    distanceMeters: gps.geo.distanceMeters,
+    message:
+      result.status === "hadir"
+        ? `${name}, anda hadir tepat waktu pukul ${timeStr} di ${gps.geo.locationName} (${gps.geo.distanceMeters} m dari titik).`
+        : `${name}, anda telat masuk PKL. Absen pukul ${timeStr} di ${gps.geo.locationName} (${gps.geo.distanceMeters} m dari titik).`,
   };
 }
 
-export async function saveAttendanceSettings(lateTime: string, qrDuration: number, entryTime?: string) {
+export interface AttendanceScheduleInput {
+  entryTime: string;
+  lateTime: string;
+  checkoutTime: string;
+  workDays: number[];
+  qrDuration: number;
+  maxGpsAccuracyM: number;
+}
+
+/**
+ * Simpan jadwal presensi global. Hanya admin/owner/root.
+ * Kolom checkout_time/work_days/max_gps_accuracy_m butuh migrasi
+ * pkl-4; bila belum dijalankan, simpan kolom lama dan beri tahu
+ * persis apa yang belum tersimpan (bukan sukses palsu).
+ */
+export async function saveAttendanceSchedule(input: AttendanceScheduleInput) {
   const caller = await requireCaller(ADMIN_ROLES);
   if (!caller) return { error: ACCESS_DENIED };
-  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(lateTime ?? "")) return { error: "Format jam batas telat tidak valid." };
-  if (entryTime !== undefined && !/^([01]\d|2[0-3]):[0-5]\d$/.test(entryTime)) return { error: "Format jam masuk tidak valid." };
-  if (!Number.isFinite(qrDuration) || qrDuration <= 0 || qrDuration > 72) return { error: "Durasi QR tidak valid." };
-  const user = caller;
+  const schedule: AttendanceSchedule = {
+    entryTime: input?.entryTime,
+    lateTime: input?.lateTime,
+    checkoutTime: input?.checkoutTime,
+    workDays: Array.isArray(input?.workDays)
+      ? [...new Set(input.workDays)].sort((a, b) => a - b)
+      : [],
+  };
+  const invalid = validateSchedule(schedule);
+  if (invalid) return { error: invalid };
+  if (!Number.isFinite(input.qrDuration) || input.qrDuration <= 0 || input.qrDuration > 72)
+    return { error: "Durasi QR harus 1-72 jam." };
+  if (
+    !Number.isFinite(input.maxGpsAccuracyM) ||
+    input.maxGpsAccuracyM < 10 ||
+    input.maxGpsAccuracyM > 1000
+  )
+    return { error: "Ambang akurasi GPS harus 10-1000 meter." };
 
   const supabase = createAdminClient();
-  const data: Record<string, any> = {
+  const base = {
     id: 1,
-    late_time: lateTime,
-    qr_expiry_hours: qrDuration,
-    updated_by: user.id,
+    entry_time: schedule.entryTime,
+    late_time: schedule.lateTime,
+    qr_expiry_hours: Math.round(input.qrDuration),
+    updated_by: caller.id,
     updated_at: new Date().toISOString(),
   };
-  if (entryTime !== undefined) data.entry_time = entryTime;
-  const { error } = await supabase
-    .from("app_settings")
-    .upsert(data);
-  if (error) return { error: error.message };
+  const { error } = await supabase.from("app_settings").upsert({
+    ...base,
+    checkout_time: schedule.checkoutTime,
+    work_days: schedule.workDays,
+    max_gps_accuracy_m: Math.round(input.maxGpsAccuracyM),
+  } as any); // kolom pkl-4, tipe DB generated belum memuatnya
+  if (error) {
+    if (/checkout_time|work_days|max_gps_accuracy/i.test(error.message)) {
+      const legacy = await supabase.from("app_settings").upsert(base);
+      if (legacy.error) return { error: legacy.error.message };
+      revalidateTag(APP_SETTINGS_TAG);
+      return {
+        success: true,
+        warning:
+          "Jam masuk, batas terlambat, dan durasi QR tersimpan. Jam pulang, hari aktif, dan ambang akurasi GPS baru tersimpan sesudah SQL migrasi pkl-4 dijalankan di Supabase.",
+      };
+    }
+    return { error: error.message };
+  }
   revalidateTag(APP_SETTINGS_TAG);
+  revalidatePath("/dashboard/admin/lokasi");
   return { success: true };
 }
 
-export async function autoCheckinByGps(latitude: number, longitude: number, clientTimestamp?: string) {
-  // clientTimestamp diterima demi kompatibilitas, tidak dipercaya (jam server).
+/** Kompatibilitas pemanggil lama (QRGeneratorCard). */
+export async function saveAttendanceSettings(lateTime: string, qrDuration: number, entryTime?: string) {
+  const current = await getAttendanceSettings();
+  return saveAttendanceSchedule({
+    entryTime: entryTime ?? current.entryTime,
+    lateTime,
+    checkoutTime: current.checkoutTime,
+    workDays: current.workDays,
+    qrDuration,
+    maxGpsAccuracyM: current.maxGpsAccuracyM,
+  });
+}
+
+export async function autoCheckinByGps(
+  latitude: number,
+  longitude: number,
+  clientTimestamp?: string,
+  accuracy?: number
+) {
   void clientTimestamp;
   const caller = await requireCaller(["siswa"]);
   if (!caller) return { success: false, message: "Hanya akun siswa yang sudah disetujui yang dapat melakukan presensi." };
-  if (!isValidCoordinates(latitude, longitude)) {
-    return { success: false, message: "Koordinat GPS tidak valid. Aktifkan GPS lalu coba lagi." };
-  }
-  const user = caller;
 
-  const supabase = createClient();
+  const gps = await verifyAttendanceGps(latitude, longitude, accuracy);
+  if (!gps.ok) return { success: false, message: gps.message };
+
+  const now = new Date();
+  const { schedule, qrExpiryHours } = await getResolvedAttendanceSettings();
+  const verdict = evaluateSchedule(schedule, now);
+  if (!verdict.allowed) return { success: false, message: verdict.message };
+
   const adminSupabase = createAdminClient();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = wibParts(now).date;
 
-  // Parallel: cek absen hari ini + verifikasi lokasi + ambil settings
-  const [{ data: existing }, locResult, mentorId] = await Promise.all([
-    supabase
-      .from("attendance_records")
-      .select("id, status")
-      .eq("student_id", user.id)
-      .gte("scanned_at", `${today}T00:00:00`)
-      .lte("scanned_at", `${today}T23:59:59`)
-      .maybeSingle(),
-    Repositories.location().verifyLocation(latitude, longitude),
-    getMentorId(user.id),
-  ]);
-
-  if (existing) return { success: false, message: `Kamu sudah absen hari ini (${existing.status === "hadir" ? "Hadir" : "Telat"}).` };
-
-  if (!locResult.allowed) return { success: false, message: "Berada di luar area yang diizinkan." };
-
-  // Cek mentor settings + global settings parallel
-  let lateTime = "08:10";
-  let workDays: number[] = [1, 2, 3, 4, 5];
-  const [{ data: ms }, appCfg] = await Promise.all([
-    mentorId
-      ? adminSupabase.from("mentor_settings").select("late_time, work_days").eq("mentor_id", mentorId).maybeSingle()
-      : Promise.resolve({ data: null }),
-    getAppSettings(),
-  ]);
-  lateTime = ms?.late_time || appCfg?.late_time || "08:10";
-  if (Array.isArray(ms?.work_days)) workDays = ms.work_days as number[];
-  const qrExpiryHours = appCfg?.qr_expiry_hours || 12;
-
-  // Validasi hari kerja pembimbing — jam SERVER
-  const checkTime = new Date();
-  const jakartaDate = new Date(checkTime.getTime() + 7 * 60 * 60 * 1000);
-  const scanWeekday = jakartaDate.getUTCDay();
-  if (workDays.length > 0 && !workDays.includes(scanWeekday)) {
-    const dayNames = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
-    return {
-      success: false,
-      message: `Hari ${dayNames[scanWeekday]} bukan hari masuk PKL pembimbingmu.`,
-    };
-  }
-
-  // Cari sesi hari ini; buat otomatis jika belum ada
-  let { data: session } = await supabase
+  let { data: session } = await adminSupabase
     .from("attendance_sessions")
     .select("id")
     .eq("session_date", today)
@@ -187,19 +238,38 @@ export async function autoCheckinByGps(latitude: number, longitude: number, clie
   if (!session) {
     const sid = randomUUID();
     const exp = new Date(Date.now() + qrExpiryHours * 60 * 60 * 1000);
-    const token = await generateDailyToken({ sessionId: sid, date: today, exp: exp.getTime() }, process.env.QR_SIGNING_SECRET!);
-    const { data: cs } = await adminSupabase.from("attendance_sessions").insert({ id: sid, session_date: today, token, expires_at: exp.toISOString(), created_by: user.id }).select("id").single();
+    const token = await generateDailyToken(
+      { sessionId: sid, date: today, exp: exp.getTime() },
+      process.env.QR_SIGNING_SECRET!
+    );
+    const { data: cs } = await adminSupabase
+      .from("attendance_sessions")
+      .insert({ id: sid, session_date: today, token, expires_at: exp.toISOString(), created_by: caller.id })
+      .select("id")
+      .single();
     if (!cs) return { success: false, message: "Gagal membuat sesi." };
     session = cs;
   }
 
-  // Tentukan hadir/telat
-  const [h, m] = lateTime.split(":").map(Number);
-  const wibMinutes = (checkTime.getUTCHours() * 60 + checkTime.getUTCMinutes() + 420) % 1440;
-  const isOnTime = wibMinutes < h * 60 + m;
-  const status = isOnTime ? "hadir" : "telat";
-
-  const { error } = await adminSupabase.from("attendance_records").insert({ session_id: session.id, student_id: user.id, status, scanned_at: checkTime.toISOString() });
+  const status = verdict.status;
+  const baseRecord = {
+    session_id: session.id,
+    student_id: caller.id,
+    status,
+    scanned_at: now.toISOString(),
+  };
+  let { error } = await adminSupabase.from("attendance_records").insert({
+    ...baseRecord,
+    latitude,
+    longitude,
+    gps_accuracy_m: gps.geo.accuracyMeters ?? null,
+    distance_m: gps.geo.distanceMeters ?? null,
+    location_id: gps.geo.locationId ?? null,
+    location_name: gps.geo.locationName ?? null,
+  } as any); // kolom pkl-4
+  if (error && /latitude|longitude|gps_accuracy|distance_m|location_/i.test(error.message)) {
+    ({ error } = await adminSupabase.from("attendance_records").insert(baseRecord));
+  }
   if (error) {
     return {
       success: false,
@@ -207,28 +277,49 @@ export async function autoCheckinByGps(latitude: number, longitude: number, clie
     };
   }
 
-  const timeStr = checkTime.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
-  const name = user.fullName || "Siswa";
+  const timeStr = now.toLocaleTimeString("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Jakarta",
+  });
+  const name = caller.fullName || "Siswa";
   revalidatePath("/dashboard/siswa");
   return {
     success: true,
     status,
     name,
     time: timeStr,
-    locationName: locResult.locationName || null,
-    message: status === "hadir"
-      ? `${name}, anda hadir tepat waktu pukul ${timeStr}.`
-      : `${name}, anda telat. Absen pukul ${timeStr}.`,
+    locationName: gps.geo.locationName || null,
+    distanceMeters: gps.geo.distanceMeters,
+    message:
+      status === "hadir"
+        ? `${name}, anda hadir tepat waktu pukul ${timeStr}.`
+        : `${name}, anda telat. Absen pukul ${timeStr}.`,
   };
 }
 
 export async function getAttendanceSettings() {
   const caller = await requireCaller();
-  if (!caller) return { lateTime: "08:10", qrDuration: 12, entryTime: "07:00" };
-  const data = await getAppSettings();
+  if (!caller) {
+    return {
+      lateTime: DEFAULT_SCHEDULE.lateTime,
+      qrDuration: 12,
+      entryTime: DEFAULT_SCHEDULE.entryTime,
+      checkoutTime: DEFAULT_SCHEDULE.checkoutTime,
+      workDays: DEFAULT_SCHEDULE.workDays,
+      maxGpsAccuracyM: 100,
+    };
+  }
+  const [data, resolved] = await Promise.all([
+    getAppSettings(),
+    getResolvedAttendanceSettings(),
+  ]);
   return {
-    lateTime: data?.late_time || "08:10",
+    lateTime: resolved.schedule.lateTime,
     qrDuration: data?.qr_expiry_hours || 12,
-    entryTime: data?.entry_time || "07:00",
+    entryTime: resolved.schedule.entryTime,
+    checkoutTime: resolved.schedule.checkoutTime,
+    workDays: resolved.schedule.workDays,
+    maxGpsAccuracyM: resolved.maxGpsAccuracyM,
   };
 }

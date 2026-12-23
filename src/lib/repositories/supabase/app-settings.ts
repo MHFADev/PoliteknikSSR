@@ -21,19 +21,35 @@ export interface AppSettings {
   late_time: string | null;
   qr_expiry_hours: number | null;
   entry_time: string | null;
+  // Kolom jadwal GPS (migrasi pkl-4). Null bila SQL belum dijalankan —
+  // pemanggil memakai default attendance-rules, kode tetap jalan.
+  checkout_time: string | null;
+  work_days: number[] | null;
+  max_gps_accuracy_m: number | null;
 }
 
 const fetchAppSettings = unstable_cache(
   async (): Promise<AppSettings | null> => {
-    const { data, error } = await createAdminClient()
+    const admin = createAdminClient();
+    const full = await admin
+      .from("app_settings")
+      .select(
+        "late_time, qr_expiry_hours, entry_time, checkout_time, work_days, max_gps_accuracy_m"
+      )
+      .eq("id", 1)
+      .maybeSingle();
+    if (!full.error) return full.data as AppSettings | null;
+    // Fallback sebelum migrasi pkl-4 dijalankan: kolom jadwal baru belum
+    // ada, baca kolom lama saja dan jadwal memakai default.
+    const legacy = await admin
       .from("app_settings")
       .select("late_time, qr_expiry_hours, entry_time")
       .eq("id", 1)
       .maybeSingle();
-    // Error dilempar agar hasil gagal tidak ikut ter-cache;
-    // pemanggil menangkap dan memakai default seperti sebelumnya.
-    if (error) throw new Error(error.message);
-    return data;
+    if (legacy.error) throw new Error(legacy.error.message);
+    return legacy.data
+      ? { ...legacy.data, checkout_time: null, work_days: null, max_gps_accuracy_m: null }
+      : null;
   },
   ["app-settings"],
   { tags: [APP_SETTINGS_TAG], revalidate: 60 }
