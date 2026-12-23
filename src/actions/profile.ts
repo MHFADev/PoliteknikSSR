@@ -1,21 +1,15 @@
 "use server";
 
 import { Repositories } from "@/lib/repositories";
-import { createClient, createAdminClient } from "@/lib/supabase/server";
-import { revalidatePath, revalidateTag } from "next/cache";
-import { requireCaller, getSessionUser, ACCESS_DENIED, ADMIN_ROLES } from "@/lib/auth/guard";
-import { APP_SETTINGS_TAG } from "@/lib/repositories/cache-tags";
-import { getAppSettings } from "@/lib/repositories/supabase/app-settings";
+import { createClient } from "@/lib/supabase/server";
+import { revalidatePath } from "next/cache";
+import { requireCaller, getSessionUser, ACCESS_DENIED } from "@/lib/auth/guard";
 
 /** Kunci settings yang boleh disimpan user untuk dirinya sendiri. */
 const ALLOWED_SETTINGS_KEYS = new Set([
   "compactMode",
   "itemsPerPage",
   "notifications",
-  "pklStartDate",
-  "pklEndDate",
-  "defaultLocationRadius",
-  "qrExpiryHours",
   "notifyNewLeaveRequest",
   "notifyNewLogbook",
   "dailyReminder",
@@ -129,14 +123,10 @@ export async function getSettings() {
     notifications: true,
   };
 
-  // Default khusus admin — baca dari app_settings agar konsisten
-  if (ADMIN_ROLES.includes(caller.role)) {
-    defaults.pklStartDate = "";
-    defaults.pklEndDate = "";
-    defaults.defaultLocationRadius = 100;
-    const appCfg = await getAppSettings();
-    defaults.qrExpiryHours = appCfg?.qr_expiry_hours ?? 12;
-  }
+  // Setting presensi (jadwal/QR/radius) TIDAK di sini: satu rumah resmi
+  // halaman Lokasi GPS -> app_settings. Kunci lama di metadata
+  // (qrExpiryHours/defaultLocationRadius/pklStartDate/pklEndDate) tidak
+  // lagi dibaca dan terbuang pada simpan berikutnya.
 
   // Default khusus pembimbing
   if (caller.role === "pembimbing") {
@@ -180,15 +170,6 @@ export async function updateSettings(settings: Record<string, any>) {
     if (typeof value === "string" && value.length > 200) continue;
     safeSettings[key] = value;
   }
-  if (
-    safeSettings.qrExpiryHours !== undefined &&
-    (typeof safeSettings.qrExpiryHours !== "number" ||
-      safeSettings.qrExpiryHours <= 0 ||
-      safeSettings.qrExpiryHours > 72)
-  ) {
-    return { error: "Durasi QR tidak valid." };
-  }
-
   const currentMetadata = user.user_metadata || {};
   const currentSettings = Object.fromEntries(
     Object.entries(currentMetadata.settings || {}).filter(([k]) =>
@@ -205,20 +186,6 @@ export async function updateSettings(settings: Record<string, any>) {
   });
 
   if (error) return { error: "Gagal menyimpan pengaturan: " + error.message };
-
-  // Sync attendance settings ke app_settings hanya jika admin tier
-  // menurut tabel profiles — bukan klaim role di user_metadata.
-  if (caller.approved && ADMIN_ROLES.includes(caller.role)) {
-    const adminSupabase = createAdminClient();
-    const syncData: Record<string, any> = {};
-    if (safeSettings.qrExpiryHours !== undefined) syncData.qr_expiry_hours = safeSettings.qrExpiryHours;
-    if (Object.keys(syncData).length > 0) {
-      syncData.updated_by = user.id;
-      syncData.updated_at = new Date().toISOString();
-      await adminSupabase.from("app_settings").upsert({ id: 1, ...syncData });
-      revalidateTag(APP_SETTINGS_TAG);
-    }
-  }
 
   revalidatePath("/dashboard/siswa/settings");
   revalidatePath("/dashboard/pembimbing/settings");

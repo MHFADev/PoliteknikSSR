@@ -241,3 +241,18 @@ Zip yang dikembalikan ke Hilmi harus berisi source terbaru + `INSTRUKSI-EDIT.md`
   ikut pin+slider, lingkaran akurasi putus-putus saat Pakai Lokasi Saya.
 - Reverse geocode ringan debounce sesudah pin pindah hanya saran nama;
   hasil cari mengisi Nama Lokasi. Jangan spam Nominatim (rate limit).
+
+## Aturan satu setting satu rumah (2026-12-23, anti-duplikat)
+- Titik lokasi + radius per titik + jadwal masuk/terlambat/pulang +
+  hari aktif + durasi QR + ambang akurasi GPS: HANYA di halaman
+  Lokasi GPS (admin/owner/root), sumber kebenaran app_settings +
+  allowed_locations. DILARANG form duplikat di Pengaturan, panel QR,
+  atau halaman lain — cukup tautan satu baris ke Lokasi GPS.
+- Jadwal per pembimbing (mentor_settings) DIHAPUS: jadwal global
+  otoritas tunggal, pembimbing tidak punya jadwal sendiri.
+- Kunci metadata qrExpiryHours/defaultLocationRadius/pklStartDate/
+  pklEndDate mati, jangan hidupkan. Periode PKL per siswa di
+  profiles.periode + form sertifikat, bukan setting global.
+- Embed Lapor: pesan pelapor paling atas, heading "## 📝 Pesan
+  Laporan" + teks normal kontras penuh (bukan blockquote), content
+  webhook memuat ringkasan pesan, meta/pelapor di bawah pesan.

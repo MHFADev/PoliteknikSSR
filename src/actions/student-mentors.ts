@@ -4,6 +4,7 @@ import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { requireCaller, ACCESS_DENIED, ADMIN_ROLES } from "@/lib/auth/guard";
 import { fetchAllRows } from "@/lib/repositories/paginate";
+import { getAppSettings } from "@/lib/repositories/supabase/app-settings";
 
 export interface MentorInfo {
   id: string;
@@ -65,15 +66,15 @@ export async function getMyMentor(): Promise<StudentMentorInfo | null> {
 
   const { data } = await supabase
     .from("student_mentors")
-    .select("student_id, mentor_id, assigned_at, profiles!student_mentors_mentor_id_fkey!inner(full_name, identity_number, instansi, avatar_url, jurusan_id, study_programs!left(nama), mentor_settings(entry_time, late_time))")
+    .select("student_id, mentor_id, assigned_at, profiles!student_mentors_mentor_id_fkey!inner(full_name, identity_number, instansi, avatar_url, jurusan_id, study_programs!left(nama))")
     .eq("student_id", user.id)
     .single() as { data: any };
 
   if (!data) return null;
 
-  const settings = Array.isArray(data.profiles?.mentor_settings)
-    ? data.profiles.mentor_settings[0]
-    : data.profiles?.mentor_settings;
+  // Jadwal presensi satu sumber kebenaran global (app_settings, diatur
+  // admin/owner di Lokasi GPS) — bukan jadwal per pembimbing lagi.
+  const appCfg = await getAppSettings();
 
   return {
     studentId: data.student_id,
@@ -85,8 +86,8 @@ export async function getMyMentor(): Promise<StudentMentorInfo | null> {
     mentorJurusan: data.profiles?.jurusan_id,
     mentorAvatarUrl: data.profiles?.avatar_url,
     studyProgramName: data.profiles?.study_programs?.nama || null,
-    entryTime: settings?.entry_time || null,
-    lateTime: settings?.late_time || null,
+    entryTime: appCfg?.entry_time || "07:00",
+    lateTime: appCfg?.late_time || "08:10",
   };
 }
 

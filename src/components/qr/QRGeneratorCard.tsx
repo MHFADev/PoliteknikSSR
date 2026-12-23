@@ -2,13 +2,9 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { motion } from "framer-motion";
-import {
-  Reload as RefreshCw,
-  Settings,
-} from "@coolicons/react";
+import { Reload as RefreshCw, MapPin } from "@coolicons/react";
+import Link from "next/link";
 import { generateTodaySession } from "@/actions/qr";
-import { saveAttendanceSettings, getAttendanceSettings } from "@/actions/attendance";
-import { getCurrentPembimbingSettings } from "@/actions/mentor-settings";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { formatDate } from "@/lib/utils";
@@ -25,23 +21,6 @@ export function QRGeneratorCard({
   const [session, setSession] = useState(initialSession);
   const [qrImage, setQrImage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [lateTime, setLateTime] = useState("08:00");
-  const [qrDuration, setQrDuration] = useState(12);
-  const [saving, setSaving] = useState(false);
-  const [settingsMsg, setSettingsMsg] = useState<string | null>(null);
-
-  useEffect(() => {
-    getAttendanceSettings().then((s) => {
-      setLateTime(s.lateTime);
-      setQrDuration(s.qrDuration);
-    });
-    if (!showSettings) {
-      getCurrentPembimbingSettings().then((s) => {
-        if (s) setLateTime(s.lateTime);
-      });
-    }
-  }, [showSettings]);
 
   useEffect(() => {
     if (!session) return setQrImage(null);
@@ -77,15 +56,6 @@ export function QRGeneratorCard({
     });
   }
 
-  async function handleSaveSettings() {
-    setSaving(true);
-    const result = await saveAttendanceSettings(lateTime, qrDuration);
-    if (result.error) setSettingsMsg(result.error);
-    else setSettingsMsg("Pengaturan disimpan!");
-    setTimeout(() => setSettingsMsg(null), 3000);
-    setSaving(false);
-  }
-
   return (
     <Card variant="flip7" className={styles.card}>
       <CardHeader
@@ -98,9 +68,11 @@ export function QRGeneratorCard({
         action={
           <div style={{ display: "flex", gap: "0.5rem" }}>
             {showSettings && (
-              <Button variant="outline" onClick={() => setSettingsOpen(!settingsOpen)}>
-                <Settings className="h-4 w-4" />
-              </Button>
+              <Link href="/dashboard/admin/lokasi" aria-label="Atur jadwal, durasi QR, dan lokasi GPS">
+                <Button variant="outline">
+                  <MapPin className="h-4 w-4" />
+                </Button>
+              </Link>
             )}
             <Button variant="blue" isLoading={isPending} onClick={handleGenerate}>
               <RefreshCw className="h-4 w-4" />
@@ -109,31 +81,6 @@ export function QRGeneratorCard({
           </div>
         }
       />
-
-      {settingsOpen && (
-        <div style={{ padding: "0 1.25rem 1rem", display: "flex", flexDirection: "column", gap: "0.75rem", borderBottom: "1px solid #E2E8F0" }}>
-          <div style={{ display: "flex", gap: "1rem", alignItems: "end" }}>
-            <div style={{ flex: 1 }}>
-              <label style={{ fontSize: "0.75rem", fontWeight: 600, color: "#475569", marginBottom: "0.25rem", display: "block" }}>Jam Mulai Telat</label>
-              <input type="time" value={lateTime} onChange={(e) => setLateTime(e.target.value)}
-                style={{ width: "100%", padding: "0.5rem", border: "1px solid #CBD5E1", borderRadius: "0.5rem", fontSize: "0.875rem" }}
-              />
-            </div>
-            <div style={{ flex: 1 }}>
-              <label style={{ fontSize: "0.75rem", fontWeight: 600, color: "#475569", marginBottom: "0.25rem", display: "block" }}>Durasi QR (jam)</label>
-              <input type="number" min={1} max={48} value={qrDuration} onChange={(e) => setQrDuration(parseInt(e.target.value) || 12)}
-                style={{ width: "100%", padding: "0.5rem", border: "1px solid #CBD5E1", borderRadius: "0.5rem", fontSize: "0.875rem" }}
-              />
-            </div>
-            <button onClick={handleSaveSettings} disabled={saving}
-              style={{ padding: "0.5rem 1rem", background: "#2563EB", color: "#fff", border: "none", borderRadius: "0.5rem", fontSize: "0.8125rem", fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap" }}
-            >
-              {saving ? "..." : "Simpan"}
-            </button>
-          </div>
-          {settingsMsg && <p style={{ fontSize: "0.75rem", color: settingsMsg.includes("Gagal") ? "#DC2626" : "#16A34A" }}>{settingsMsg}</p>}
-        </div>
-      )}
 
       <div className={styles.qrDisplay}>
         {qrImage ? (
@@ -153,7 +100,7 @@ export function QRGeneratorCard({
       </div>
 
       <p className={styles.helperText}>
-        Tampilkan QR ini di layar/proyektor. Siswa bisa scan pakai kamera HP
+        Jadwal, durasi QR, dan radius GPS diatur di halaman Lokasi GPS. Tampilkan QR ini di layar/proyektor. Siswa bisa scan pakai kamera HP
         (langsung membuka halaman absen) atau menu Absensi QR di dashboard.
         Presensi hanya terhitung bila GPS siswa di dalam radius lokasi PKL.
       </p>

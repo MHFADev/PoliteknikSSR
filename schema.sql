@@ -122,7 +122,6 @@ create table if not exists public.attendance_records (
   student_id uuid not null references public.profiles(id) on delete cascade,
   status public.attendance_status not null default 'hadir',
   scanned_at timestamptz not null default now(),
-  device_info text,
   latitude double precision,
   longitude double precision,
   gps_accuracy_m double precision,

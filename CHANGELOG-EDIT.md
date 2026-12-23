@@ -1,5 +1,27 @@
 # CHANGELOG-EDIT
 
+## 2026-12-23 — Dedupe setting + embed Lapor menonjol (lokal, belum deploy)
+
+- Pengaturan admin: kartu Periode PKL/Presensi QR Expiry/Default
+  Radius dihapus (duplikat/mati), diganti tautan satu baris ke
+  Lokasi GPS. Panel setting QRGeneratorCard dihapus, diganti tautan.
+- Jadwal per pembimbing dihapus total (kartu Jam Presensi,
+  actions/mentor-settings.ts, tipe DB); siswa melihat jadwal global
+  app_settings. saveAttendanceSettings legacy dihapus.
+- profile.ts: kunci metadata duplikat tidak lagi dibaca/disimpan,
+  sync QR ke app_settings dari Pengaturan dihapus (nilai existing
+  di app_settings tetap sumber kebenaran).
+- Tutorial quest disesuaikan (langkah jam pembimbing dihapus).
+- Embed Lapor: heading Pesan Laporan + teks normal paling atas,
+  ringkasan pesan di content webhook, meta/pelapor di bawah.
+- SQL your_files/pkl-5-bersihkan-duplikat.sql: cek hitung, drop
+  mentor_settings, bersihkan metadata duplikat, app_settings satu
+  baris, drop device_info bila kosong. Deploy kode dulu, baru SQL.
+- Verifikasi: tsc bersih, build hijau, guard 9/9, attendance 13/13,
+  harness dedupe 8/8 PASS 375/1280 nol scroll horizontal, mock
+  payload embed PASS, pratinjau embed 375/1280 overflow 0.
+- Belum teruji: login asli, SQL pkl-5 di DB live, Discord asli.
+
 ## 2026-12-23 — GPS presensi wajib + QR kamera HP + jadwal admin (lokal, belum deploy)
 
 - Diagnosis GPS "ga bisa": QR berisi token mentah (kamera HP tidak

@@ -33,12 +33,22 @@ function truncate(text: string, max: number): string {
   return `${(lastSpace > max * 0.6 ? cut.slice(0, lastSpace) : cut).trimEnd()}… (dipotong)`;
 }
 
-/** Isi laporan sebagai blockquote agar terbaca sebagai kutipan pelapor. */
-function quoteMessage(message: string): string {
+/**
+ * Isi pesan pelapor: teks normal kontras penuh (BUKAN blockquote pudar)
+ * agar langsung terbaca di Discord desktop + HP. Heading markdown dari
+ * isi pesan dinetralkan supaya tidak menyaingi heading "Pesan Laporan".
+ */
+function plainMessage(message: string): string {
   return truncate(sanitizeReportMessage(message.trim()), 3500)
     .split("\n")
-    .map((line) => `> ${line}`)
+    .map((line) => line.replace(/^(#{1,3})\s/, "\\$1 "))
     .join("\n");
+}
+
+/** Ringkasan satu baris untuk content webhook (terlihat di notifikasi). */
+function messageSummary(message: string): string {
+  const oneLine = sanitizeReportMessage(message.trim()).replace(/\s+/g, " ");
+  return truncate(oneLine, 140);
 }
 
 export function isReportType(value: unknown): value is (typeof REPORT_TYPES)[number] {
@@ -104,8 +114,12 @@ export function buildDiscordReportPayload(input: ReportPayloadInput) {
   const embed: Record<string, unknown> = {
     author: avatar ? { name: reporterName, icon_url: avatar } : { name: reporterName },
     title: truncate(`${meta.icon} ${meta.title}`, 256),
-    // Satu kolom penuh: field inline bertumpuk jelek di Discord HP sempit.
-    description: `**${meta.icon} ${input.type}** • ${roleLabel}\n\n${quoteMessage(input.message)}`,
+    // Pesan pelapor PALING ATAS dan paling menonjol: heading tebal +
+    // teks normal. Meta kategori/role di bawahnya, satu kolom penuh
+    // agar rapih di Discord HP sempit maupun desktop.
+    description:
+      `## 📝 Pesan Laporan\n${plainMessage(input.message)}\n\n` +
+      `— ${meta.icon} **${input.type}** • ${roleLabel}`,
     color: meta.color,
     fields: [
       {
@@ -124,7 +138,7 @@ export function buildDiscordReportPayload(input: ReportPayloadInput) {
   return {
     username: "Laporan PKL",
     avatar_url: SITE_ICON_URL,
-    content: `${mention} **Laporan baru masuk**`,
+    content: `${mention} **Laporan ${input.type} baru:** ${messageSummary(input.message)}`,
     embeds: [embed],
     allowed_mentions: input.devRoleId
       ? { parse: [], roles: [input.devRoleId] }

@@ -413,38 +413,6 @@ export type Database = {
           },
         ]
       }
-      mentor_settings: {
-        Row: {
-          entry_time: string
-          late_time: string
-          mentor_id: string
-          updated_at: string
-          work_days: Json
-        }
-        Insert: {
-          entry_time?: string
-          late_time?: string
-          mentor_id: string
-          updated_at?: string
-          work_days?: Json
-        }
-        Update: {
-          entry_time?: string
-          late_time?: string
-          mentor_id?: string
-          updated_at?: string
-          work_days?: Json
-        }
-        Relationships: [
-          {
-            foreignKeyName: "mentor_settings_mentor_id_fkey"
-            columns: ["mentor_id"]
-            isOneToOne: true
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       notifications: {
         Row: {
           created_at: string

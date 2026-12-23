@@ -195,19 +195,6 @@ export async function saveAttendanceSchedule(input: AttendanceScheduleInput) {
   return { success: true };
 }
 
-/** Kompatibilitas pemanggil lama (QRGeneratorCard). */
-export async function saveAttendanceSettings(lateTime: string, qrDuration: number, entryTime?: string) {
-  const current = await getAttendanceSettings();
-  return saveAttendanceSchedule({
-    entryTime: entryTime ?? current.entryTime,
-    lateTime,
-    checkoutTime: current.checkoutTime,
-    workDays: current.workDays,
-    qrDuration,
-    maxGpsAccuracyM: current.maxGpsAccuracyM,
-  });
-}
-
 export async function autoCheckinByGps(
   latitude: number,
   longitude: number,

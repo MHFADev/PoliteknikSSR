@@ -1,9 +1,8 @@
 // ============================================================
 // AdminSettingsPage — Halaman Pengaturan untuk role Admin
 // ============================================================
-// Halaman ini menampilkan formulir pengaturan untuk admin,
-// termasuk periode PKL, konfigurasi presensi QR, radius lokasi,
-// dan notifikasi sistem.
+// Pengaturan akun admin. Setting presensi/lokasi/jadwal/QR TIDAK di
+// sini — satu rumah resmi halaman Lokasi GPS (tautan di SettingsForm).
 //
 // Komponen ini adalah thin wrapper yang hanya mengatur layout
 // halaman, sedangkan logika form ada di SettingsForm.
