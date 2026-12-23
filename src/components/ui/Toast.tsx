@@ -7,7 +7,11 @@
  */
 
 import { useEffect, useState } from "react";
-import { CheckCircle2, AlertCircle, X } from "lucide-react";
+import {
+  CircleCheck as CheckCircle2,
+  CircleWarning as AlertCircle,
+  X,
+} from "@coolicons/react";
 import styles from "@/styles/components/ui/Toast.module.css";
 
 export type ToastType = "success" | "error";

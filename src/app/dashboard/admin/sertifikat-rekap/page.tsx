@@ -4,7 +4,16 @@ import { useState, useEffect, useCallback, useTransition, useMemo } from "react"
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { createClient } from "@/lib/supabase/client";
-import { Loader2, FileText, History, Search, ChevronDown, X, ClipboardList, Plus } from "lucide-react";
+import {
+  Spinner as Loader2,
+  FileText,
+  History,
+  Search,
+  ChevronDown,
+  X,
+  ClipboardList,
+  Plus,
+} from "@coolicons/react";
 import { getStudents, getSentDocuments, sendCertificate, sendPrakerinRecap } from "@/actions/documents";
 import { UNSUR_NILAI_LABELS, prakerinGradeFromScore, prakerinGradeLabel, createDefaultPrakerinData, RECAP_THEMES } from "@/lib/types";
 import type { PrakerinRecapData, UnsurNilai, BidangKeahlian, ThemeColors } from "@/lib/types";

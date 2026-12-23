@@ -24,9 +24,16 @@ import { useEffect, useState, useCallback, useRef, useMemo } from "react"
 import { usePathname } from "next/navigation"
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion"
 import {
-  X, ChevronLeft, ChevronRight, SkipForward, Sparkles,
-  MousePointerClick, CheckCircle2, RotateCcw, MapPinOff,
-} from "lucide-react"
+  X,
+  ChevronLeft,
+  ChevronRight,
+  SkipForward,
+  Sparkles,
+  CursorClick as MousePointerClick,
+  CircleCheck as CheckCircle2,
+  RotateLeft as RotateCcw,
+  MapPinOff,
+} from "@coolicons/react";
 import { TUTORIAL_STEPS, TUTORIAL_GROUPS } from "@/lib/tutorial/steps"
 import type { TutorialStep, PageGroup } from "@/lib/tutorial/steps"
 import styles from "@/styles/components/tutorial/TutorialOverlay.module.css"
@@ -674,7 +681,7 @@ export function TutorialOverlay({ role, onComplete, steps: stepsProp, groups: gr
               <div className={styles.body}>
                 {pageLabel && (
                   <div className={styles.pageLabel}>
-                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                    <Sparkles className="h-4 w-4" aria-hidden="true" />
                     Misi {pageLabel}
                     {groupOrdinal !== -1 && (
                       <span className={styles.pageLabelSub}>

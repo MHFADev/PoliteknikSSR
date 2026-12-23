@@ -7,7 +7,9 @@ import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { get30DayAttendanceStats, AttendanceStats } from "@/actions/admin";
 import { Badge } from "@/components/ui/Badge";
-import { RefreshCw } from "lucide-react";
+import {
+  Reload as RefreshCw,
+} from "@coolicons/react";
 
 export default function AdminAttendancePage() {
   const [stats, setStats] = useState<AttendanceStats[]>([]);

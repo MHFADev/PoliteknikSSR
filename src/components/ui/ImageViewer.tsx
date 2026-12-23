@@ -2,7 +2,13 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { X, ZoomIn, ZoomOut, Maximize, Move } from "lucide-react";
+import {
+  X,
+  ZoomIn,
+  ZoomOut,
+  Expand as Maximize,
+  Move,
+} from "@coolicons/react";
 import styles from "@/styles/components/ui/ImageViewer.module.css";
 
 const ZOOM_STEP = 0.25;

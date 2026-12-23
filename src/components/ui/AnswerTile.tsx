@@ -2,7 +2,10 @@
 
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
-import { Check, X } from "lucide-react";
+import {
+  Check,
+  X,
+} from "@coolicons/react";
 import styles from "@/styles/components/ui/AnswerTile.module.css";
 
 type AnswerState = "idle" | "correct" | "incorrect";

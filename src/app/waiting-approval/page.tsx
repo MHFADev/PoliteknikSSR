@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { Clock } from "lucide-react";
+import {
+  Clock,
+} from "@coolicons/react";
 import { LogoutButton } from "./LogoutButton";
 
 export default async function WaitingApprovalPage() {

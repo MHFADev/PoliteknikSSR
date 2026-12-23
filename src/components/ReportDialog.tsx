@@ -2,7 +2,16 @@
 
 import { useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
-import { X, Bug, AlertTriangle, Lightbulb, Send, Loader2, CheckCircle, AlertCircle } from "lucide-react"
+import {
+  X,
+  Bug,
+  TriangleWarning as AlertTriangle,
+  Bulb as Lightbulb,
+  PaperPlane as Send,
+  Spinner as Loader2,
+  CircleCheck as CheckCircle,
+  CircleWarning as AlertCircle,
+} from "@coolicons/react";
 import { sendReport } from "@/actions/report"
 
 const REPORT_TYPES = [
@@ -69,7 +78,7 @@ export function ReportDialog({ open, onClose }: Props) {
                   <button key={t.value} type="button" onClick={() => setType(t.value)}
                     style={s({ display: "flex", alignItems: "center", gap: "5px", padding: "6px 12px", borderRadius: "8px", border: active ? `2px solid ${t.color}` : "1px solid var(--color-outline)", background: active ? `${t.color}10` : "var(--bg-card)", cursor: "pointer", fontSize: "0.75rem", fontWeight: "600", color: active ? t.color : "var(--color-ink-muted)", transition: "all 0.15s" })}
                   >
-                    <Icon className="h-3.5 w-3.5" />
+                    <Icon className="h-4 w-4" />
                     {t.label}
                   </button>
                 )

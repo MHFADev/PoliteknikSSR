@@ -2,7 +2,11 @@
 
 import { useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, Info, X } from "lucide-react";
+import {
+  TriangleWarning as AlertTriangle,
+  CircleInfo as Info,
+  X,
+} from "@coolicons/react";
 
 interface ConfirmDialogProps {
   open: boolean;

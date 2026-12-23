@@ -18,11 +18,17 @@ import { MentorSelector } from "@/components/siswa/MentorSelector";
 import { formatDate, todayISODate } from "@/lib/utils";
 import {
   CalendarCheck,
-  FileClock,
-  NotebookPen,
+  FileClockCorner as FileClock,
+  Notebook as NotebookPen,
   Megaphone,
   CalendarDays,
-} from "lucide-react";
+} from "@coolicons/react";
+import {
+  CalendarCheck as CalendarCheckDuo,
+  FileClockCorner as FileClockDuo,
+  Megaphone as MegaphoneDuo,
+  Notebook as NotebookPenDuo,
+} from "@coolicons/react/duotone/round";
 import Link from "next/link";
 import { getAnnouncementsForStudent } from "@/actions/broadcast";
 import styles from "@/styles/pages/dashboard/siswa/Overview.module.css";
@@ -156,19 +162,19 @@ export default async function SiswaOverviewPage() {
         <StatCard
           label="Hadir Bulan Ini"
           value={hadirCount ?? 0}
-          icon={<CalendarCheck className="h-5 w-5" />}
+          icon={<CalendarCheckDuo className="h-5 w-5" />}
           accent="ocean"
         />
         <StatCard
           label="Izin Pending"
           value={izinPendingCount ?? 0}
-          icon={<FileClock className="h-5 w-5" />}
+          icon={<FileClockDuo className="h-5 w-5" />}
           accent="gold"
         />
         <StatCard
           label="Kegiatan Hari Ini"
           value={todayEntry ? "Sudah" : "Belum"}
-          icon={<NotebookPen className="h-5 w-5" />}
+          icon={<NotebookPenDuo className="h-5 w-5" />}
           accent="coral"
         />
       </div>
@@ -214,7 +220,7 @@ export default async function SiswaOverviewPage() {
         <Card className={styles.announcementCard}>
           <CardHeader
             title="Pengumuman"
-            icon={<Megaphone className="h-4 w-4" />}
+            icon={<MegaphoneDuo className="h-4 w-4" />}
             action={
               <Link
                 href="/dashboard/siswa/pengumuman"

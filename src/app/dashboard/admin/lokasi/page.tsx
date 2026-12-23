@@ -2,7 +2,13 @@
 
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Loader2, Plus, MapPin, Trash2, Edit } from "lucide-react";
+import {
+  Spinner as Loader2,
+  Plus,
+  MapPin,
+  Trash as Trash2,
+  Pencil as Edit,
+} from "@coolicons/react";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";

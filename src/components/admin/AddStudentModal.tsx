@@ -3,7 +3,22 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Loader2, Plus, ChevronDown, X, User, Mail, Lock, CreditCard, Building2, GraduationCap, Phone, MapPin, Calendar, Users } from "lucide-react";
+import {
+  Spinner as Loader2,
+  Plus,
+  ChevronDown,
+  X,
+  User,
+  Mail,
+  Lock,
+  CreditCard,
+  Building2,
+  GraduationCap,
+  Phone,
+  MapPin,
+  Calendar,
+  Users,
+} from "@coolicons/react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { toast } from "@/components/ui/Toast";

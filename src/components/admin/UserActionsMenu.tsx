@@ -10,9 +10,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  MoreVertical, Ban, CheckCircle2, KeyRound, LogOut, UserX,
-  Check, Eye, EyeOff,
-} from "lucide-react";
+  MoreVertical,
+  CircleSlash as Ban,
+  CircleCheck as CheckCircle2,
+  Key as KeyRound,
+  LogOut,
+  UserCloseCorner as UserX,
+  Check,
+  Eye,
+  EyeOff,
+} from "@coolicons/react";
 import {
   updateUserRole, deleteUser, blockUser, unblockUser,
   resetUserPassword, forceLogoutUser,

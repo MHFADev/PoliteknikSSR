@@ -3,7 +3,17 @@
 import { useEffect, useState, useCallback } from "react";
 import { QRScanner } from "@/components/qr/QRScanner";
 import { Card, CardHeader } from "@/components/ui/Card";
-import { Clock, MapPin, Loader2, ShieldOff, CheckCircle2, AlertTriangle, GraduationCap, UserCog, RefreshCw } from "lucide-react";
+import {
+  Clock,
+  MapPin,
+  Spinner as Loader2,
+  ShieldOff,
+  CircleCheck as CheckCircle2,
+  TriangleWarning as AlertTriangle,
+  GraduationCap,
+  UserSettingsCorner as UserCog,
+  Reload as RefreshCw,
+} from "@coolicons/react";
 import { verifyAttendanceLocation, hasLocationsConfigured } from "@/actions/location";
 import { getMyMentor } from "@/actions/student-mentors";
 import styles from "@/styles/pages/dashboard/siswa/Absensi.module.css";
@@ -196,7 +206,7 @@ export default function SiswaAbsensiPage() {
             disabled={checking}
             className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-outline bg-card text-deep hover:bg-muted transition-colors disabled:opacity-50"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${checking ? "animate-spin" : ""}`} />
+            <RefreshCw className={`h-4 w-4 ${checking ? "animate-spin" : ""}`} />
             {checking ? "Memeriksa..." : "Cek Ulang Lokasi"}
           </button>
         </div>

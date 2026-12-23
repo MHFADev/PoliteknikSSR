@@ -1,7 +1,10 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Loader2, Megaphone } from "lucide-react";
+import {
+  Spinner as Loader2,
+  Megaphone,
+} from "@coolicons/react";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { createClient } from "@/lib/supabase/client";

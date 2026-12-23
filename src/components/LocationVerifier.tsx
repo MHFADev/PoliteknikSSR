@@ -2,7 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
-import { MapPin, AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
+import {
+  MapPin,
+  CircleWarning as AlertCircle,
+  CircleCheck as CheckCircle2,
+  Spinner as Loader2,
+} from "@coolicons/react";
 import styles from "@/styles/components/shared/LocationVerifier.module.css";
 
 type VerifierProps = {

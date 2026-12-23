@@ -4,7 +4,10 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { motion, AnimatePresence } from "framer-motion";
-import { Ban, X } from "lucide-react";
+import {
+  CircleSlash as Ban,
+  X,
+} from "@coolicons/react";
 
 export function BlockedWatcher() {
   const router = useRouter();

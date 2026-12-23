@@ -8,7 +8,10 @@
  */
 
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+} from "@coolicons/react";
 import { Card } from "@/components/ui/Card";
 import styles from "@/styles/components/shared/Calendar.module.css";
 

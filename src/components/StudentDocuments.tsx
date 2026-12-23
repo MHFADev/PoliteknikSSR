@@ -5,7 +5,13 @@ import { getStudentDocuments, toggleKeepDocument } from "@/actions/documents";
 import type { PrakerinRecapData } from "@/actions/documents";
 import { PDFViewerModal } from "@/components/PDFViewerModal";
 import { downloadPrakerinPdf } from "@/lib/pdf/prakerinPdfGenerator";
-import { FileText, Image, FileDown, Eye, Trash2 } from "lucide-react";
+import {
+  FileText,
+  Image,
+  FileDownload as FileDown,
+  Eye,
+  Trash as Trash2,
+} from "@coolicons/react";
 
 interface Document {
   id: string;
@@ -120,20 +126,20 @@ export function StudentDocuments() {
           <div className="flex gap-1.5 shrink-0">
             <button onClick={() => setViewDoc(doc)}
               className="text-xs px-2.5 py-1.5 rounded-md bg-blue-50 text-blue-600 hover:bg-blue-100 font-medium transition-colors flex items-center gap-1">
-              <Eye className="h-3 w-3" aria-label="lihat" />
+              <Eye className="h-4 w-4" aria-label="lihat" />
               Lihat
             </button>
             {doc.type === "prakerin_recap" && doc.gradeData ? (
               <button onClick={() => downloadPrakerinPdf(doc.gradeData as PrakerinRecapData)}
                 className="text-xs px-2.5 py-1.5 rounded-md bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-medium transition-colors flex items-center gap-1"
                 style={{ background: "#ECFDF5", color: "#047857" }}>
-                <FileDown className="h-3 w-3" aria-label="download" />
+                <FileDown className="h-4 w-4" aria-label="download" />
                 Download PDF
               </button>
             ) : (
               <button onClick={() => downloadFile(doc)}
                 className="text-xs px-2.5 py-1.5 rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 font-medium transition-colors flex items-center gap-1">
-                <FileDown className="h-3 w-3" aria-label="download" />
+                <FileDown className="h-4 w-4" aria-label="download" />
                 Download
               </button>
             )}
@@ -147,7 +153,7 @@ export function StudentDocuments() {
               <button onClick={() => handleKeep(doc.id, false)}
                 className="text-xs px-2 py-1.5 rounded-md border border-red-200 text-red-500 hover:bg-red-50 transition-colors"
                 title="Izinkan penghapusan otomatis">
-                <Trash2 className="h-3 w-3" aria-label="hapus" />
+                <Trash2 className="h-4 w-4" aria-label="hapus" />
               </button>
             )}
           </div>

@@ -23,13 +23,21 @@ import { Calendar } from "@/components/Calendar";
 import {
   Users,
   CalendarCheck,
-  FileClock,
+  FileClockCorner as FileClock,
   GraduationCap,
-  AlertCircle,
+  CircleWarning as AlertCircle,
   Clock,
   Heart,
   TrendingUp,
-} from "lucide-react";
+} from "@coolicons/react";
+import {
+  CircleWarning as AlertCircleDuo,
+  CalendarCheck as CalendarCheckDuo,
+  Clock as ClockDuo,
+  FileClockCorner as FileClockDuo,
+  GraduationCap as GraduationCapDuo,
+  Users as UsersDuo,
+} from "@coolicons/react/duotone/round";
 import { formatDate } from "@/lib/utils";
 import Link from "next/link";
 import styles from "@/styles/pages/dashboard/admin/Overview.module.css";
@@ -267,37 +275,37 @@ export default async function AdminOverviewPage() {
         <StatCard
           label="Siswa"
           value={siswaCount ?? 0}
-          icon={<GraduationCap className="h-5 w-5" />}
+          icon={<GraduationCapDuo className="h-5 w-5" />}
           accent="biru1"
         />
         <StatCard
           label="Pembimbing"
           value={pembimbingCount ?? 0}
-          icon={<Users className="h-5 w-5" />}
+          icon={<UsersDuo className="h-5 w-5" />}
           accent="teal"
         />
         <StatCard
           label="Hadir"
           value={hadirToday}
-          icon={<CalendarCheck className="h-5 w-5" />}
+          icon={<CalendarCheckDuo className="h-5 w-5" />}
           accent="hijau"
         />
         <StatCard
           label="Telat"
           value={telatToday}
-          icon={<Clock className="h-5 w-5" />}
+          icon={<ClockDuo className="h-5 w-5" />}
           accent="steel"
         />
         <StatCard
           label="Izin Pending"
           value={izinPendingCount ?? 0}
-          icon={<FileClock className="h-5 w-5" />}
+          icon={<FileClockDuo className="h-5 w-5" />}
           accent="kuning"
         />
         <StatCard
           label="Alfa"
           value={alfaToday}
-          icon={<AlertCircle className="h-5 w-5" />}
+          icon={<AlertCircleDuo className="h-5 w-5" />}
           accent="coral"
         />
       </div>

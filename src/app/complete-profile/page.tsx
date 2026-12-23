@@ -2,7 +2,15 @@
 
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
-import { Loader2, User, Hash, GraduationCap, UserCog, ArrowRight, CheckCircle } from "lucide-react"
+import {
+  Spinner as Loader2,
+  User,
+  Hash,
+  GraduationCap,
+  UserSettingsCorner as UserCog,
+  ArrowRight,
+  CircleCheck as CheckCircle,
+} from "@coolicons/react";
 import { motion } from "framer-motion"
 import { completeProfile, getCurrentProfile, getStudyPrograms, getClasses } from "./actions"
 import styles from "@/styles/pages/Register.module.css"

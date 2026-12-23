@@ -3,7 +3,10 @@
 import { useState } from "react";
 import imageCompression from "browser-image-compression";
 import { motion } from "framer-motion";
-import { UploadCloud, CheckCircle2 } from "lucide-react";
+import {
+  CloudUpload as UploadCloud,
+  CircleCheck as CheckCircle2,
+} from "@coolicons/react";
 import { createClient } from "@/lib/supabase/client";
 import { createLeaveRequest } from "@/actions/leave";
 import { Button } from "@/components/ui/Button";

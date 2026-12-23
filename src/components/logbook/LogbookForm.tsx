@@ -3,7 +3,11 @@
 import { useState, useRef } from "react";
 import Image from "next/image";
 import { motion } from "framer-motion";
-import { CheckCircle2, UploadCloud, X } from "lucide-react";
+import {
+  CircleCheck as CheckCircle2,
+  CloudUpload as UploadCloud,
+  X,
+} from "@coolicons/react";
 import imageCompression from "browser-image-compression";
 import { saveLogbookEntry, getUploadSignedUrl } from "@/actions/logbook";
 import { Button } from "@/components/ui/Button";

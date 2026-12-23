@@ -15,7 +15,18 @@ import {
   AttendanceChart,
   type AttendanceTrendPoint,
 } from "@/components/charts/AttendanceChart";
-import { Users, CalendarCheck, FileClock, AlertCircle } from "lucide-react";
+import {
+  Users,
+  CalendarCheck,
+  FileClockCorner as FileClock,
+  CircleWarning as AlertCircle,
+} from "@coolicons/react";
+import {
+  CircleWarning as AlertCircleDuo,
+  CalendarCheck as CalendarCheckDuo,
+  FileClockCorner as FileClockDuo,
+  Users as UsersDuo,
+} from "@coolicons/react/duotone/round";
 import styles from "@/styles/pages/dashboard/pembimbing/Overview.module.css";
 
 export default async function PembimbingOverviewPage() {
@@ -172,25 +183,25 @@ export default async function PembimbingOverviewPage() {
         <StatCard
           label="Siswa Bimbingan"
           value={studentCount ?? 0}
-          icon={<Users className="h-5 w-5" />}
+          icon={<UsersDuo className="h-5 w-5" />}
           accent="ocean"
         />
         <StatCard
           label="Hadir Hari Ini"
           value={hadirToday}
-          icon={<CalendarCheck className="h-5 w-5" />}
+          icon={<CalendarCheckDuo className="h-5 w-5" />}
           accent="leaf"
         />
         <StatCard
           label="Izin Pending"
           value={izinPendingCount ?? 0}
-          icon={<FileClock className="h-5 w-5" />}
+          icon={<FileClockDuo className="h-5 w-5" />}
           accent="sun"
         />
         <StatCard
           label="Alfa Hari Ini"
           value={alfaToday}
-          icon={<AlertCircle className="h-5 w-5" />}
+          icon={<AlertCircleDuo className="h-5 w-5" />}
           accent="coral"
         />
       </div>

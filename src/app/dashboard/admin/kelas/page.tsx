@@ -2,7 +2,13 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { Card, CardHeader } from "@/components/ui/Card";
-import { Plus, Pencil, Trash2, X, Check } from "lucide-react";
+import {
+  Plus,
+  Pencil,
+  Trash as Trash2,
+  X,
+  Check,
+} from "@coolicons/react";
 import { getClasses, addClass, renameClass, deleteClass } from "@/actions/classes";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import styles from "@/styles/pages/dashboard/admin/Kelas.module.css";

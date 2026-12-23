@@ -2,7 +2,12 @@
 
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Send, Trash2, Loader2, Megaphone } from "lucide-react";
+import {
+  PaperPlane as Send,
+  Trash as Trash2,
+  Spinner as Loader2,
+  Megaphone,
+} from "@coolicons/react";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";

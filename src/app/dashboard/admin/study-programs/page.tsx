@@ -4,11 +4,11 @@ import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import {
   Plus,
-  Loader2,
+  Spinner as Loader2,
   GraduationCap,
-  Trash2,
+  Trash as Trash2,
   BookOpen,
-} from "lucide-react";
+} from "@coolicons/react";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";

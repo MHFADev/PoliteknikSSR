@@ -1,11 +1,24 @@
+// Navigasi memakai varian Duotone Round (akhiran Duo) supaya terbaca
+// jelas di HP; state aktif dibedakan pill + label, bukan warna saja.
 import {
-  LayoutDashboard, QrCode, FileText, NotebookPen,
-  Users, Download, MapPin, CalendarDays, Megaphone,
-  UserCircle, Settings, GraduationCap, Award, ListOrdered,
-  type LucideIcon,
-} from "lucide-react";
+  Dashboard as LayoutDashboard,
+  QrCode as QrCode,
+  FileText as FileText,
+  Notebook as NotebookPen,
+  Users as Users,
+  Download as Download,
+  MapPin as MapPin,
+  CalendarDays as CalendarDays,
+  Megaphone as Megaphone,
+  CircleUser as UserCircle,
+  Settings as Settings,
+  GraduationCap as GraduationCap,
+  Award as Award,
+  ListOrdered as ListOrdered,
+} from "@coolicons/react/duotone/round";
+import { type AppIcon } from "@/components/ui/Icon";
 
-export type NavItem = { href: string; label: string; icon: LucideIcon; group?: string };
+export type NavItem = { href: string; label: string; icon: AppIcon; group?: string };
 
 export const NAV: Record<string, NavItem[]> = {
   siswa: [

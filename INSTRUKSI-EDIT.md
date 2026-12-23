@@ -114,3 +114,20 @@ Zip yang dikembalikan ke Hilmi harus berisi source terbaru + `INSTRUKSI-EDIT.md`
   refresh `router.refresh()` (jangan `window.location.reload`).
 - Reset password lewat `auth.admin.updateUserById` service-role,
   password tidak pernah ditampilkan/dicatat di toast/log.
+
+## Aturan icon (coolicons)
+- Icon HANYA dari @coolicons/react 5.6.0 (MIT). Jangan tambah
+  lucide-react atau set icon lain, jangan campur style acak.
+- UI/aksi kecil (tombol, chevron, close, menu, form, status):
+  Line Regular dari "@coolicons/react", stroke bawaan 2.
+- Navigasi + stat/fitur: Duotone Round dari
+  "@coolicons/react/duotone/round", alias lokal berakhiran Duo.
+- Import per icon langsung dari paket (tree-shaking). Jangan buat
+  barrel/adapter yang mengimpor semua icon (bundle membengkak
+  ±10 kB per halaman, sudah terbukti).
+- Ukuran token h-4 (16) / h-5 (20) / h-6 (24); jangan icon 12px.
+  Dekoratif aria-hidden bawaan paket; tombol icon-only wajib
+  aria-label; target sentuh >= 44px.
+- Mapping nama lama -> coolicons ada di src/components/ui/Icon.tsx.
+  Icon baru: cari nama semantik yang benar di katalog coolicons,
+  tambah mapping di file itu bila namanya berbeda.

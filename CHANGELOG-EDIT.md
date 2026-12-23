@@ -97,3 +97,19 @@
   tsc bersih, build hijau. Harness dihapus sebelum zip.
 - Belum teruji: aksi sukses end-to-end dengan login admin/owner asli
   (akun belum beres) + HP fisik.
+
+## Icon coolicons (2026-12-23, belum deploy)
+- Semua icon lucide-react (92 nama, 50 file) dimigrasi ke coolicons
+  lewat paket resmi @coolicons/react 5.6.0 (pin exact, MIT).
+  Referensi style Figma Community "coolicons | 2,000+ free icons";
+  file Figma tidak bisa diakses MCP, set yang sama dari paket resmi.
+- Style: Line Regular stroke 2 untuk UI/aksi kecil; Duotone Round
+  untuk navigasi (src/lib/navigation.ts) + stat/fitur. Import per
+  icon langsung dari paket (tree-shaking), alias lokal nama lama.
+  Aturan + tabel mapping di src/components/ui/Icon.tsx.
+- Icon 12/14px dinaikkan ke 16px. lucide-react dihapus dari
+  package.json/lockfile (nol import tersisa).
+- Bundle First Load sama seperti sebelum migrasi (shared 87,8 kB,
+  login 144 kB, siswa 154 kB, admin 244 kB). tsc + build hijau.
+  Screenshot harness icon-coolicons-360/1280, harness dihapus.
+- Belum teruji: dashboard login asli + HP fisik.

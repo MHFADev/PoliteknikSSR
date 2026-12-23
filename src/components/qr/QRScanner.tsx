@@ -4,14 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import { Html5Qrcode } from "html5-qrcode";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  CheckCircle2,
-  XCircle,
+  CircleCheck as CheckCircle2,
+  CircleClose as XCircle,
   CameraOff,
   Camera,
-  RefreshCw,
-  Smartphone,
+  Reload as RefreshCw,
+  Mobile as Smartphone,
   ShieldCheck,
-} from "lucide-react";
+} from "@coolicons/react";
 import { submitAttendance } from "@/actions/attendance";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";

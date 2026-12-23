@@ -6,7 +6,11 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
-import { LogOut, ChevronDown, Info } from "lucide-react";
+import {
+  LogOut,
+  ChevronDown,
+  CircleInfo as Info,
+} from "@coolicons/react";
 import { motion } from "framer-motion";
 import { NAV } from "@/lib/navigation";
 import type { NavItem } from "@/lib/navigation";

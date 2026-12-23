@@ -5,7 +5,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState, useRef, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
-import { LogOut, ChevronUp, MoreHorizontal, Info } from "lucide-react";
+import {
+  LogOut,
+  ChevronUp,
+  MoreHorizontal,
+  CircleInfo as Info,
+} from "@coolicons/react";
 import { motion, AnimatePresence } from "framer-motion";
 import { MAIN_NAV, MORE_NAV, type NavItem } from "@/lib/navigation";
 import { useNotificationCounts } from "@/components/layout/NotificationProvider";

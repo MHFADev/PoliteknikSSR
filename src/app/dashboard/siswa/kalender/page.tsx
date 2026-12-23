@@ -4,16 +4,16 @@ import { useState, useEffect, useCallback } from "react";
 import {
   ChevronLeft,
   ChevronRight,
-  Loader2,
+  Spinner as Loader2,
   CalendarCheck,
-  FileClock,
-  NotebookPen,
-  AlertCircle,
+  FileClockCorner as FileClock,
+  Notebook as NotebookPen,
+  CircleWarning as AlertCircle,
   CalendarDays,
   Clock,
   TrendingUp,
   CalendarOff,
-} from "lucide-react";
+} from "@coolicons/react";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { StatCard } from "@/components/dashboard/StatCard";
 import { Badge } from "@/components/ui/Badge";

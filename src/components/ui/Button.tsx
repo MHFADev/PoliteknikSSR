@@ -15,7 +15,9 @@
 
 import { cn } from "@/lib/utils";
 import { motion, type HTMLMotionProps } from "framer-motion";
-import { Loader2 } from "lucide-react";
+import {
+  Spinner as Loader2,
+} from "@coolicons/react";
 import type { ReactNode } from "react";
 import styles from "@/styles/components/ui/Button.module.css";
 

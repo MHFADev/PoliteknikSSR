@@ -5,9 +5,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Plus,
-  Trash2,
-  Edit,
-  Loader2,
+  Trash as Trash2,
+  Pencil as Edit,
+  Spinner as Loader2,
   CalendarCheck,
   Users,
   CalendarDays,
@@ -16,7 +16,12 @@ import {
   Palette,
   X,
   Check,
-} from "lucide-react";
+} from "@coolicons/react";
+import {
+  CalendarCheck as CalendarCheckDuo,
+  CalendarDays as CalendarDaysDuo,
+  Users as UsersDuo,
+} from "@coolicons/react/duotone/round";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
@@ -460,19 +465,19 @@ export default function AdminKalenderPage() {
         <StatCard
           label="Total Event"
           value={stats.totalEvents}
-          icon={<CalendarDays className="h-5 w-5" />}
+          icon={<CalendarDaysDuo className="h-5 w-5" />}
           accent="teal"
         />
         <StatCard
           label="Event Mendatang"
           value={stats.upcomingEvents}
-          icon={<CalendarCheck className="h-5 w-5" />}
+          icon={<CalendarCheckDuo className="h-5 w-5" />}
           accent="sky"
         />
         <StatCard
           label="Total Siswa"
           value={stats.totalSiswa}
-          icon={<Users className="h-5 w-5" />}
+          icon={<UsersDuo className="h-5 w-5" />}
           accent="sun"
         />
       </div>
@@ -901,14 +906,14 @@ export default function AdminKalenderPage() {
                         onClick={() => setEditingType(et)}
                         className={styles.typeActionBtn}
                       >
-                        <Edit className="h-3.5 w-3.5" />
+                        <Edit className="h-4 w-4" />
                       </button>
                       {!["libur", "event"].includes(et.id) && (
                         <button
                           onClick={() => deleteEventType(et.id)}
                           className={styles.typeActionBtnDanger}
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="h-4 w-4" />
                         </button>
                       )}
                     </div>

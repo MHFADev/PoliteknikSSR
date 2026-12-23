@@ -23,7 +23,15 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import imageCompression from "browser-image-compression";
-import { User, Save, Key, Loader2, CheckCircle2, AlertCircle, Camera } from "lucide-react";
+import {
+  User,
+  Save,
+  Key,
+  Spinner as Loader2,
+  CircleCheck as CheckCircle2,
+  CircleWarning as AlertCircle,
+  Camera,
+} from "@coolicons/react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { getProfile, updateProfile, changePassword } from "@/actions/profile";

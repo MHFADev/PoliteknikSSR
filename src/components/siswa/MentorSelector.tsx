@@ -3,9 +3,9 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  UserCog,
+  UserSettingsCorner as UserCog,
   Search,
-  Loader2,
+  Spinner as Loader2,
   X,
   GraduationCap,
   IdCard,
@@ -15,7 +15,7 @@ import {
   Pencil,
   ChevronDown,
   Filter,
-} from "lucide-react";
+} from "@coolicons/react";
 import { getAvailableMentors, getMyMentor, selectMentor } from "@/actions/student-mentors";
 import type { MentorInfo, StudentMentorInfo } from "@/actions/student-mentors";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -138,7 +138,7 @@ export function MentorSelector({ studentJurusanId, profileMode = false, onMentor
       {/* Filter jurusan — semua pembimbing tampil, filter opsional */}
       {jurusanList.length > 0 && (
         <div className="flex items-center gap-1.5 px-3 py-2 border-b border-outline bg-muted/20 overflow-x-auto">
-          <Filter className="h-3.5 w-3.5 text-mist-dim shrink-0" />
+          <Filter className="h-4 w-4 text-mist-dim shrink-0" />
           <button
             onClick={() => setJurusanFilter("all")}
             className={`flex min-h-[44px] shrink-0 items-center text-xs font-semibold px-3 py-1 rounded-full border transition-colors ${
@@ -223,7 +223,7 @@ export function MentorSelector({ studentJurusanId, profileMode = false, onMentor
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5 mb-1">
-                  <GraduationCap className="h-3.5 w-3.5 text-sky" />
+                  <GraduationCap className="h-4 w-4 text-sky" />
                   <p className="text-[10px] font-bold text-sky uppercase tracking-wider">Pembimbing PKL</p>
                 </div>
                 <h3 className="text-lg font-bold text-deep truncate">{myMentor.mentorName}</h3>
@@ -233,7 +233,7 @@ export function MentorSelector({ studentJurusanId, profileMode = false, onMentor
                 <button onClick={() => setConfirmChange(true)}
                   className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 px-3 py-2 text-sm font-semibold text-deep bg-card border border-outline rounded-lg hover:bg-muted transition-colors"
                 >
-                  <Pencil className="h-3.5 w-3.5" />
+                  <Pencil className="h-4 w-4" />
                   Ganti
                 </button>
               )}

@@ -38,7 +38,16 @@
 // ============================================================
 
 import { useState, useEffect, useCallback } from "react";
-import { Save, Loader2, CheckCircle2, AlertCircle, Settings, FileText, Clock, Bug } from "lucide-react";
+import {
+  Save,
+  Spinner as Loader2,
+  CircleCheck as CheckCircle2,
+  CircleWarning as AlertCircle,
+  Settings,
+  FileText,
+  Clock,
+  Bug,
+} from "@coolicons/react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { getSettings, updateSettings } from "@/actions/profile";

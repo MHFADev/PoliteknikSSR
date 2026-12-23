@@ -2,7 +2,9 @@
 
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
-import { Star } from "lucide-react";
+import {
+  Star,
+} from "@coolicons/react";
 import styles from "@/styles/components/ui/StarBadge.module.css";
 
 interface StarBadgeProps {

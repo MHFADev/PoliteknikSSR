@@ -6,14 +6,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
-  Loader2,
+  Spinner as Loader2,
   ShieldCheck,
   Mail,
   Lock,
   ArrowRight,
   ChevronLeft,
   ChevronRight,
-} from "lucide-react";
+} from "@coolicons/react";
 import { signInWithPassword, requestPasswordReset } from "./actions";
 import { signInWithGoogle } from "@/actions/auth";
 import { PasswordEye } from "@/components/ui/PasswordEye";

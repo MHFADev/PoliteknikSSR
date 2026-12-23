@@ -13,7 +13,9 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { X } from "lucide-react";
+import {
+  X,
+} from "@coolicons/react";
 import { useEffect, type ReactNode } from "react";
 import styles from "@/styles/components/ui/Modal.module.css";
 

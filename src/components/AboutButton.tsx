@@ -2,7 +2,12 @@
 
 import { useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
-import { X, Info, Github, Sparkles } from "lucide-react"
+import {
+  X,
+  CircleInfo as Info,
+  Github,
+  Sparkles,
+} from "@coolicons/react";
 import styles from "@/styles/components/AboutButton.module.css"
 
 const DEV1 = {
@@ -74,7 +79,7 @@ export function AboutButton({ children, className }: { children?: React.ReactNod
               </div>
 
               <div className={styles.badge}>
-                <Sparkles className="h-3 w-3" />
+                <Sparkles className="h-4 w-4" />
                 Web Absensi PKL
               </div>
 
@@ -90,7 +95,7 @@ export function AboutButton({ children, className }: { children?: React.ReactNod
                       <p className={styles.devName}>{dev.name}</p>
                       <p className={styles.devRole}>{dev.role}</p>
                       <a href={dev.github} target="_blank" rel="noopener noreferrer" className={styles.devGithub}>
-                        <Github className="h-3.5 w-3.5" />
+                        <Github className="h-4 w-4" />
                         {dev.github}
                       </a>
                     </div>

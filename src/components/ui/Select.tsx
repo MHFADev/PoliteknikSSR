@@ -1,7 +1,9 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { ChevronDown } from "lucide-react";
+import {
+  ChevronDown,
+} from "@coolicons/react";
 import { useId } from "react";
 import styles from "@/styles/components/ui/Select.module.css";
 

@@ -3,7 +3,10 @@
 import { useEffect, useState, useTransition } from "react";
 import QRCode from "qrcode";
 import { motion } from "framer-motion";
-import { RefreshCw, Settings } from "lucide-react";
+import {
+  Reload as RefreshCw,
+  Settings,
+} from "@coolicons/react";
 import { generateTodaySession } from "@/actions/qr";
 import { saveAttendanceSettings, getAttendanceSettings } from "@/actions/attendance";
 import { getCurrentPembimbingSettings } from "@/actions/mentor-settings";

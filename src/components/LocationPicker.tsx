@@ -2,7 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { MapPin, LocateFixed, Loader2 } from "lucide-react";
+import {
+  MapPin,
+  Navigation as LocateFixed,
+  Spinner as Loader2,
+} from "@coolicons/react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import "leaflet/dist/leaflet.css";
 import styles from "@/styles/components/shared/LocationPicker.module.css";

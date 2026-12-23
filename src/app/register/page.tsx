@@ -5,10 +5,10 @@ import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import {
-  Loader2,
+  Spinner as Loader2,
   GraduationCap,
-  UserCog,
-  CheckCircle,
+  UserSettingsCorner as UserCog,
+  CircleCheck as CheckCircle,
   ShieldCheck,
   User,
   Mail,
@@ -16,7 +16,7 @@ import {
   Lock,
   ArrowRight,
   Calendar,
-} from "lucide-react";
+} from "@coolicons/react";
 import { register, getStudyPrograms } from "./actions";
 import { getClasses } from "@/actions/classes";
 import { validateEmail } from "@/lib/email-validation";

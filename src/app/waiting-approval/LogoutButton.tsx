@@ -2,7 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { LogOut } from "lucide-react";
+import {
+  LogOut,
+} from "@coolicons/react";
 
 export function LogoutButton() {
   const router = useRouter();

@@ -8,8 +8,8 @@ import {
   CalendarCheck,
   BookOpen,
   ClipboardList,
-  BarChart3,
-} from "lucide-react";
+  ChartBarVertical as BarChart3,
+} from "@coolicons/react";
 import { createClient } from "@/lib/supabase/client";
 import {
   exportToCSV,
@@ -311,14 +311,14 @@ export default function AdminExportPage() {
               className={`${styles.formatBtn} ${format === "xlsx" ? styles.formatBtnActive : ""}`}
               onClick={() => setFormat("xlsx")}
             >
-              <FileSpreadsheet className="h-3.5 w-3.5" />
+              <FileSpreadsheet className="h-4 w-4" />
               Excel
             </button>
             <button
               className={`${styles.formatBtn} ${format === "csv" ? styles.formatBtnActive : ""}`}
               onClick={() => setFormat("csv")}
             >
-              <FileText className="h-3.5 w-3.5" />
+              <FileText className="h-4 w-4" />
               CSV
             </button>
           </div>
