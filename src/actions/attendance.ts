@@ -5,21 +5,83 @@ import { revalidatePath } from "next/cache";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { randomUUID } from "crypto";
 import { generateDailyToken } from "@/lib/qr-token";
+import {
+  requireCaller,
+  ACCESS_DENIED,
+  ADMIN_ROLES,
+  isValidCoordinates,
+} from "@/lib/auth/guard";
 
-export async function submitAttendance(scannedToken: string, clientTimestamp?: string) {
-  const user = await Repositories.users().getCurrentUser();
-  if (!user) return { success: false, message: "Sesi login tidak ditemukan. Silakan login ulang." };
-  if (user.role !== "siswa") {
-    return { success: false, message: "Hanya akun siswa yang dapat melakukan presensi." };
+/**
+ * Verifikasi GPS presensi di server.
+ * Perilaku mengikuti needsGpsCheck + UI existing:
+ * - Lokasi belum dikonfigurasi admin → GPS tidak diwajibkan (absensi sah
+ *   tidak dikunci total hanya karena geofence belum diatur).
+ * - Siswa belum punya pembimbing → needsGpsCheck=false, GPS tidak diwajibkan.
+ * - Selain itu: koordinat wajib valid dan berada dalam radius lokasi.
+ */
+async function verifyAttendanceGps(
+  studentId: string,
+  latitude?: number,
+  longitude?: number
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  const [hasLocations, mentorRel] = await Promise.all([
+    Repositories.location().hasLocations(),
+    createAdminClient()
+      .from("student_mentors")
+      .select("mentor_id")
+      .eq("student_id", studentId)
+      .maybeSingle(),
+  ]);
+  if (!hasLocations || !mentorRel.data) return { ok: true };
+
+  if (!isValidCoordinates(latitude, longitude)) {
+    return {
+      ok: false,
+      message:
+        "Lokasi GPS wajib untuk presensi. Aktifkan GPS dan izinkan akses lokasi, lalu coba lagi.",
+    };
+  }
+  const loc = await Repositories.location().verifyLocation(latitude!, longitude!);
+  if (!loc.allowed) {
+    return {
+      ok: false,
+      message: "Kamu berada di luar area lokasi PKL yang diizinkan. Presensi ditolak.",
+    };
+  }
+  return { ok: true };
+}
+
+/**
+ * submitAttendance — Presensi scan QR.
+ * Signature berubah: tambah latitude/longitude (GPS diverifikasi server).
+ * clientTimestamp tetap diterima demi kompatibilitas pemanggil lama, tapi
+ * TIDAK dipercaya: status hadir/telat dan scanned_at memakai jam server.
+ */
+export async function submitAttendance(
+  scannedToken: string,
+  clientTimestamp?: string,
+  latitude?: number,
+  longitude?: number
+) {
+  void clientTimestamp;
+  const caller = await requireCaller(["siswa"]);
+  if (!caller) {
+    return { success: false, message: "Hanya akun siswa yang sudah disetujui yang dapat melakukan presensi." };
+  }
+  if (typeof scannedToken !== "string" || !scannedToken.trim()) {
+    return { success: false, message: "QR tidak terbaca. Coba scan ulang." };
   }
 
-  const clientDate = clientTimestamp ? new Date(clientTimestamp) : undefined;
-  const result = await Repositories.attendance().verifyAndRecordAttendance(scannedToken, user.id, clientDate);
+  const gps = await verifyAttendanceGps(caller.id, latitude, longitude);
+  if (!gps.ok) return { success: false, message: gps.message };
+
+  const result = await Repositories.attendance().verifyAndRecordAttendance(scannedToken, caller.id);
   if (result.error) return { success: false, message: result.error };
 
-  const displayTime = clientDate || new Date();
+  const displayTime = new Date();
   const timeStr = displayTime.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
-  const name = user.fullName || "Siswa";
+  const name = caller.fullName || "Siswa";
 
   revalidatePath("/dashboard/siswa");
   return {
@@ -34,9 +96,12 @@ export async function submitAttendance(scannedToken: string, clientTimestamp?: s
 }
 
 export async function saveAttendanceSettings(lateTime: string, qrDuration: number, entryTime?: string) {
-  const user = await Repositories.users().getCurrentUser();
-  if (!user) return { error: "Sesi tidak ditemukan." };
-  if (!["admin", "owner", "root"].includes(user.role)) return { error: "Hanya admin dan root yang dapat mengubah pengaturan." };
+  const caller = await requireCaller(ADMIN_ROLES);
+  if (!caller) return { error: ACCESS_DENIED };
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(lateTime ?? "")) return { error: "Format jam batas telat tidak valid." };
+  if (entryTime !== undefined && !/^([01]\d|2[0-3]):[0-5]\d$/.test(entryTime)) return { error: "Format jam masuk tidak valid." };
+  if (!Number.isFinite(qrDuration) || qrDuration <= 0 || qrDuration > 72) return { error: "Durasi QR tidak valid." };
+  const user = caller;
 
   const supabase = createAdminClient();
   const data: Record<string, any> = {
@@ -55,14 +120,18 @@ export async function saveAttendanceSettings(lateTime: string, qrDuration: numbe
 }
 
 export async function autoCheckinByGps(latitude: number, longitude: number, clientTimestamp?: string) {
-  const user = await Repositories.users().getCurrentUser();
-  if (!user) return { success: false, message: "Sesi login tidak ditemukan." };
-  if (user.role !== "siswa") return { success: false, message: "Hanya siswa." };
+  // clientTimestamp diterima demi kompatibilitas, tidak dipercaya (jam server).
+  void clientTimestamp;
+  const caller = await requireCaller(["siswa"]);
+  if (!caller) return { success: false, message: "Hanya akun siswa yang sudah disetujui yang dapat melakukan presensi." };
+  if (!isValidCoordinates(latitude, longitude)) {
+    return { success: false, message: "Koordinat GPS tidak valid. Aktifkan GPS lalu coba lagi." };
+  }
+  const user = caller;
 
   const supabase = createClient();
   const adminSupabase = createAdminClient();
   const today = new Date().toISOString().slice(0, 10);
-  const clientDate = clientTimestamp ? new Date(clientTimestamp) : undefined;
 
   // Parallel: cek absen hari ini + verifikasi lokasi + ambil settings
   const [{ data: existing }, locResult, { data: mentorRel }] = await Promise.all([
@@ -98,8 +167,8 @@ export async function autoCheckinByGps(latitude: number, longitude: number, clie
   if (Array.isArray(ms?.work_days)) workDays = ms.work_days as number[];
   const qrExpiryHours = appCfg?.qr_expiry_hours || 12;
 
-  // Validasi hari kerja pembimbing
-  const checkTime = clientDate || new Date();
+  // Validasi hari kerja pembimbing — jam SERVER
+  const checkTime = new Date();
   const jakartaDate = new Date(checkTime.getTime() + 7 * 60 * 60 * 1000);
   const scanWeekday = jakartaDate.getUTCDay();
   if (workDays.length > 0 && !workDays.includes(scanWeekday)) {
@@ -132,8 +201,13 @@ export async function autoCheckinByGps(latitude: number, longitude: number, clie
   const isOnTime = wibMinutes < h * 60 + m;
   const status = isOnTime ? "hadir" : "telat";
 
-  const { error } = await adminSupabase.from("attendance_records").insert({ session_id: session.id, student_id: user.id, status, scanned_at: clientDate?.toISOString() });
-  if (error) return { success: false, message: "Gagal menyimpan presensi." };
+  const { error } = await adminSupabase.from("attendance_records").insert({ session_id: session.id, student_id: user.id, status, scanned_at: checkTime.toISOString() });
+  if (error) {
+    return {
+      success: false,
+      message: error.code === "23505" ? "Kamu sudah melakukan presensi hari ini." : "Gagal menyimpan presensi.",
+    };
+  }
 
   const timeStr = checkTime.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
   const name = user.fullName || "Siswa";
@@ -151,6 +225,8 @@ export async function autoCheckinByGps(latitude: number, longitude: number, clie
 }
 
 export async function getAttendanceSettings() {
+  const caller = await requireCaller();
+  if (!caller) return { lateTime: "08:10", qrDuration: 12, entryTime: "07:00" };
   const supabase = createClient();
   const { data } = await supabase
     .from("app_settings")

@@ -3,7 +3,19 @@
 import { Repositories } from "@/lib/repositories";
 import { validateEmail } from "@/lib/email-validation";
 import { createAdminClient } from "@/lib/supabase/server";
+import { isRegisterRole } from "@/lib/auth/guard-rules";
 import { revalidatePath } from "next/cache";
+
+/**
+ * Registrasi publik.
+ *
+ * Keamanan: role WAJIB siswa/pembimbing (whitelist runtime, bukan hanya
+ * tipe TS — server action bisa dipanggil dengan nilai apa pun) dan akun
+ * selalu lahir belum disetujui (approved=false). Persetujuan hanya lewat
+ * jalur admin resmi di src/actions/admin.ts (ter-guard role admin).
+ * approve/reject/getPendingUsers duplikat tanpa auth yang dulu ada di
+ * file ini sudah dihapus.
+ */
 
 export async function register(
   fullName: string,
@@ -17,6 +29,18 @@ export async function register(
   periode?: string,
 ) {
   try {
+    if (!isRegisterRole(role)) {
+      return { error: "Peran tidak valid. Pendaftaran hanya untuk siswa atau pembimbing." };
+    }
+
+    if (!fullName?.trim()) {
+      return { error: "Nama lengkap wajib diisi." };
+    }
+
+    if (!password || password.length < 6) {
+      return { error: "Kata sandi minimal 6 karakter." };
+    }
+
     const emailValidation = validateEmail(email);
     if (!emailValidation.valid) {
       return { error: emailValidation.error || "Email tidak valid." };
@@ -39,10 +63,10 @@ export async function register(
     }
 
     const result = await Repositories.users().signUp({
-      email,
+      email: email.trim(),
       password,
-      fullName,
-      role: role as "siswa" | "pembimbing",
+      fullName: fullName.trim(),
+      role,
       kelas: kelas || undefined,
       identityNumber: identityNumber || undefined,
       instansi: instansi || undefined,
@@ -61,37 +85,10 @@ export async function register(
   }
 }
 
-export async function approveUser(userId: string) {
-  const result = await Repositories.users().approveUser(userId);
-  if (result.error) {
-    return { error: result.error };
-  }
-
-  revalidatePath("/dashboard/admin/pengguna");
-  return { success: true };
-}
-
-export async function rejectUser(userId: string) {
-  const result = await Repositories.users().rejectUser(userId);
-  if (result.error) {
-    return { error: result.error };
-  }
-
-  revalidatePath("/dashboard/admin/pengguna");
-  return { success: true };
-}
-
-export async function getPendingUsers(): Promise<
-  | { id: string; email: string; fullName: string; role: string; createdAt: string }[]
-  | { error: string }
-> {
-  try {
-    return await Repositories.users().getPendingUsers();
-  } catch (err) {
-    return { error: "Terjadi kesalahan saat mengambil daftar pengguna." };
-  }
-}
-
+/**
+ * Daftar program studi untuk dropdown form register/complete-profile.
+ * Publik dan hanya berisi data jurusan (id, nama, kode) — aman tanpa auth.
+ */
 export async function getStudyPrograms(): Promise<{ id: string; nama: string; kode: string }[]> {
   try {
     const supabase = createAdminClient();

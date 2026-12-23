@@ -1,29 +1,25 @@
 "use server"
 
-import { createClient } from "@/lib/supabase/server"
+import { createClient, createAdminClient } from "@/lib/supabase/server"
+import { requireCaller } from "@/lib/auth/guard"
 
 export async function checkTutorialNeeded(): Promise<boolean> {
   try {
+    // Milik pemanggil sendiri; allowUnapproved karena tutorial awal
+    // memang untuk akun yang baru masuk.
+    const caller = await requireCaller(undefined, { allowUnapproved: true })
+    if (!caller) return false
     const supabase = createClient()
     const { data: { user: authUser } } = await supabase.auth.getUser()
-    if (!authUser) {
-      console.warn("[tutorial] No auth user found")
-      return false
-    }
+    if (!authUser || authUser.id !== caller.id) return false
     const settings = authUser.user_metadata?.settings || {}
     if (settings.tutorialCompleted) return false
 
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", authUser.id)
-      .single()
-
-    if (profile?.role === "siswa") {
-      const { data: mentor } = await supabase
+    if (caller.role === "siswa") {
+      const { data: mentor } = await createAdminClient()
         .from("student_mentors")
         .select("mentor_id")
-        .eq("student_id", authUser.id)
+        .eq("student_id", caller.id)
         .maybeSingle()
       if (!mentor) return false
     }
@@ -36,14 +32,15 @@ export async function checkTutorialNeeded(): Promise<boolean> {
 }
 
 export async function completeTutorial(): Promise<void> {
+  const caller = await requireCaller(undefined, { allowUnapproved: true })
+  if (!caller) return
   const supabase = createClient()
   const { data: { user: authUser } } = await supabase.auth.getUser()
-  if (!authUser) return
-  const currentMeta = authUser.user_metadata || {}
-  const currentSettings = currentMeta.settings || {}
+  if (!authUser || authUser.id !== caller.id) return
+  const currentSettings = authUser.user_metadata?.settings || {}
+  // Hanya flag tutorial milik sendiri yang ditulis.
   await supabase.auth.updateUser({
     data: {
-      ...currentMeta,
       settings: { ...currentSettings, tutorialCompleted: true },
     },
   })

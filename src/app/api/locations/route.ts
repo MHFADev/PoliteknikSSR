@@ -4,24 +4,24 @@
  * API endpoint GET /api/locations untuk mengambil daftar lokasi
  * yang diizinkan untuk presensi (geofence).
  *
- * Alur:
- * - Query tabel allowed_locations
- * - Return JSON array lokasi
- * - Error handling dengan response 500
- *
- * Keputusan teknis:
- * - Hanya mengembalikan field yang diperlukan (id, nama, lat, lon, radius)
- * - Dipakai oleh komponen peta (Leaflet) di halaman admin
+ * Geofence tidak terbuka publik: wajib login + approved (semua role).
+ * Dipakai komponen LocationVerifier (siswa).
  */
 
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/server";
+import { requireCaller, ACCESS_DENIED } from "@/lib/auth/guard";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    const supabase = createClient();
+    const caller = await requireCaller();
+    if (!caller) {
+      return NextResponse.json({ error: ACCESS_DENIED }, { status: 401 });
+    }
+
+    const supabase = createAdminClient();
     const { data: locations } = await supabase
       .from("allowed_locations")
       .select("id, nama, latitude, longitude, radius_meters")

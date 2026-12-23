@@ -1,27 +1,66 @@
 import { NextRequest, NextResponse } from "next/server";
 import { uploadToGitHub } from "@/lib/github-storage";
-import { createClient } from "@/lib/supabase/server";
+import { requireCaller, ACCESS_DENIED } from "@/lib/auth/guard";
+
+/*
+ * Upload hanya untuk dua pemanggil sah di UI:
+ * - bucket "avatars": foto profil (semua role, ProfileForm)
+ * - bucket "leave-proofs": bukti izin/sakit (siswa, LeaveRequestForm)
+ * Keduanya gambar hasil kompresi client. Bucket lain ditolak agar
+ * endpoint ini tidak jadi upload file arbitrary ke repo GitHub.
+ */
+const ALLOWED_BUCKETS = ["avatars", "leave-proofs"] as const;
+const ALLOWED_EXTS = [".jpg", ".jpeg", ".png", ".gif", ".webp"];
+const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+const MAX_FILE_BYTES = 20 * 1024 * 1024; // batas existing uploadToGitHub
 
 export async function POST(req: NextRequest) {
   try {
-    const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const caller = await requireCaller();
+    if (!caller) {
+      return NextResponse.json({ error: ACCESS_DENIED }, { status: 401 });
     }
 
     const formData = await req.formData();
     const file = formData.get("file") as File | null;
     const bucket = formData.get("bucket") as string | null;
     // userId selalu dari sesi login, tidak pernah dari client
-    const userId = user.id;
+    const userId = caller.id;
 
-    if (!file || !bucket) {
+    if (!file || typeof file !== "object" || typeof file.arrayBuffer !== "function" || !bucket) {
       return NextResponse.json({ error: "Parameter file dan bucket wajib diisi" }, { status: 400 });
     }
+    if (!(ALLOWED_BUCKETS as readonly string[]).includes(bucket)) {
+      return NextResponse.json({ error: "Bucket upload tidak diizinkan" }, { status: 403 });
+    }
+    if (bucket === "leave-proofs" && caller.role !== "siswa") {
+      return NextResponse.json({ error: ACCESS_DENIED }, { status: 403 });
+    }
+    if (!file.name || file.name.length > 200 || file.size <= 0) {
+      return NextResponse.json({ error: "File tidak valid" }, { status: 400 });
+    }
+    if (file.size > MAX_FILE_BYTES) {
+      return NextResponse.json({ error: "Ukuran file maksimal 20MB" }, { status: 400 });
+    }
+    const ext = "." + file.name.split(".").pop()?.toLowerCase();
+    if (!ALLOWED_EXTS.includes(ext) || (file.type && !ALLOWED_TYPES.includes(file.type))) {
+      return NextResponse.json(
+        { error: "Tipe file tidak diizinkan. Gunakan gambar (JPG, PNG, GIF, WEBP)." },
+        { status: 400 }
+      );
+    }
+    // Nama file aman: tanpa path, hanya karakter aman + ekstensi tervalidasi.
+    const baseName = file.name
+      .split(/[\\/]/)
+      .pop()!
+      .replace(/\.[^.]+$/, "")
+      .replace(/[^a-zA-Z0-9._-]/g, "-")
+      .replace(/^\.+/, "")
+      .slice(0, 100) || "upload";
+    const safeName = `${baseName}${ext}`;
 
     const arrayBuffer = await file.arrayBuffer();
-    const result = await uploadToGitHub(Buffer.from(arrayBuffer), file.name, bucket, userId);
+    const result = await uploadToGitHub(Buffer.from(arrayBuffer), safeName, bucket, userId);
 
     if (result.error) {
       return NextResponse.json({ error: result.error }, { status: 400 });

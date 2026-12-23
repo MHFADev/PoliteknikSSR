@@ -1,6 +1,7 @@
 "use server"
 
-import { createClient } from "@/lib/supabase/server"
+import { createClient, createAdminClient } from "@/lib/supabase/server"
+import { requireCaller, ACCESS_DENIED } from "@/lib/auth/guard"
 
 function generateInitialAvatar(name: string): string {
   const initial = (name || "?").charAt(0).toUpperCase()
@@ -12,14 +13,23 @@ function generateInitialAvatar(name: string): string {
 
 export async function sendReport(type: string, message: string) {
   try {
-    const supabase = createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return { error: "Sesi tidak ditemukan." }
+    const caller = await requireCaller()
+    if (!caller) return { error: ACCESS_DENIED }
+    const user = caller
 
-    const { data: profile } = await supabase
+    if (typeof type !== "string" || !type.trim() || type.length > 50) {
+      return { error: "Jenis laporan tidak valid." }
+    }
+    if (typeof message !== "string" || !message.trim() || message.length > 2000) {
+      return { error: "Isi laporan wajib diisi (maksimal 2000 karakter)." }
+    }
+    // Cegah mention massal dari isi laporan pengguna.
+    const safeMessage = message.replace(/@(everyone|here)/gi, "@\u200b$1")
+
+    const { data: profile } = await createAdminClient()
       .from("profiles")
       .select("full_name, role, avatar_url")
-      .eq("id", user.id)
+      .eq("id", caller.id)
       .single()
 
     const webhookUrl = process.env.DISCORD_REPORT_WEBHOOK
@@ -37,7 +47,7 @@ export async function sendReport(type: string, message: string) {
       thumbnail: { url: avatarUrl },
       fields: [
         { name: "Informasi Pelapor", value: `\`\`\`👤 Nama: ${profile?.full_name || "Tidak dikenal"}\n🎓 Role: ${profile?.role || "-"}\n📧 Email: ${user.email || "-"}\`\`\``, inline: false },
-        { name: "📝 Pesan / Deskripsi", value: message },
+        { name: "📝 Pesan / Deskripsi", value: safeMessage },
       ],
       timestamp: new Date().toISOString(),
       footer: { text: "Sistem Laporan PKL" },
@@ -53,8 +63,7 @@ export async function sendReport(type: string, message: string) {
     })
 
     if (!res.ok) {
-      const text = await res.text()
-      return { error: `Gagal mengirim laporan: ${text}` }
+      return { error: "Gagal mengirim laporan. Coba lagi nanti." }
     }
 
     return { success: true }

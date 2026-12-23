@@ -19,6 +19,7 @@ import { RealtimeClock } from "@/components/RealtimeClock";
 import { StudentDocumentPopup } from "@/components/StudentDocumentPopup";
 import { TutorialWrapper } from "@/components/tutorial/TutorialWrapper";
 import { BlockedWatcher } from "@/components/BlockedWatcher";
+import { dashboardPathForRole } from "@/lib/auth/guard-rules";
 
 export default async function SiswaLayout({ children }: { children: React.ReactNode }) {
   const supabase = createClient();
@@ -34,7 +35,10 @@ export default async function SiswaLayout({ children }: { children: React.ReactN
     .eq("id", user.id)
     .single();
     
-    if (profile && !profile.approved) redirect("/waiting-approval");
+  // Otorisasi dari profiles: belum approved -> ruang tunggu;
+  // role bukan siswa -> dashboard sesuai role-nya.
+  if (!profile || profile.approved !== true) redirect("/waiting-approval");
+  if (profile.role !== "siswa") redirect(dashboardPathForRole(profile.role));
   return (
     /* 🔥 Layout utama — bg pake var() biar otomatis ngikut mode gelap/terang */
     <NotificationProvider>

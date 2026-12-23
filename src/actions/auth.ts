@@ -8,7 +8,12 @@ export async function signInWithGoogle(role?: string) {
   const host = (await headers()).get("host") || "localhost:3000"
   const protocol = process.env.NODE_ENV === "development" ? "http" : "https"
   const origin = process.env.NEXT_PUBLIC_SITE_URL || `${protocol}://${host}`
-  const redirectTo = role ? `${origin}/api/auth/callback?role=${role}` : `${origin}/api/auth/callback`
+  // Role dari client TIDAK dipercaya untuk eskalasi: hanya role registrasi
+  // publik yang diteruskan, sisanya dibuang (callback juga me-whitelist).
+  const safeRole = role === "siswa" || role === "pembimbing" ? role : null
+  const redirectTo = safeRole
+    ? `${origin}/api/auth/callback?role=${encodeURIComponent(safeRole)}`
+    : `${origin}/api/auth/callback`
 
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",

@@ -146,3 +146,27 @@ Zip yang dikembalikan ke Hilmi harus berisi source terbaru + `INSTRUKSI-EDIT.md`
 - Setelah sesi terbentuk, tujuan ditentukan root page +
   complete-profile + waiting-approval existing. Komponen login
   tidak boleh menyentuh role/approved.
+
+## Aturan keamanan server action (jangan dilepas, 2026-12-23)
+
+- Server action = endpoint terbuka. SETIAP action mutasi/data sensitif
+  wajib `requireCaller(roles)` dari `src/lib/auth/guard.ts` (login +
+  approved + role dari tabel `profiles`). Role/approved TIDAK PERNAH
+  dari `user_metadata` atau parameter client.
+- Registrasi publik hanya melahirkan siswa/pembimbing, approved=false.
+  Trigger `handle_new_user` memaksa siswa/false; jalur resmi
+  (register, admin tambah user, complete-profile sekali) meng-update
+  `profiles` eksplisit sesudahnya. Jangan percaya metadata lagi.
+- Middleware + layout dashboard membaca role/approved dari `profiles`.
+  Belum approved = `/waiting-approval`, bukan dashboard.
+- complete-profile sekali saja; sesudah approved/lengkap role terkunci.
+- Review izin/nilai/sertifikat: pembimbing hanya siswa bimbingannya
+  (`canReviewStudent`), admin/owner/root semua.
+- Token QR tidak pernah dikirim ke siswa. Presensi: jam server,
+  GPS dalam radius bila lokasi terkonfigurasi + siswa berpembimbing.
+- API route wajib auth+role; download hanya dokumen terdaftar milik
+  pemanggil/admin, bukan proxy URL bebas. Upload bucket+tipe allowlist.
+- Pengecualian publik yang disengaja: `getClasses` + `getStudyPrograms`
+  register (hanya id/nama), `register`, `signInWithGoogle` (role
+  di-whitelist). Selain itu tanpa guard = bug keamanan.
+- Uji aturan: `node scripts/test-guard-rules.mjs` harus hijau.

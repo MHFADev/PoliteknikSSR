@@ -180,12 +180,16 @@ export class SupabaseAttendanceRepository implements IAttendanceRepository {
       const { sessionId: dailySessionId, date } = verification.payload;
       const { data: session } = await supabase
         .from("attendance_sessions")
-        .select("id, session_date")
+        .select("id, session_date, expires_at")
         .eq("id", dailySessionId)
         .maybeSingle();
 
       if (!session || session.session_date !== date) {
         return { status: "hadir", error: "Sesi QR tidak ditemukan atau sudah tidak berlaku." };
+      }
+      // Kedaluwarsa dicek dari DB juga, bukan hanya klaim exp di token.
+      if (session.expires_at && new Date(session.expires_at).getTime() <= Date.now()) {
+        return { status: "hadir", error: "QR harian sudah kedaluwarsa. Minta admin/pembimbing generate ulang." };
       }
       sessionId = dailySessionId;
     } else if (verification.payload.type === "permanent") {
@@ -241,7 +245,10 @@ export class SupabaseAttendanceRepository implements IAttendanceRepository {
     const { lateTime, workDays } = await getSettings(studentId);
 
     // Validasi: hari ini termasuk hari kerja pembimbing?
-    const scanDate = clientTime || new Date();
+    // Jam SERVER saja — clientTime tidak dipercaya (bisa dipalsukan untuk
+    // menghindari status telat / backdate scanned_at).
+    void clientTime;
+    const scanDate = new Date();
     const jakartaDate = new Date(scanDate.getTime() + 7 * 60 * 60 * 1000);
     const scanWeekday = jakartaDate.getUTCDay();
     if (workDays.length > 0 && !workDays.includes(scanWeekday)) {
@@ -252,15 +259,15 @@ export class SupabaseAttendanceRepository implements IAttendanceRepository {
       };
     }
 
-    const isOnTime = isOnTimeByScanTime(lateTime, clientTime);
+    const isOnTime = isOnTimeByScanTime(lateTime, scanDate);
     const status: AttendanceStatus = isOnTime ? "hadir" : "telat";
 
-    // --- Simpan record presensi dengan timestamp client ---
+    // --- Simpan record presensi dengan timestamp SERVER ---
     const { error } = await adminSupabase.from("attendance_records").insert({
       session_id: sessionId,
       student_id: studentId,
       status,
-      scanned_at: clientTime?.toISOString(),
+      scanned_at: scanDate.toISOString(),
     });
 
     if (error) {

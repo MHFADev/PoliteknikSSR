@@ -1,5 +1,25 @@
 # CHANGELOG-EDIT
 
+## 2026-12-23 — Perbaikan lubang keamanan audit (lokal, belum deploy)
+
+- Approve/reject duplikat tanpa auth di register dihapus; register
+  whitelist siswa/pembimbing + approved selalu false.
+- Trigger handle_new_user (schema.sql) tidak lagi percaya
+  role/approved metadata: selalu siswa + belum disetujui. DB live
+  perlu SQL migrasi pkl-3-perbaiki-trigger-role.sql dijalankan Hilmi.
+- Middleware + layout dashboard baca role/approved dari profiles;
+  belum approved ke waiting-approval; owner/root tidak 404 mobile.
+- complete-profile sekali saja, role terkunci sesudah approved/lengkap.
+- Guard requireCaller (login+approved+role+scope) di semua server
+  action mutasi/data sensitif + API upload/download/locations/cleanup.
+- Presensi: token QR tidak ke siswa, jam server, GPS dalam radius.
+- Review izin/nilai/sertifikat scope bimbingan; owner/root boleh.
+- Verifikasi: tsc bersih, build hijau, 9 unit test guard lulus,
+  uji negatif tanpa login (API 401, dashboard redirect, action
+  register/pengguna/lokasi/absensi ditolak), login 375/1280 regresi.
+- Belum teruji: login asli semua role, QR+GPS HP fisik, trigger DB
+  live sebelum SQL migrasi dijalankan. Detail Laporan-Keamanan-PKL.md.
+
 ## 2026-12-23 — Rombak UI/UX rapih (Muse, lokal, belum deploy)
 
 - Fondasi token `globals.css`: warna semantik AA, radius/spacing/shadow/z-index,

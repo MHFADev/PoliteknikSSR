@@ -23,6 +23,7 @@ import type {
 import type { IUserRepository } from "../interfaces/IUserRepository";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { generatePermanentStudentToken } from "@/lib/qr-token";
+import { isRegisterRole } from "@/lib/auth/guard-rules";
 
 export class SupabaseUserRepository implements IUserRepository {
   /**
@@ -260,7 +261,9 @@ export class SupabaseUserRepository implements IUserRepository {
     const { error: insertError } = await adminClient.from("profiles").upsert({
       id: authUser.id,
       full_name: meta.full_name || authUser.email?.split("@")[0] || "User",
-      role: meta.role || "siswa",
+      // Metadata bisa diubah user sendiri: hanya role registrasi yang
+      // boleh dipercaya di sini, selain itu paksa siswa + belum approved.
+      role: isRegisterRole(meta.role) ? meta.role : "siswa",
       approved: false,
       created_at: authUser.created_at || new Date().toISOString(),
     }).eq("id", authUser.id);
@@ -293,7 +296,13 @@ export class SupabaseUserRepository implements IUserRepository {
    * @returns userId jika berhasil, atau pesan error
    */
   async signUp(input: CreateUserInput): Promise<{ userId?: string; error?: string }> {
-    const { email, password, fullName, role, kelas, identityNumber, instansi, jurusanId, periode } = input;
+    const { email, password, fullName, kelas, identityNumber, instansi, jurusanId, periode } = input;
+    // Registrasi publik: role hanya siswa/pembimbing, apa pun yang
+    // dikirim pemanggil. Akun selalu lahir belum disetujui.
+    if (!isRegisterRole(input.role)) {
+      return { error: "Peran tidak valid. Pendaftaran hanya untuk siswa atau pembimbing." };
+    }
+    const role = input.role;
     const supabase = this.getAdminClient();
 
     const metadata: Record<string, any> = {
@@ -315,10 +324,12 @@ export class SupabaseUserRepository implements IUserRepository {
     if (error) return { error: error.message };
     if (!data.user) return { error: "Gagal membuat akun." };
 
-    // Trigger handle_new_user sudah membuat baris profil (full_name, role, kelas).
-    // Lengkapi dengan field tambahan via admin client (bypass RLS).
+    // Trigger handle_new_user membuat baris profil dengan role dipaksa
+    // 'siswa' + approved=false (metadata tidak dipercaya di DB).
+    // Jadi role pilihan pendaftar (siswa/pembimbing) ditulis eksplisit
+    // di sini via admin client (bypass RLS), approved tetap false.
     const admin = this.getAdminClient();
-    const updateData: any = {};
+    const updateData: any = { role, full_name: fullName };
     if (identityNumber) updateData.identity_number = identityNumber;
     if (kelas) updateData.kelas = kelas;
     if (instansi) updateData.instansi = instansi;
@@ -326,15 +337,12 @@ export class SupabaseUserRepository implements IUserRepository {
     if (periode) updateData.periode = periode;
     updateData.approved = false;
 
-    if (Object.keys(updateData).length > 0) {
-      const { error: profileError } = await admin
-        .from("profiles")
-        .update(updateData)
-        .eq("id", data.user.id);
+    const { error: profileError } = await admin
+      .from("profiles")
+      .upsert({ id: data.user.id, ...updateData });
 
-      if (profileError) {
-        console.error("signUp: gagal menyimpan data profil tambahan:", profileError.message);
-      }
+    if (profileError) {
+      console.error("signUp: gagal menyimpan data profil tambahan:", profileError.message);
     }
 
     return { userId: data.user.id };
@@ -377,16 +385,21 @@ export class SupabaseUserRepository implements IUserRepository {
       return { userId: "", error: "Gagal membuat akun: " + (authError?.message || "") };
     }
 
-    // Update profil dengan data tambahan
+    // Update profil eksplisit: trigger handle_new_user memaksa
+    // role='siswa' + approved=false dan tidak percaya metadata, jadi
+    // role + approved=true jalur admin resmi ditulis di sini.
     const { error: profileError } = await supabase
       .from("profiles")
-      .update({
+      .upsert({
+        id: authUser.id,
+        full_name: input.fullName,
+        role: input.role,
+        approved: true,
         identity_number: input.identityNumber || null,
         instansi: input.instansi || null,
         kelas: input.kelas || null,
         jurusan_id: input.jurusanId || null,
-      })
-      .eq("id", authUser.id);
+      });
 
     if (profileError) {
       return { userId: authUser.id, error: "Gagal menyimpan data: " + profileError.message };

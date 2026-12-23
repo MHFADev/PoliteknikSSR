@@ -30,14 +30,21 @@ export async function GET(request: Request) {
 
     if (!profile) {
       const meta = user.user_metadata || {}
+      // Role dari query/metadata hanya boleh siswa/pembimbing dan
+      // approved selalu false: tidak ada eskalasi lewat OAuth.
       const requestedRole = searchParams.get("role") || meta.role || "siswa"
       const role = ["siswa", "pembimbing"].includes(requestedRole) ? requestedRole : "siswa"
+      const rawAvatar = meta.avatar_url || meta.picture || null
+      const avatarUrl =
+        typeof rawAvatar === "string" && rawAvatar.startsWith("https://") && rawAvatar.length <= 500
+          ? rawAvatar
+          : null
       await admin.from("profiles").insert({
         id: user.id,
         full_name: "Pengguna Baru",
         role,
         approved: false,
-        avatar_url: meta.avatar_url || meta.picture || null,
+        avatar_url: avatarUrl,
         created_at: user.created_at,
       })
       await admin.auth.admin.updateUserById(user.id, { user_metadata: { role, approved: false } })

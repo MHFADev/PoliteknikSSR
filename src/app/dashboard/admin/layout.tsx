@@ -18,6 +18,7 @@ import { NotificationProvider } from "@/components/layout/NotificationProvider";
 import { RealtimeClock } from "@/components/RealtimeClock";
 import { TutorialWrapper } from "@/components/tutorial/TutorialWrapper";
 import { BlockedWatcher } from "@/components/BlockedWatcher";
+import { dashboardPathForRole } from "@/lib/auth/guard-rules";
 
 export default async function AdminLayout({
   children,
@@ -33,11 +34,18 @@ export default async function AdminLayout({
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("full_name, role, avatar_url")
+    .select("full_name, role, avatar_url, approved")
     .eq("id", user.id)
     .single();
 
-  const userRole = (profile?.role === "owner" || profile?.role === "root" ? profile.role : "admin") as "admin" | "owner" | "root";
+  // Otorisasi dari profiles (bukan metadata, bukan sekadar login):
+  // belum approved -> ruang tunggu; role bukan admin tier -> dashboard-nya.
+  if (!profile || profile.approved !== true) redirect("/waiting-approval");
+  if (!["admin", "owner", "root"].includes(profile.role)) {
+    redirect(dashboardPathForRole(profile.role));
+  }
+
+  const userRole = profile.role as "admin" | "owner" | "root";
 
   return (
     /* 🔥 Layout — bg pake var() biar otomatis ngikut mode gelap/terang */

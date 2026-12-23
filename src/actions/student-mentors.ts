@@ -2,6 +2,7 @@
 
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import { requireCaller, ACCESS_DENIED, ADMIN_ROLES } from "@/lib/auth/guard";
 
 export interface MentorInfo {
   id: string;
@@ -31,9 +32,8 @@ export interface StudentMentorInfo {
  * pembimbing dari jurusan lain. Filter jurusan dilakukan di frontend.
  */
 export async function getAvailableMentors(_jurusanId?: string): Promise<MentorInfo[]> {
-  const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return [];
+  const caller = await requireCaller();
+  if (!caller) return [];
 
   const adminSupabase = createAdminClient();
 
@@ -41,6 +41,7 @@ export async function getAvailableMentors(_jurusanId?: string): Promise<MentorIn
     .from("profiles")
     .select("id, full_name, avatar_url, jurusan_id, study_programs!left(nama)")
     .eq("role", "pembimbing")
+    .eq("approved", true)
     .order("full_name", { ascending: true });
 
   return (data || []).map((m: any) => ({
@@ -56,9 +57,10 @@ export async function getAvailableMentors(_jurusanId?: string): Promise<MentorIn
  * Get the current student's assigned mentor.
  */
 export async function getMyMentor(): Promise<StudentMentorInfo | null> {
+  const caller = await requireCaller(["siswa"]);
+  if (!caller) return null;
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
+  const user = caller;
 
   const { data } = await supabase
     .from("student_mentors")
@@ -92,19 +94,20 @@ export async function getMyMentor(): Promise<StudentMentorInfo | null> {
  */
 export async function selectMentor(mentorId: string): Promise<{ success: boolean; message?: string }> {
   try {
-    const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return { success: false, message: "Unauthorized" };
+    // Siswa approved saja; relasi selalu untuk pemanggil sendiri.
+    const caller = await requireCaller(["siswa"]);
+    if (!caller) return { success: false, message: ACCESS_DENIED };
+    const user = caller;
 
-    // Verify the mentor exists and is approved
+    // Mentor harus benar-benar pembimbing yang sudah disetujui.
     const adminSupabase = createAdminClient();
     const { data: mentor } = await adminSupabase
       .from("profiles")
-      .select("id, role")
+      .select("id, role, approved")
       .eq("id", mentorId)
       .single();
 
-    if (!mentor || mentor.role !== "pembimbing") {
+    if (!mentor || mentor.role !== "pembimbing" || mentor.approved !== true) {
       return { success: false, message: "Pembimbing tidak ditemukan." };
     }
 
@@ -149,14 +152,17 @@ export async function getMyStudents(): Promise<
     assignedAt: string;
   }[]
 > {
-  const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return [];
+  // Pembimbing: siswa bimbingannya sendiri. Admin tier: semua siswa
+  // yang punya pembimbing (query tanpa filter mentor).
+  const caller = await requireCaller(["pembimbing", ...ADMIN_ROLES]);
+  if (!caller) return [];
+  const supabase = createAdminClient();
 
-  const { data } = await supabase
+  let query = supabase
     .from("student_mentors")
-    .select("student_id, assigned_at, profiles!student_mentors_student_id_fkey!inner(id, full_name, kelas, identity_number, avatar_url, instansi, study_programs!left(nama))")
-    .eq("mentor_id", user.id) as { data: any[] | null };
+    .select("student_id, assigned_at, profiles!student_mentors_student_id_fkey!inner(id, full_name, kelas, identity_number, avatar_url, instansi, study_programs!left(nama))");
+  if (caller.role === "pembimbing") query = query.eq("mentor_id", caller.id);
+  const { data } = (await query) as { data: any[] | null };
 
   return (data || []).map((sm: any) => ({
     id: sm.profiles.id,
@@ -175,16 +181,17 @@ export async function getMyStudents(): Promise<
  */
 export async function removeStudentFromMentor(studentId: string): Promise<{ success: boolean; message?: string }> {
   try {
-    const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return { success: false, message: "Unauthorized" };
+    const caller = await requireCaller(["pembimbing", ...ADMIN_ROLES]);
+    if (!caller) return { success: false, message: ACCESS_DENIED };
 
     const adminSupabase = createAdminClient();
-    const { error } = await adminSupabase
+    // Pembimbing hanya melepas siswa bimbingannya sendiri; admin tier semua.
+    let query = adminSupabase
       .from("student_mentors")
       .delete()
-      .eq("student_id", studentId)
-      .eq("mentor_id", user.id);
+      .eq("student_id", studentId);
+    if (caller.role === "pembimbing") query = query.eq("mentor_id", caller.id);
+    const { error } = await query;
 
     if (error) return { success: false, message: error.message };
 

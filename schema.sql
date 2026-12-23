@@ -50,7 +50,17 @@ create table if not exists public.profiles (
 
 comment on table public.profiles is 'Data identitas & role tiap pengguna, 1:1 dengan auth.users';
 
--- Trigger: auto-buat baris profile kosong saat Admin membuat user baru di Supabase Auth
+-- Trigger: auto-buat baris profile saat user baru lahir di Supabase Auth.
+-- KEAMANAN: role & approved dari raw_user_meta_data TIDAK PERNAH dipercaya
+-- di sini — metadata bisa diisi sendiri oleh pendaftar (termasuk signUp
+-- langsung ke Supabase Auth / OAuth), jadi profil selalu lahir sebagai
+-- siswa yang belum disetujui. Jalur resmi sesudahnya yang menaikkan:
+--   * registrasi publik  -> server menulis role siswa/pembimbing pilihan
+--     pendaftar ke profiles, approved tetap false sampai admin menyetujui;
+--   * admin tambah user  -> server meng-update profiles role + approved=true;
+--   * complete-profile   -> user baru (mis. Google) memilih siswa/pembimbing
+--     sekali, approved tetap false sampai admin menyetujui.
+-- Hanya full_name yang boleh diambil dari metadata.
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -61,8 +71,8 @@ begin
   values (
     new.id,
     coalesce(new.raw_user_meta_data->>'full_name', 'Pengguna Baru'),
-    coalesce((new.raw_user_meta_data->>'role')::public.user_role, 'siswa'),
-    coalesce((new.raw_user_meta_data->>'approved')::boolean, false)
+    'siswa',
+    false
   )
   on conflict (id) do nothing;
   return new;

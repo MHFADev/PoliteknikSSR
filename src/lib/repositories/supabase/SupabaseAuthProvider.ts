@@ -32,11 +32,19 @@ export class SupabaseAuthProvider implements IAuthProvider {
 
   async signUp(input: { email: string; password: string; metadata?: Record<string, any> }): Promise<{ userId?: string; error?: string }> {
     const supabase = createAdminClient();
+    // Akun baru TIDAK PERNAH lahir approved dari jalur signUp ini, dan
+    // role metadata hanya siswa/pembimbing. Persetujuan + role admin
+    // hanya lewat jalur admin resmi yang meng-update tabel profiles.
+    const metadata: Record<string, any> = { ...(input.metadata || {}) };
+    if (metadata.role !== "siswa" && metadata.role !== "pembimbing") {
+      delete metadata.role;
+    }
+    metadata.approved = false;
     const { data, error } = await supabase.auth.admin.createUser({
       email: input.email,
       password: input.password,
       email_confirm: true,
-      user_metadata: { approved: true, ...(input.metadata || {}) },
+      user_metadata: metadata,
     });
 
     if (error) return { error: "Gagal membuat akun: " + error.message };

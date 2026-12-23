@@ -190,7 +190,26 @@ export function QRScanner({ gpsReady = true }: QRScannerProps) {
           setState("processing");
           setMessage("Memproses presensi...");
 
-          const result = await submitAttendance(decodedText, new Date().toISOString()) as any;
+          // GPS diambil saat scan dan diverifikasi di server. Bila GPS
+          // gagal/ditolak, koordinat kosong dikirim — server menolak hanya
+          // bila geofence memang dikonfigurasi untuk siswa ini.
+          const coords = await new Promise<{ latitude?: number; longitude?: number }>((resolve) => {
+            if (typeof navigator === "undefined" || !navigator.geolocation) {
+              resolve({});
+              return;
+            }
+            navigator.geolocation.getCurrentPosition(
+              (pos) => resolve({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
+              () => resolve({}),
+              { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+            );
+          });
+          const result = await submitAttendance(
+            decodedText,
+            new Date().toISOString(),
+            coords.latitude,
+            coords.longitude,
+          ) as any;
           if (result.success) {
             setState("success");
             setMessage(result.message ?? "Presensi berhasil!");

@@ -6,6 +6,7 @@ import { Repositories } from "@/lib/repositories";
 import { generateDailyToken } from "@/lib/qr-token";
 import { revalidatePath } from "next/cache";
 import { randomUUID } from "crypto";
+import { requireCaller, ACCESS_DENIED, STAFF_ROLES } from "@/lib/auth/guard";
 
 async function getQrExpiryHours(): Promise<number> {
   try {
@@ -35,11 +36,10 @@ async function getQrExpiryHours(): Promise<number> {
  * sementara token membutuhkan sessionId yang SAMA di DB dan di payload.
  */
 export async function generateTodaySession() {
-  const user = await Repositories.users().getCurrentUser();
-  if (!user) return { error: "Sesi login tidak ditemukan." };
-  if (user.role !== "admin" && user.role !== "pembimbing") {
-    return { error: "Hanya Admin dan Pembimbing yang dapat membuat sesi QR." };
-  }
+  // Pembimbing + admin + owner + root (approved). Owner/root tidak lagi ditolak.
+  const caller = await requireCaller(STAFF_ROLES);
+  if (!caller) return { error: ACCESS_DENIED };
+  const user = caller;
 
   const sessionId = randomUUID();
   const sessionDate = new Date().toISOString().slice(0, 10);
@@ -85,9 +85,14 @@ export async function generateTodaySession() {
 }
 
 /**
- * getTodaySession — Ambil sesi QR yg aktif hari ini via repository
+ * getTodaySession — Ambil sesi QR yg aktif hari ini via repository.
+ * Token QR HANYA untuk staff/admin yang menampilkan QR. Siswa men-scan QR,
+ * tidak pernah menerima token dari server (kalau tidak, presensi bisa
+ * dipalsukan dari mana saja tanpa melihat QR fisik).
  */
 export async function getTodaySession() {
+  const caller = await requireCaller(STAFF_ROLES);
+  if (!caller) return null;
   const session = await Repositories.attendance().getTodaySession();
   if (!session) return null;
   return {

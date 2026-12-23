@@ -5,9 +5,10 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createNotifications } from "./notifications";
+import { requireCaller, canReviewStudent, ACCESS_DENIED, STAFF_ROLES } from "@/lib/auth/guard";
 
 const entrySchema = z.object({
-  entry_date: z.string(),
+  entry_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal entri tidak valid."),
   content: z.string().min(50, "Isi minimal 50 karakter agar bermakna."),
   photoUrl: z.string().optional().nullable(),
 });
@@ -16,14 +17,23 @@ export async function saveLogbookEntry(input: z.infer<typeof entrySchema>) {
   const parsed = entrySchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Data tidak valid." };
 
-  const user = await Repositories.users().getCurrentUser();
-  if (!user) return { error: "Sesi login tidak ditemukan." };
+  // Siswa approved, entri selalu milik pemanggil sendiri.
+  const caller = await requireCaller(["siswa"]);
+  if (!caller) return { error: ACCESS_DENIED };
+  const user = caller;
+
+  // photoUrl tidak boleh menunjuk folder upload siswa lain.
+  const photoUrl = parsed.data.photoUrl ?? undefined;
+  if (photoUrl && photoUrl.includes("logbook_photos/") &&
+      !photoUrl.includes(`logbook_photos/${caller.id}/`)) {
+    return { error: ACCESS_DENIED };
+  }
 
   const result = await Repositories.logbook().upsertEntry(
-    user.id,
+    caller.id,
     parsed.data.entry_date,
     parsed.data.content,
-    parsed.data.photoUrl ?? undefined
+    photoUrl
   );
 
   if (result.error) return { error: result.error };
@@ -51,11 +61,20 @@ export async function saveLogbookEntry(input: z.infer<typeof entrySchema>) {
 }
 
 export async function getUploadSignedUrl(userId: string, entryDate: string): Promise<{ signedUrl: string; path: string } | { error: string }> {
-  const signedUrl = await Repositories.logbook().getUploadUrl(userId, entryDate);
+  // Signed URL upload hanya untuk folder pemanggil sendiri. userId dari
+  // client tidak dipercaya: harus sama persis dengan caller, tanggal valid,
+  // path selalu di bawah folder caller.
+  const caller = await requireCaller(["siswa"]);
+  if (!caller) return { error: ACCESS_DENIED };
+  if (userId !== caller.id) return { error: ACCESS_DENIED };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(entryDate ?? "") || Number.isNaN(Date.parse(entryDate))) {
+    return { error: "Tanggal entri tidak valid." };
+  }
+  const signedUrl = await Repositories.logbook().getUploadUrl(caller.id, entryDate);
   if (!signedUrl) {
     return { error: "Gagal membuat URL upload" };
   }
-  const fileName = `${userId}/${entryDate}/proof.jpg`;
+  const fileName = `${caller.id}/${entryDate}/proof.jpg`;
   return { signedUrl, path: fileName };
 }
 
@@ -69,18 +88,26 @@ export async function gradeLogbookEntry(input: z.infer<typeof gradeSchema>) {
   const parsed = gradeSchema.safeParse(input);
   if (!parsed.success) return { error: "Data tidak valid." };
 
-  const user = await Repositories.users().getCurrentUser();
-  if (!user) return { error: "Sesi login tidak ditemukan." };
+  const caller = await requireCaller(STAFF_ROLES);
+  if (!caller) return { error: ACCESS_DENIED };
+  const user = caller;
 
-  if (user.role !== "pembimbing" && user.role !== "admin") {
-    return { error: "Kamu tidak punya izin untuk menilai logbook ini." };
+  // Scope: pembimbing hanya menilai siswa bimbingannya; admin/owner/root semua.
+  const { data: target } = await createAdminClient()
+    .from("logbook_entries")
+    .select("student_id")
+    .eq("id", parsed.data.id)
+    .maybeSingle();
+  if (!target) return { error: "Entri kegiatan tidak ditemukan." };
+  if (!(await canReviewStudent(caller, target.student_id))) {
+    return { error: "Kamu hanya dapat menilai kegiatan siswa bimbinganmu." };
   }
 
   const result = await Repositories.logbook().gradeEntry(
     parsed.data.id,
     parsed.data.grade,
     parsed.data.feedback,
-    user.id
+    caller.id
   );
 
   if (result.error) return { error: result.error };

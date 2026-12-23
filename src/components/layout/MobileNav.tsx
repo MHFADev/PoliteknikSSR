@@ -30,6 +30,11 @@ export function MobileNav({ role, fullName, avatarUrl }: Props) {
   const [showMenu, setShowMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
+  // Owner/root memakai dashboard admin (tidak ada /dashboard/owner/*),
+  // sama seperti navigation.ts yang mengarahkan profil/pengaturan
+  // owner/root ke /dashboard/admin/profile & /settings.
+  const dashboardBase = role === "owner" || role === "root" ? "admin" : role;
+
   const mainItems = MAIN_NAV[role];
   const moreItems = MORE_NAV[role];
   const notificationCounts = useNotificationCounts();
@@ -93,14 +98,14 @@ export function MobileNav({ role, fullName, avatarUrl }: Props) {
                     <span className={styles.dropdownRole}>{role}</span>
                   </div>
                   <Link
-                    href={`/dashboard/${role}/profile`}
+                    href={`/dashboard/${dashboardBase}/profile`}
                     className={styles.dropdownItem}
                     onClick={() => setShowMenu(false)}
                   >
                     Profil Saya
                   </Link>
                   <Link
-                    href={`/dashboard/${role}/settings`}
+                    href={`/dashboard/${dashboardBase}/settings`}
                     className={styles.dropdownItem}
                     onClick={() => setShowMenu(false)}
                   >

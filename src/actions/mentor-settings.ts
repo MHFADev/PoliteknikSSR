@@ -1,14 +1,30 @@
 "use server"
 
-import { createClient, createAdminClient } from "@/lib/supabase/server"
+import { createAdminClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
+import {
+  requireCaller,
+  canReviewStudent,
+  isMentorOf,
+  ACCESS_DENIED,
+  ADMIN_ROLES,
+  STAFF_ROLES,
+} from "@/lib/auth/guard"
+
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/
 
 export async function getMentorSettings(mentorId?: string) {
-  const supabase = createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return null
+  const caller = await requireCaller()
+  if (!caller) return null
 
-  const id = mentorId || user.id
+  const id = mentorId || caller.id
+  // Scope: pengaturan mentor hanya untuk mentor itu sendiri, siswa
+  // bimbingannya, atau admin/owner/root.
+  const allowed =
+    id === caller.id ||
+    ADMIN_ROLES.includes(caller.role) ||
+    (caller.role === "siswa" && (await isMentorOf(id, caller.id)))
+  if (!allowed) return null
   const adminSupabase = createAdminClient()
   const { data } = await adminSupabase
     .from("mentor_settings")
@@ -28,18 +44,19 @@ export async function saveMentorSettings(
   lateTime: string,
   workDays: number[],
 ) {
-  const supabase = createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { error: "Sesi tidak ditemukan." }
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .single()
-
-  if (!profile || profile.role !== "pembimbing") {
-    return { error: "Hanya pembimbing yang dapat mengubah pengaturan ini." }
+  // Hanya pembimbing approved, dan selalu untuk dirinya sendiri
+  // (mentor_id tidak pernah dari input client).
+  const caller = await requireCaller(["pembimbing"])
+  if (!caller) return { error: ACCESS_DENIED }
+  const user = caller
+  if (!TIME_RE.test(entryTime ?? "") || !TIME_RE.test(lateTime ?? "")) {
+    return { error: "Format jam tidak valid." }
+  }
+  if (
+    !Array.isArray(workDays) ||
+    workDays.some((d) => !Number.isInteger(d) || d < 0 || d > 6)
+  ) {
+    return { error: "Hari kerja tidak valid." }
   }
 
   const adminSupabase = createAdminClient()
@@ -59,6 +76,14 @@ export async function saveMentorSettings(
 }
 
 export async function getStudentEffectiveSettings(studentId: string) {
+  const caller = await requireCaller()
+  if (!caller) return null
+  // Siswa hanya dirinya; pembimbing hanya bimbingannya; admin tier semua.
+  const allowed =
+    caller.id === studentId ||
+    (STAFF_ROLES.includes(caller.role) && (await canReviewStudent(caller, studentId)))
+  if (!allowed) return null
+
   const adminSupabase = createAdminClient()
 
   const { data: mentor } = await adminSupabase
@@ -99,15 +124,14 @@ export async function getStudentEffectiveSettings(studentId: string) {
 }
 
 export async function getCurrentPembimbingSettings() {
-  const supabase = createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return null
+  const caller = await requireCaller(["pembimbing"])
+  if (!caller) return null
 
   const adminSupabase = createAdminClient()
   const { data } = await adminSupabase
     .from("mentor_settings")
     .select("entry_time, late_time, work_days")
-    .eq("mentor_id", user.id)
+    .eq("mentor_id", caller.id)
     .maybeSingle()
 
   return {

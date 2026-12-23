@@ -1,25 +1,26 @@
-import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
+import { timingSafeEqual } from "crypto";
+import { requireCaller, ADMIN_ROLES } from "@/lib/auth/guard";
 
 export const dynamic = "force-dynamic";
 
+function isCronRequest(request: Request): boolean {
+  const cronSecret = process.env.CRON_SECRET;
+  const authHeader = request.headers.get("authorization");
+  if (!cronSecret || !authHeader) return false;
+  const expected = Buffer.from(`Bearer ${cronSecret}`);
+  const actual = Buffer.from(authHeader);
+  return expected.length === actual.length && timingSafeEqual(expected, actual);
+}
+
 export async function GET(request: Request) {
   try {
-    // Hanya cron (CRON_SECRET) atau admin/owner/root yang boleh memicu cleanup
-    const cronSecret = process.env.CRON_SECRET;
-    const authHeader = request.headers.get("authorization");
-    let allowed = !!cronSecret && authHeader === `Bearer ${cronSecret}`;
+    // Hanya cron (CRON_SECRET) atau admin/owner/root approved yang
+    // boleh memicu cleanup dokumen kedaluwarsa.
+    let allowed = isCronRequest(request);
     if (!allowed) {
-      const sessionClient = createClient();
-      const { data: { user } } = await sessionClient.auth.getUser();
-      if (user) {
-        const { data: profile } = await createAdminClient()
-          .from("profiles")
-          .select("role")
-          .eq("id", user.id)
-          .single();
-        allowed = !!profile && ["admin", "owner", "root"].includes(profile.role);
-      }
+      allowed = !!(await requireCaller(ADMIN_ROLES));
     }
     if (!allowed) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
