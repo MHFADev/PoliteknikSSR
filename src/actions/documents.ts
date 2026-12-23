@@ -12,6 +12,7 @@ import {
   STAFF_ROLES,
   type Caller,
 } from "@/lib/auth/guard";
+import { fetchAllRows } from "@/lib/repositories/paginate";
 
 export type { PrakerinRecapData } from "@/lib/types";
 
@@ -180,13 +181,17 @@ export async function getStudents(): Promise<
   if (!caller) return [];
 
   const adminSupabase = createAdminClient();
-  const { data } = await adminSupabase
-    .from("profiles")
-    .select("id, full_name, kelas, identity_number, instansi, jurusan_id, study_programs!left(nama)")
-    .eq("role", "siswa")
-    .order("full_name", { ascending: true });
+  const data = await fetchAllRows<any>((from, to) =>
+    adminSupabase
+      .from("profiles")
+      .select("id, full_name, kelas, identity_number, instansi, jurusan_id, study_programs!left(nama)")
+      .eq("role", "siswa")
+      .order("full_name", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to)
+  );
 
-  return (data || []).map((s: any) => ({
+  return data.map((s: any) => ({
     id: s.id,
     fullName: s.full_name,
     kelas: s.kelas,
@@ -219,7 +224,8 @@ export async function getSentDocuments(): Promise<
     .from("student_documents")
     .select("id, type, file_name, is_read, is_kept, created_at, expires_at, profiles!student_documents_student_id_fkey!inner(full_name)")
     .eq("admin_id", caller.id)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .limit(500);
 
   return (data || []).map((d: any) => ({
     id: d.id,
@@ -291,9 +297,10 @@ export async function getStudentDocuments(): Promise<
   const supabase = createClient();
   const { data } = await supabase
     .from("student_documents")
-    .select("*")
+    .select("id, type, file_url, file_name, grade_data, is_read, is_kept, created_at, expires_at")
     .eq("student_id", caller.id)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .limit(200);
 
   return (data || []).map((d: any) => ({
     id: d.id,

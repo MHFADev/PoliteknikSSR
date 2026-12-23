@@ -20,8 +20,32 @@ import { getMyStudents } from "@/actions/student-mentors";
 import { UNSUR_NILAI_LABELS, prakerinGradeFromScore, prakerinGradeLabel, createDefaultPrakerinData, RECAP_THEMES } from "@/lib/types";
 import type { PrakerinRecapData, UnsurNilai, BidangKeahlian, ThemeColors } from "@/lib/types";
 import { downloadPrakerinPdf } from "@/lib/pdf/prakerinPdfGenerator";
-import { PDFEditor } from "@/components/PDFEditor";
-import { PDFViewerModal } from "@/components/PDFViewerModal";
+import dynamic from "next/dynamic";
+
+// Editor/viewer PDF hanya dimuat saat dibuka (fabric/pdfjs/pdf-lib di dalamnya
+// sudah lazy, komponennya sendiri pun tidak perlu di First Load).
+const PDFEditor = dynamic(
+  () => import("@/components/PDFEditor").then((m) => m.PDFEditor),
+  {
+    ssr: false,
+    loading: () => (
+    <div aria-busy="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 text-white text-sm">
+      Memuat…
+    </div>
+  ),
+  },
+);
+const PDFViewerModal = dynamic(
+  () => import("@/components/PDFViewerModal").then((m) => m.PDFViewerModal),
+  {
+    ssr: false,
+    loading: () => (
+    <div aria-busy="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 text-white text-sm">
+      Memuat…
+    </div>
+  ),
+  },
+);
 import styles from "@/styles/pages/dashboard/admin/SertifikatRekap.module.css";
 
 type Tab = "certificate" | "prakerin" | "history";

@@ -20,7 +20,8 @@ import { Repositories } from "@/lib/repositories";
 import type { AttendanceStats } from "@/lib/repositories";
 export type { AttendanceStats };
 import { createAdminClient } from "@/lib/supabase/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { STUDY_PROGRAMS_TAG } from "@/lib/repositories/cache-tags";
 import { generatePermanentStudentToken } from "@/lib/qr-token";
 import {
   requireAdmin,
@@ -204,6 +205,7 @@ export async function createStudyProgram(
 
   if (error) return { id: null, error: error.message };
 
+  revalidateTag(STUDY_PROGRAMS_TAG);
   revalidatePath("/dashboard/admin/study-programs");
   return { id: data.id };
 }
@@ -226,6 +228,7 @@ export async function deleteStudyProgram(
 
   if (error) return { success: false, error: error.message };
 
+  revalidateTag(STUDY_PROGRAMS_TAG);
   revalidatePath("/dashboard/admin/study-programs");
   return { success: true };
 }
@@ -372,8 +375,10 @@ export async function forceLogoutUser(
   if (denied) return denied;
   const supabase = createAdminClient();
 
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", userId).single();
-  if (profile?.role === "root" || profile?.role === "owner") {
+  // Role target yang sama dengan yang sudah dibaca guardTarget di
+  // request ini (dedupe), pemeriksaannya tidak berubah.
+  const targetRole = await getTargetRole(userId);
+  if (targetRole === "root" || targetRole === "owner") {
     return { success: false, message: "Tidak dapat logout akun root/owner." };
   }
 

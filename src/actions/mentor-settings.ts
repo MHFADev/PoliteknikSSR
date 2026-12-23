@@ -6,10 +6,12 @@ import {
   requireCaller,
   canReviewStudent,
   isMentorOf,
+  getMentorId,
   ACCESS_DENIED,
   ADMIN_ROLES,
   STAFF_ROLES,
 } from "@/lib/auth/guard"
+import { getAppSettings } from "@/lib/repositories/supabase/app-settings"
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/
 
@@ -86,17 +88,13 @@ export async function getStudentEffectiveSettings(studentId: string) {
 
   const adminSupabase = createAdminClient()
 
-  const { data: mentor } = await adminSupabase
-    .from("student_mentors")
-    .select("mentor_id")
-    .eq("student_id", studentId)
-    .maybeSingle()
+  const mentorId = await getMentorId(studentId)
 
-  if (mentor) {
+  if (mentorId) {
     const { data: ms } = await adminSupabase
       .from("mentor_settings")
       .select("entry_time, late_time, work_days")
-      .eq("mentor_id", mentor.mentor_id)
+      .eq("mentor_id", mentorId)
       .maybeSingle()
 
     if (ms) {
@@ -104,22 +102,18 @@ export async function getStudentEffectiveSettings(studentId: string) {
         entryTime: ms.entry_time || "07:00",
         lateTime: ms.late_time || "08:10",
         workDays: Array.isArray(ms.work_days) ? ms.work_days : [1, 2, 3, 4, 5],
-        mentorId: mentor.mentor_id,
+        mentorId,
       }
     }
   }
 
-  const { data: appCfg } = await adminSupabase
-    .from("app_settings")
-    .select("entry_time, late_time")
-    .eq("id", 1)
-    .maybeSingle()
+  const appCfg = await getAppSettings()
 
   return {
     entryTime: appCfg?.entry_time || "07:00",
     lateTime: appCfg?.late_time || "08:10",
     workDays: [1, 2, 3, 4, 5],
-    mentorId: mentor?.mentor_id || null,
+    mentorId: mentorId || null,
   }
 }
 

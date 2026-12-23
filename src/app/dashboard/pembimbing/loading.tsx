@@ -1,9 +1,19 @@
-import { LoadingAnimation } from "@/components/ui/LoadingAnimation";
+import {
+  SkeletonPage,
+  PageHeaderSkeleton,
+  StatCardsSkeleton,
+  CardGridSkeleton,
+  CardListSkeleton,
+} from "@/components/ui/Skeleton";
 
+/** Skeleton meniru layout halaman tujuan; nav dari layout tetap tampil. */
 export default function PembimbingLoading() {
   return (
-    <div className="flex min-h-[60vh] items-center justify-center p-6">
-      <LoadingAnimation />
-    </div>
+    <SkeletonPage label="Memuat dashboard pembimbing…">
+      <PageHeaderSkeleton />
+      <StatCardsSkeleton count={4} />
+      <CardGridSkeleton count={2} />
+      <CardListSkeleton count={3} />
+    </SkeletonPage>
   );
 }

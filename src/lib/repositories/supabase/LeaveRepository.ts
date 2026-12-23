@@ -47,6 +47,10 @@ function mapLeaveRequest(row: any): LeaveRequest {
   };
 }
 
+// Kolom yang benar-benar dipetakan mapLeaveRequest (proof_path tidak dipakai UI).
+const LEAVE_COLUMNS =
+  "id, student_id, type, reason, proof_url, start_date, end_date, status, reviewed_by, reviewed_at, review_note, created_at";
+
 export class SupabaseLeaveRepository implements ILeaveRepository {
   /**
    * createLeave — Ajukan izin baru
@@ -120,9 +124,10 @@ export class SupabaseLeaveRepository implements ILeaveRepository {
 
     const { data } = await supabase
       .from("leave_requests")
-      .select("*")
+      .select(LEAVE_COLUMNS)
       .eq("student_id", studentId)
-      .order("created_at", { ascending: false });
+      .order("created_at", { ascending: false })
+      .limit(500);
 
     if (!data) return [];
     return data.map(mapLeaveRequest);
@@ -137,9 +142,10 @@ export class SupabaseLeaveRepository implements ILeaveRepository {
 
     const { data } = await supabase
       .from("leave_requests")
-      .select("*")
+      .select(LEAVE_COLUMNS)
       .eq("status", "pending")
-      .order("created_at", { ascending: false });
+      .order("created_at", { ascending: false })
+      .limit(1000);
 
     if (!data) return [];
     return data.map(mapLeaveRequest);
@@ -165,9 +171,10 @@ export class SupabaseLeaveRepository implements ILeaveRepository {
 
     const { data } = await supabase
       .from("leave_requests")
-      .select("*")
+      .select(LEAVE_COLUMNS)
       .in("student_id", studentIds)
-      .order("created_at", { ascending: false });
+      .order("created_at", { ascending: false })
+      .limit(1000);
 
     if (!data) return [];
     return data.map(mapLeaveRequest);
@@ -185,7 +192,7 @@ export class SupabaseLeaveRepository implements ILeaveRepository {
 
     let query = supabase
       .from("leave_requests")
-      .select("*");
+      .select(LEAVE_COLUMNS);
 
     if (filters?.status) {
       query = query.eq("status", filters.status);
@@ -194,7 +201,9 @@ export class SupabaseLeaveRepository implements ILeaveRepository {
       query = query.eq("type", filters.type);
     }
 
-    const { data } = await query.order("created_at", { ascending: false });
+    const { data } = await query
+      .order("created_at", { ascending: false })
+      .limit(1000);
 
     if (!data) return [];
     return data.map(mapLeaveRequest);

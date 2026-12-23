@@ -2,8 +2,10 @@
 
 import { Repositories } from "@/lib/repositories";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
-import { revalidatePath } from "next/cache";
-import { requireCaller, ACCESS_DENIED, ADMIN_ROLES } from "@/lib/auth/guard";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { requireCaller, getSessionUser, ACCESS_DENIED, ADMIN_ROLES } from "@/lib/auth/guard";
+import { APP_SETTINGS_TAG } from "@/lib/repositories/cache-tags";
+import { getAppSettings } from "@/lib/repositories/supabase/app-settings";
 
 /** Kunci settings yang boleh disimpan user untuk dirinya sendiri. */
 const ALLOWED_SETTINGS_KEYS = new Set([
@@ -92,7 +94,7 @@ export async function changePassword(currentPassword: string, newPassword: strin
     return { error: "Password baru minimal 6 karakter." };
   }
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user?.email || user.id !== caller.id) return { error: ACCESS_DENIED };
 
   // Verifikasi password saat ini dengan mencoba login ulang
@@ -117,8 +119,7 @@ export async function changePassword(currentPassword: string, newPassword: strin
 export async function getSettings() {
   const caller = await requireCaller(undefined, { allowUnapproved: true });
   if (!caller) return null;
-  const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user || user.id !== caller.id) return null;
 
   // Default global untuk semua role
@@ -133,11 +134,7 @@ export async function getSettings() {
     defaults.pklStartDate = "";
     defaults.pklEndDate = "";
     defaults.defaultLocationRadius = 100;
-    const { data: appCfg } = await supabase
-      .from("app_settings")
-      .select("qr_expiry_hours")
-      .eq("id", 1)
-      .maybeSingle();
+    const appCfg = await getAppSettings();
     defaults.qrExpiryHours = appCfg?.qr_expiry_hours ?? 12;
   }
 
@@ -171,7 +168,7 @@ export async function updateSettings(settings: Record<string, any>) {
   const caller = await requireCaller(undefined, { allowUnapproved: true });
   if (!caller) return { error: ACCESS_DENIED };
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user || user.id !== caller.id) return { error: ACCESS_DENIED };
 
   // Whitelist: settings tidak boleh menyuntik role/approved/kunci lain,
@@ -219,6 +216,7 @@ export async function updateSettings(settings: Record<string, any>) {
       syncData.updated_by = user.id;
       syncData.updated_at = new Date().toISOString();
       await adminSupabase.from("app_settings").upsert({ id: 1, ...syncData });
+      revalidateTag(APP_SETTINGS_TAG);
     }
   }
 

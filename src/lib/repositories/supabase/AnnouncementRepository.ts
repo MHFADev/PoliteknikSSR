@@ -38,6 +38,10 @@ function mapAnnouncement(row: any): Announcement {
   };
 }
 
+// Kolom yang benar-benar dipetakan mapAnnouncement.
+const ANNOUNCEMENT_COLUMNS =
+  "id, title, content, created_by, created_at, broadcast_to_all, announcement_recipients(study_program_id)";
+
 export class SupabaseAnnouncementRepository implements IAnnouncementRepository {
   /**
    * getAll — Ambil semua pengumuman
@@ -48,8 +52,9 @@ export class SupabaseAnnouncementRepository implements IAnnouncementRepository {
 
     const { data } = await supabase
       .from("announcements")
-      .select("*, announcement_recipients(study_program_id)")
-      .order("created_at", { ascending: false });
+      .select(ANNOUNCEMENT_COLUMNS)
+      .order("created_at", { ascending: false })
+      .limit(1000);
 
     if (!data) return [];
     return data.map(mapAnnouncement);
@@ -70,17 +75,20 @@ export class SupabaseAnnouncementRepository implements IAnnouncementRepository {
   async getForStudent(studentId: string, jurusanId: string): Promise<Announcement[]> {
     const supabase = createClient();
 
-    const { data } = await supabase
-      .from("announcements")
-      .select("id, title, content, broadcast_to_all, created_at, announcement_recipients(study_program_id)")
-      .order("created_at", { ascending: false });
-
-    if (!data) return [];
-
-    // --- Filter pengumuman 2 hari terakhir ---
+    // --- Filter pengumuman 2 hari terakhir di query, bukan ambil
+    // semua pengumuman sepanjang masa lalu buang di memori. ---
     const twoDaysAgo = new Date();
     twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
     twoDaysAgo.setHours(0, 0, 0, 0);
+
+    const { data } = await supabase
+      .from("announcements")
+      .select(ANNOUNCEMENT_COLUMNS)
+      .gte("created_at", twoDaysAgo.toISOString())
+      .order("created_at", { ascending: false })
+      .limit(100);
+
+    if (!data) return [];
 
     const filtered = data.filter((a: any) => {
       const createdAt = new Date(a.created_at);

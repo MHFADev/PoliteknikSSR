@@ -22,7 +22,6 @@
 // ============================================================
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import imageCompression from "browser-image-compression";
 import {
   User,
   Save,
@@ -216,6 +215,7 @@ export function ProfileForm() {
 
       // Langkah 1: Kompres gambar secara agresif agar ukuran kecil
       // Max 150KB, max dimensi 400x400px (avatar tidak perlu besar)
+      const { default: imageCompression } = await import("browser-image-compression");
       const compressedFile = await imageCompression(file, {
         maxSizeMB: 0.15,           // Maks 150KB — sangat kecil
         maxWidthOrHeight: 400,     // Maks 400px — cukup untuk avatar

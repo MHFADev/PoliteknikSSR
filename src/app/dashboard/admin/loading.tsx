@@ -1,9 +1,19 @@
-import { LoadingAnimation } from "@/components/ui/LoadingAnimation";
+import {
+  SkeletonPage,
+  PageHeaderSkeleton,
+  StatCardsSkeleton,
+  CardGridSkeleton,
+  TableSkeleton,
+} from "@/components/ui/Skeleton";
 
+/** Skeleton meniru layout halaman tujuan; nav dari layout tetap tampil. */
 export default function AdminLoading() {
   return (
-    <div className="flex min-h-[60vh] items-center justify-center p-6">
-      <LoadingAnimation />
-    </div>
+    <SkeletonPage label="Memuat dashboard admin…">
+      <PageHeaderSkeleton />
+      <StatCardsSkeleton count={5} />
+      <CardGridSkeleton count={2} />
+      <TableSkeleton rows={5} cols={4} />
+    </SkeletonPage>
   );
 }

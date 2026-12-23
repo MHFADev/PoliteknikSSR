@@ -30,7 +30,7 @@ export function ReportDialog({ open, onClose }: Props) {
   const [status, setStatus] = useState<{ ok: boolean; msg: string } | null>(null)
 
   const handleSend = async () => {
-    if (!message.trim()) return
+    if (!message.trim() || sending) return
     setSending(true)
     setStatus(null)
     const res = await sendReport(type, message.trim())

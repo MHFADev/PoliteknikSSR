@@ -32,7 +32,10 @@ export async function GET(request: Request) {
       .from("student_documents")
       .select("id, file_url")
       .eq("is_kept", false)
-      .lt("expires_at", now);
+      .lt("expires_at", now)
+      // Satu run cron membersihkan maks 500; sisanya run berikutnya,
+      // agar respons/ query .in() tidak membengkak tanpa batas.
+      .limit(500);
 
     if (fetchError) {
       return NextResponse.json({ error: fetchError.message }, { status: 500 });

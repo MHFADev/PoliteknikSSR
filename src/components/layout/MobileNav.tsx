@@ -23,6 +23,20 @@ type Props = {
   avatarUrl?: string | null;
 };
 
+/**
+ * Label pendek khusus bottom nav: di 360px ada 5 item (±72px/item),
+ * label panjang seperti "Kegiatan Harian"/"Pengajuan Izin" terpotong
+ * ellipsis. Label penuh tetap jadi aria-label/title dan tampil utuh
+ * di sheet "Lainnya" serta sidebar.
+ */
+const SHORT_LABEL: Record<string, string> = {
+  "Absensi QR": "Absensi",
+  "Pengajuan Izin": "Izin",
+  "Persetujuan Izin": "Izin",
+  "Kegiatan Harian": "Kegiatan",
+  "Penilaian Kegiatan": "Kegiatan",
+};
+
 export function MobileNav({ role, fullName, avatarUrl }: Props) {
   const pathname = usePathname();
   const router = useRouter();
@@ -135,6 +149,8 @@ export function MobileNav({ role, fullName, avatarUrl }: Props) {
               key={item.href}
               href={item.href}
               data-tour={tourAttr}
+              aria-label={item.label}
+              title={item.label}
               className={cn(styles.navItem, active && styles.navItemActive)}
             >
               <div className={styles.navIconWrap}>
@@ -144,7 +160,7 @@ export function MobileNav({ role, fullName, avatarUrl }: Props) {
                 )}
               </div>
               <span className={cn(styles.navLabel, active && styles.navLabelActive)}>
-                {item.label}
+                {SHORT_LABEL[item.label] ?? item.label}
               </span>
             </Link>
           );

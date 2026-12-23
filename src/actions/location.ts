@@ -1,9 +1,9 @@
 "use server";
 
 import { Repositories } from "@/lib/repositories";
-import { createAdminClient } from "@/lib/supabase/server";
 import {
   requireCaller,
+  getMentorId,
   ACCESS_DENIED,
   ADMIN_ROLES,
   isValidCoordinates,
@@ -133,12 +133,7 @@ export async function needsGpsCheck(): Promise<boolean> {
   try {
     const caller = await requireCaller(["siswa"]);
     if (!caller) return false;
-    const { data: mentor } = await createAdminClient()
-      .from("student_mentors")
-      .select("mentor_id")
-      .eq("student_id", caller.id)
-      .maybeSingle();
-    return !!mentor;
+    return !!(await getMentorId(caller.id));
   } catch {
     return false;
   }

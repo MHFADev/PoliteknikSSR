@@ -1,25 +1,16 @@
 "use server";
 
 import { createAdminClient } from "@/lib/supabase/server";
-import { createClient } from "@/lib/supabase/server";
 import { Repositories } from "@/lib/repositories";
 import { generateDailyToken } from "@/lib/qr-token";
 import { revalidatePath } from "next/cache";
 import { randomUUID } from "crypto";
 import { requireCaller, ACCESS_DENIED, STAFF_ROLES } from "@/lib/auth/guard";
+import { getAppSettings } from "@/lib/repositories/supabase/app-settings";
 
 async function getQrExpiryHours(): Promise<number> {
-  try {
-    const supabase = createClient();
-    const { data } = await supabase
-      .from("app_settings")
-      .select("qr_expiry_hours")
-      .eq("id", 1)
-      .maybeSingle();
-    return data?.qr_expiry_hours || 12;
-  } catch {
-    return 12;
-  }
+  const data = await getAppSettings();
+  return data?.qr_expiry_hours || 12;
 }
 
 /**
@@ -66,7 +57,7 @@ export async function generateTodaySession() {
       },
       { onConflict: "session_date" }
     )
-    .select()
+    .select("id, session_date, token, expires_at, created_by, created_at")
     .single();
 
   if (error) return { error: "Gagal membuat sesi QR: " + error.message };

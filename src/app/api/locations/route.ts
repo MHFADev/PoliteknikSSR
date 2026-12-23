@@ -9,8 +9,8 @@
  */
 
 import { NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/server";
 import { requireCaller, ACCESS_DENIED } from "@/lib/auth/guard";
+import { Repositories } from "@/lib/repositories";
 
 export const dynamic = "force-dynamic";
 
@@ -21,13 +21,26 @@ export async function GET() {
       return NextResponse.json({ error: ACCESS_DENIED }, { status: 401 });
     }
 
-    const supabase = createAdminClient();
-    const { data: locations } = await supabase
-      .from("allowed_locations")
-      .select("id, nama, latitude, longitude, radius_meters")
-      .order("created_at", { ascending: true });
+    // Daftar lokasi dari cache bersama repository (diinvalidasi saat
+    // admin mengubah lokasi); bentuk respons dipertahankan persis.
+    const locations = await Repositories.location().getAll();
 
-    return NextResponse.json(locations || []);
+    return NextResponse.json(
+      locations.map((loc) => ({
+        id: loc.id,
+        nama: loc.nama,
+        latitude: loc.latitude,
+        longitude: loc.longitude,
+        radius_meters: loc.radiusMeters,
+      })),
+      {
+        headers: {
+          // Hanya cache privat browser pemanggil yang sudah lolos
+          // guard; verifikasi geofence tetap di server.
+          "Cache-Control": "private, max-age=60",
+        },
+      }
+    );
   } catch (error) {
     console.error("Error fetching locations:", error);
     return NextResponse.json(

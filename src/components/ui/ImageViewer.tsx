@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   X,
@@ -18,6 +19,15 @@ const ZOOM_MAX = 4;
 const IMAGE_EXTENSIONS = [".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg", ".bmp", ".avif"];
 
 /** Cek apakah URL mengarah ke file gambar. */
+/** Hanya host Supabase yang terdaftar di images.remotePatterns next.config. */
+function isOptimizableUrl(url: string): boolean {
+  try {
+    return new URL(url).hostname.endsWith(".supabase.co");
+  } catch {
+    return false;
+  }
+}
+
 function isImageUrl(url: string): boolean {
   const lower = url.toLowerCase();
   return IMAGE_EXTENSIONS.some((ext) => lower.includes(ext));
@@ -99,7 +109,22 @@ export function ImageViewer({ src, alt = "Bukti" }: { src: string | null; alt?: 
           className={styles.thumbBtn}
           title="Klik untuk perbesar"
         >
-          <img src={src} alt={alt} className={styles.thumb} />
+          {src && isOptimizableUrl(src) ? (
+            // Thumbnail maks 260x180 CSS; minta varian teroptimasi seukuran itu
+            // (2x untuk retina), bukan foto bukti ukuran penuh.
+            <Image
+              src={src}
+              alt={alt}
+              width={520}
+              height={360}
+              sizes="260px"
+              className={styles.thumb}
+            />
+          ) : (
+            // Host di luar remotePatterns: <img> biasa agar tidak pecah.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={src ?? undefined} alt={alt} className={styles.thumb} />
+          )}
           <span className={styles.thumbOverlay}>
             <ZoomIn className="h-4 w-4" />
             <span>Perbesar</span>

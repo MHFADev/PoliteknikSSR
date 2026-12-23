@@ -5,7 +5,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createNotifications } from "./notifications";
-import { requireCaller, canReviewStudent, ACCESS_DENIED, STAFF_ROLES } from "@/lib/auth/guard";
+import { requireCaller, canReviewStudent, getMentorId, ACCESS_DENIED, STAFF_ROLES } from "@/lib/auth/guard";
 
 const entrySchema = z.object({
   entry_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal entri tidak valid."),
@@ -39,16 +39,11 @@ export async function saveLogbookEntry(input: z.infer<typeof entrySchema>) {
   if (result.error) return { error: result.error };
 
   // Notifikasi pembimbing bahwa ada kegiatan baru untuk dinilai
-  const adminSupabase = createAdminClient();
-  const { data: sm } = await adminSupabase
-    .from("student_mentors")
-    .select("mentor_id")
-    .eq("student_id", user.id)
-    .maybeSingle();
-  if (sm?.mentor_id) {
+  const mentorId = await getMentorId(user.id);
+  if (mentorId) {
     await createNotifications([
       {
-        user_id: sm.mentor_id,
+        user_id: mentorId,
         title: "Kegiatan baru untuk dinilai",
         message: "Ada kegiatan harian baru dari siswa yang menunggu penilaian.",
         link: "/dashboard/pembimbing/kegiatan-harian",
@@ -112,17 +107,12 @@ export async function gradeLogbookEntry(input: z.infer<typeof gradeSchema>) {
 
   if (result.error) return { error: result.error };
 
-  // Notifikasi siswa bahwa kegiatannya sudah dinilai
-  const adminSupabase = createAdminClient();
-  const { data: entry } = await adminSupabase
-    .from("logbook_entries")
-    .select("student_id")
-    .eq("id", parsed.data.id)
-    .single();
-  if (entry?.student_id) {
+  // Notifikasi siswa bahwa kegiatannya sudah dinilai (student_id
+  // sudah dibaca untuk cek scope di atas, tidak perlu query ulang)
+  if (target.student_id) {
     await createNotifications([
       {
-        user_id: entry.student_id,
+        user_id: target.student_id,
         title: "Kegiatan dinilai",
         message: `Kegiatan harian Anda telah dinilai: ${parsed.data.grade}.`,
         link: "/dashboard/siswa/kegiatan-harian",

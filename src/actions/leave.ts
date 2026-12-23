@@ -5,7 +5,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createNotifications } from "./notifications";
-import { requireCaller, canReviewStudent, ACCESS_DENIED, STAFF_ROLES } from "@/lib/auth/guard";
+import { requireCaller, canReviewStudent, getMentorId, ACCESS_DENIED, STAFF_ROLES } from "@/lib/auth/guard";
 
 const createSchema = z
   .object({
@@ -44,16 +44,11 @@ export async function createLeaveRequest(input: z.infer<typeof createSchema>) {
   if (result.error) return { error: result.error };
 
   // Notifikasi ke pembimbing siswa bahwa ada pengajuan izin baru
-  const adminSupabase = createAdminClient();
-  const { data: sm } = await adminSupabase
-    .from("student_mentors")
-    .select("mentor_id")
-    .eq("student_id", user.id)
-    .maybeSingle();
-  if (sm?.mentor_id) {
+  const mentorId = await getMentorId(user.id);
+  if (mentorId) {
     await createNotifications([
       {
-        user_id: sm.mentor_id,
+        user_id: mentorId,
         title: "Pengajuan izin baru",
         message: `Pengajuan ${parsed.data.type.toUpperCase()} menunggu persetujuan Anda.`,
         link: "/dashboard/pembimbing/izin",
@@ -99,17 +94,12 @@ export async function reviewLeaveRequest(input: z.infer<typeof reviewSchema>) {
 
   if (result.error) return { error: result.error };
 
-  // Notifikasi hasil persetujuan ke siswa
-  const adminSupabase = createAdminClient();
-  const { data: lr } = await adminSupabase
-    .from("leave_requests")
-    .select("student_id")
-    .eq("id", parsed.data.id)
-    .single();
-  if (lr?.student_id) {
+  // Notifikasi hasil persetujuan ke siswa (student_id sudah dibaca
+  // untuk cek scope di atas, tidak perlu query ulang)
+  if (target.student_id) {
     await createNotifications([
       {
-        user_id: lr.student_id,
+        user_id: target.student_id,
         title: `Pengajuan izin ${parsed.data.decision === "disetujui" ? "disetujui" : "ditolak"}`,
         message:
           parsed.data.decision === "disetujui"

@@ -14,17 +14,20 @@ import { Inter, Plus_Jakarta_Sans, Josefin_Sans } from "next/font/google";
 
 const inter = Inter({
   subsets: ["latin"],
+  display: "swap",
   variable: "--font-inter",
 });
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
+  display: "swap",
   variable: "--font-jakarta",
   weight: ["500", "600", "700"],
 });
 
 const josefin = Josefin_Sans({
   subsets: ["latin"],
+  display: "swap",
   variable: "--font-josefin",
   weight: ["500", "600", "700"],
 });

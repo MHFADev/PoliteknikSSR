@@ -3,7 +3,20 @@
 import { useState, useEffect, useCallback } from "react";
 import { getStudentDocuments, toggleKeepDocument } from "@/actions/documents";
 import type { PrakerinRecapData } from "@/actions/documents";
-import { PDFViewerModal } from "@/components/PDFViewerModal";
+import dynamic from "next/dynamic";
+
+// Modal viewer hanya dimuat saat dokumen dibuka, bukan di First Load settings.
+const PDFViewerModal = dynamic(
+  () => import("@/components/PDFViewerModal").then((m) => m.PDFViewerModal),
+  {
+    ssr: false,
+    loading: () => (
+    <div aria-busy="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 text-white text-sm">
+      Memuat…
+    </div>
+  ),
+  },
+);
 import { downloadPrakerinPdf } from "@/lib/pdf/prakerinPdfGenerator";
 import {
   FileText,
@@ -130,7 +143,13 @@ export function StudentDocuments() {
               Lihat
             </button>
             {doc.type === "prakerin_recap" && doc.gradeData ? (
-              <button onClick={() => downloadPrakerinPdf(doc.gradeData as PrakerinRecapData)}
+              <button onClick={() =>
+                // pdf-lib dimuat lazy; kegagalan chunk tidak boleh diam-diam.
+                downloadPrakerinPdf(doc.gradeData as PrakerinRecapData).catch((err) => {
+                  console.error("Download PDF gagal:", err);
+                  alert("Gagal membuat PDF. Periksa koneksi lalu coba lagi.");
+                })
+              }
                 className="text-xs px-2.5 py-1.5 rounded-md bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-medium transition-colors flex items-center gap-1"
                 style={{ background: "#ECFDF5", color: "#047857" }}>
                 <FileDown className="h-4 w-4" aria-label="download" />

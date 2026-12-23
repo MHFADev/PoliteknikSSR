@@ -1,13 +1,17 @@
 "use server"
 
+import { cache } from "react"
 import { createClient, createAdminClient } from "@/lib/supabase/server"
 import { isRegisterRole } from "@/lib/auth/guard-rules"
+import { getSessionUser } from "@/lib/auth/guard"
 
-export async function getCurrentProfile() {
-  const supabase = createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+// Dedupe per request: halaman complete-profile + isProfileComplete
+// dalam render yang sama cukup satu getUser + satu query profiles.
+const loadCurrentProfile = cache(async () => {
+  const user = await getSessionUser()
   if (!user) return null
 
+  const supabase = createClient()
   const { data: profile } = await supabase
     .from("profiles")
     .select("full_name, role, identity_number, jurusan_id, instansi, kelas, approved")
@@ -15,6 +19,10 @@ export async function getCurrentProfile() {
     .single()
 
   return profile
+})
+
+export async function getCurrentProfile() {
+  return loadCurrentProfile()
 }
 
 /**
@@ -33,8 +41,7 @@ export async function completeProfile(data: {
   instansi?: string
   kelas?: string
 }) {
-  const supabase = createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const user = await getSessionUser()
   if (!user) return { error: "Sesi tidak ditemukan. Silakan login ulang." }
 
   if (!isRegisterRole(data.role)) {

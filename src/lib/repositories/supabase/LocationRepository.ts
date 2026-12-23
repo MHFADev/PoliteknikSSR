@@ -14,7 +14,9 @@
 // - radius_meters → radiusMeters
 // ============================================================
 
-import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { unstable_cache, revalidateTag } from "next/cache";
+import { createAdminClient } from "@/lib/supabase/server";
+import { LOCATIONS_TAG } from "../cache-tags";
 import type { AllowedLocation, CreateLocationInput } from "../types";
 import type { ILocationRepository } from "../interfaces/ILocationRepository";
 
@@ -57,21 +59,45 @@ function mapLocation(row: any): AllowedLocation {
   };
 }
 
+/*
+ * Daftar lokasi adalah data bersama yang nyaris tidak berubah, tapi
+ * dibaca di setiap presensi (verifyLocation/hasLocations). Di-cache
+ * lintas request + diinvalidasi revalidateTag pada mutasi di bawah.
+ * Admin client dipakai karena unstable_cache tidak boleh membaca
+ * cookies(); guard pemanggil (requireCaller) tidak berubah — daftar
+ * ini tetap tidak terbuka publik. Revalidate 300 dtk = pengaman bila
+ * lokasi diubah langsung di dashboard Supabase.
+ */
+const fetchAllLocations = unstable_cache(
+  async (): Promise<AllowedLocation[]> => {
+    const { data, error } = await createAdminClient()
+      .from("allowed_locations")
+      .select("id, nama, latitude, longitude, radius_meters")
+      .order("created_at", { ascending: true });
+    if (error) throw new Error(error.message);
+    return (data ?? []).map(mapLocation);
+  },
+  ["allowed-locations"],
+  { tags: [LOCATIONS_TAG], revalidate: 300 }
+);
+
+async function getCachedLocations(): Promise<AllowedLocation[]> {
+  try {
+    return await fetchAllLocations();
+  } catch {
+    // Sama seperti perilaku lama saat query gagal: daftar kosong
+    // (verifyLocation mengizinkan, hasLocations false).
+    return [];
+  }
+}
+
 export class SupabaseLocationRepository implements ILocationRepository {
   /**
    * getAll — Ambil semua lokasi yang diizinkan
    * @returns Array lokasi
    */
   async getAll(): Promise<AllowedLocation[]> {
-    const supabase = createClient();
-
-    const { data } = await supabase
-      .from("allowed_locations")
-      .select("*")
-      .order("created_at", { ascending: true });
-
-    if (!data) return [];
-    return data.map(mapLocation);
+    return getCachedLocations();
   }
 
   /**
@@ -94,6 +120,7 @@ export class SupabaseLocationRepository implements ILocationRepository {
       .single();
 
     if (error) return { error: error.message };
+    revalidateTag(LOCATIONS_TAG);
     return { id: data.id };
   }
 
@@ -121,6 +148,7 @@ export class SupabaseLocationRepository implements ILocationRepository {
       .eq("id", id);
 
     if (error) return { error: error.message };
+    revalidateTag(LOCATIONS_TAG);
     return {};
   }
 
@@ -137,6 +165,7 @@ export class SupabaseLocationRepository implements ILocationRepository {
       .eq("id", id);
 
     if (error) return { error: error.message };
+    revalidateTag(LOCATIONS_TAG);
     return {};
   }
 
@@ -156,11 +185,7 @@ export class SupabaseLocationRepository implements ILocationRepository {
     latitude: number,
     longitude: number
   ): Promise<{ allowed: boolean; locationName?: string }> {
-    const supabase = createClient();
-
-    const { data: locations } = await supabase
-      .from("allowed_locations")
-      .select("*");
+    const locations = await getCachedLocations();
 
     // --- Jika tidak ada lokasi terdaftar, izinkan akses dari mana saja ---
     if (!locations || locations.length === 0) {
@@ -175,7 +200,7 @@ export class SupabaseLocationRepository implements ILocationRepository {
         loc.latitude,
         loc.longitude
       );
-      if (distance <= loc.radius_meters) {
+      if (distance <= loc.radiusMeters) {
         return { allowed: true, locationName: loc.nama };
       }
     }
@@ -188,12 +213,6 @@ export class SupabaseLocationRepository implements ILocationRepository {
    * @returns true jika ada minimal 1 lokasi
    */
   async hasLocations(): Promise<boolean> {
-    const supabase = createClient();
-
-    const { count } = await supabase
-      .from("allowed_locations")
-      .select("*", { count: "exact", head: true });
-
-    return (count ?? 0) > 0;
+    return (await getCachedLocations()).length > 0;
   }
 }

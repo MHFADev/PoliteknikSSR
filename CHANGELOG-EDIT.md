@@ -146,3 +146,35 @@
   belum disetujui. tsc + build hijau; screenshot fallback login
   375/1280. Login Google asli belum teruji (butuh Client ID +
   Authorized JavaScript origins di Google Cloud Console).
+
+## Skeleton loading + optimasi frontend/backend (2026-12-23)
+- 17 loading.tsx skeleton meniru layout (dashboard/siswa/pembimbing/
+  admin + pengguna, kalender, absensi, broadcast, export, izin,
+  sertifikat-rekap, logbook), shimmer reduced-motion-safe, aria-busy.
+  Label bottom nav dipendekkan agar tidak terpotong di 360px.
+- Lazy-load exceljs/pdf-lib/html5-qrcode/recharts/image-compression/
+  qrcode + dynamic PDFEditor/chart; First Load: export 460->206 kB,
+  sertifikat-rekap 396->214, settings 329->151, siswa/absensi
+  249->142, admin 244->148, pembimbing 232->136. Shared 87,8->88,4.
+- Backend: select("*") scope actions/repositories 24->0, guard dedupe
+  per-request, cache kelas/jurusan/lokasi/app_settings + revalidateTag,
+  paginasi daftar besar, filter pengumuman di DB, download streaming.
+- tsc bersih, build hijau, guard test 9/9, skeleton screenshot
+  360/375/1280 nol scroll horizontal. Belum teruji: HP fisik, login
+  asli, data besar asli, klik pertama chunk lazy di koneksi lambat.
+- Link Syarat register masih href="#" (tidak ada halaman tujuan/konten
+  resmi; perlu keputusan pemilik).
+
+## Perbaikan fitur Lapor Discord (2026-12-23)
+- Sebab gagal di HP: error generik cabang Discord menolak; avatar
+  fallback data URI di embed icon/thumbnail tidak diterima Discord,
+  kategori laporan tidak ikut terkirim, tanpa timeout/log sebab.
+- src/lib/report.ts baru: payload hanya avatar http(s), kategori +
+  warna per tipe, mention dinetralkan + allowed_mentions, validasi
+  host webhook discord.com, timeout 8 dtk, retry 1x 5xx/429,
+  rate limit 3/menit per user, error Indonesia spesifik, log server
+  status saja (URL webhook tidak pernah dilog/ditampilkan).
+- Guard tetap login+approved semua role. Uji webhook mock lokal:
+  sukses, 400, 500+retry, tanpa env, rate limit — semua sesuai.
+  Pengiriman Discord asli menunggu env DISCORD_REPORT_WEBHOOK valid
+  di Vercel + deploy batch optimasi.

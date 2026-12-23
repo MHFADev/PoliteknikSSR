@@ -170,3 +170,27 @@ Zip yang dikembalikan ke Hilmi harus berisi source terbaru + `INSTRUKSI-EDIT.md`
   register (hanya id/nama), `register`, `signInWithGoogle` (role
   di-whitelist). Selain itu tanpa guard = bug keamanan.
 - Uji aturan: `node scripts/test-guard-rules.mjs` harus hijau.
+
+## Skeleton + performa (2026-12-23, jangan dikembalikan)
+- Loading halaman = skeleton meniru layout via loading.tsx per segmen
+  (17 segmen) + komponen di src/components/ui/Skeleton.tsx
+  (SkeletonPage aria-busy, shimmer mati di prefers-reduced-motion).
+  Jangan ganti kembali ke spinner di tengah layar untuk tunggu data.
+- Library berat WAJIB lazy: exceljs, pdf-lib, html5-qrcode, recharts,
+  browser-image-compression, qrcode hanya di-import saat aksi dibuka.
+  Jangan import statis di halaman (First Load meledak lagi).
+- Query: kolom eksplisit, bukan select("*") di jalur panas. Data statis
+  bersama (kelas/jurusan/lokasi/app_settings) via unstable_cache + tag
+  di src/lib/repositories/cache-tags.ts; mutasi admin wajib
+  revalidateTag. Data per-user/sensitif TIDAK boleh di-cache lintas
+  request. Guard dedupe per-request di src/lib/auth/guard.ts jangan
+  dilepas.
+
+## Aturan fitur Lapor Discord (jangan dilepas)
+- Embed Discord hanya boleh avatar URL http(s); data URI/relatif
+  membuat Discord menolak 400. Pakai src/lib/report.ts, jangan
+  bangun payload webhook ad-hoc di action.
+- URL webhook = secret: hanya env DISCORD_REPORT_WEBHOOK server,
+  tidak pernah dilog/ditampilkan/dikirim ke client. Error user harus
+  spesifik tanpa membocorkan konfigurasi.
+- Guard login+approved tetap; rate limit per user tetap.

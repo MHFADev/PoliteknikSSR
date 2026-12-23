@@ -3,7 +3,20 @@
 import { useState, useEffect, useCallback } from "react";
 import { getStudentDocuments, markAsRead, toggleKeepDocument } from "@/actions/documents";
 import type { PrakerinRecapData } from "@/actions/documents";
-import { PDFViewerModal } from "./PDFViewerModal";
+import dynamic from "next/dynamic";
+
+// Modal viewer hanya dimuat saat dokumen dibuka, bukan di semua route siswa.
+const PDFViewerModal = dynamic(
+  () => import("./PDFViewerModal").then((m) => m.PDFViewerModal),
+  {
+    ssr: false,
+    loading: () => (
+    <div aria-busy="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 text-white text-sm">
+      Memuat…
+    </div>
+  ),
+  },
+);
 
 interface Document {
   id: string;

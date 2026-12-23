@@ -14,8 +14,10 @@ const nextConfig = {
     formats: ["image/avif", "image/webp"],
   },
   experimental: {
+    // Per-icon/per-modul: barrel import tidak menarik seluruh paket.
+    // (lucide-react dihapus: tidak ada di dependencies.)
     optimizePackageImports: [
-      "lucide-react",
+      "@coolicons/react",
       "@supabase/supabase-js",
       "date-fns",
       "framer-motion",

@@ -78,7 +78,8 @@ export async function getUnreadNotificationCounts(): Promise<Record<string, numb
     .select("link")
     .eq("user_id", caller.id)
     .eq("is_read", false)
-    .not("link", "is", null);
+    .not("link", "is", null)
+    .limit(1000);
 
   const counts: Record<string, number> = {};
   for (const n of data || []) {

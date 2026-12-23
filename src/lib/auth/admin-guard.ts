@@ -14,7 +14,9 @@
  *   akun sendiri.
  */
 
-import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { cache } from "react";
+import { createAdminClient } from "@/lib/supabase/server";
+import { getSessionUser, getCallerProfile } from "./guard";
 
 export type AdminRole = "admin" | "owner" | "root";
 
@@ -33,18 +35,12 @@ export type { AssignableRole } from "./admin-guard-rules";
 
 /** Pemanggil dari sesi server + profiles. Null = bukan admin sah. */
 export async function requireAdmin(): Promise<AdminCaller | null> {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Berbagi dedupe per-request dengan requireCaller (getUser + profiles
+  // yang sama); keputusan di bawah tidak berubah.
+  const user = await getSessionUser();
   if (!user) return null;
 
-  const admin = createAdminClient();
-  const { data: profile } = await admin
-    .from("profiles")
-    .select("role, approved")
-    .eq("id", user.id)
-    .single();
+  const profile = await getCallerProfile(user.id);
 
   if (!profile || profile.approved !== true) return null;
   if (!["admin", "owner", "root"].includes(profile.role)) return null;
@@ -53,13 +49,15 @@ export async function requireAdmin(): Promise<AdminCaller | null> {
 
 export const ADMIN_DENIED = "Akses ditolak: hanya admin yang bisa melakukan aksi ini.";
 
-/** Role target dari profiles (null = tidak ditemukan). */
-export async function getTargetRole(userId: string): Promise<string | null> {
-  const admin = createAdminClient();
-  const { data } = await admin
-    .from("profiles")
-    .select("role")
-    .eq("id", userId)
-    .single();
-  return data?.role ?? null;
-}
+/** Role target dari profiles (null = tidak ditemukan), dedupe per request. */
+export const getTargetRole = cache(
+  async (userId: string): Promise<string | null> => {
+    const admin = createAdminClient();
+    const { data } = await admin
+      .from("profiles")
+      .select("role")
+      .eq("id", userId)
+      .single();
+    return data?.role ?? null;
+  }
+);

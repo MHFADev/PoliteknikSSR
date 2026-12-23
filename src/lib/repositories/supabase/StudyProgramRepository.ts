@@ -9,7 +9,10 @@
 // - mentor_id → mentorId
 // ============================================================
 
+import { unstable_cache, revalidateTag } from "next/cache";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { STUDY_PROGRAMS_TAG } from "../cache-tags";
+import { fetchAllRows } from "../paginate";
 import type { StudyProgram, StudentMentor } from "../types";
 import type { IStudyProgramRepository } from "../interfaces/IStudyProgramRepository";
 
@@ -30,21 +33,36 @@ function mapStudentMentor(row: any): StudentMentor {
   };
 }
 
+/*
+ * Daftar jurusan: data bersama non-sensitif, dibaca register,
+ * broadcast, dan form tambah siswa. Di-cache lintas request,
+ * diinvalidasi revalidateTag pada ensure() di bawah dan mutasi
+ * admin (create/deleteStudyProgram). Revalidate 300 dtk pengaman.
+ */
+const fetchAllStudyPrograms = unstable_cache(
+  async (): Promise<StudyProgram[]> => {
+    const { data, error } = await createAdminClient()
+      .from("study_programs")
+      .select("id, nama, kode")
+      .order("nama", { ascending: true });
+    if (error) throw new Error(error.message);
+    return (data ?? []).map(mapStudyProgram);
+  },
+  ["study-programs"],
+  { tags: [STUDY_PROGRAMS_TAG], revalidate: 300 }
+);
+
 export class SupabaseStudyProgramRepository implements IStudyProgramRepository {
   /**
    * getAll — Ambil semua program studi
    * @returns Array program studi
    */
   async getAll(): Promise<StudyProgram[]> {
-    const supabase = createClient();
-
-    const { data } = await supabase
-      .from("study_programs")
-      .select("*")
-      .order("nama", { ascending: true });
-
-    if (!data) return [];
-    return data.map(mapStudyProgram);
+    try {
+      return await fetchAllStudyPrograms();
+    } catch {
+      return [];
+    }
   }
 
   /**
@@ -88,6 +106,7 @@ export class SupabaseStudyProgramRepository implements IStudyProgramRepository {
       .single();
 
     if (error) return { error: error.message };
+    revalidateTag(STUDY_PROGRAMS_TAG);
     return { id: data.id };
   }
 
@@ -98,11 +117,16 @@ export class SupabaseStudyProgramRepository implements IStudyProgramRepository {
   async getStudentMentors(): Promise<StudentMentor[]> {
     const supabase = createClient();
 
-    const { data } = await supabase
-      .from("student_mentors")
-      .select("*");
+    // Semua relasi memang dibutuhkan pemanggil; paginasi melewati
+    // batas max-rows PostgREST (sebelumnya terpotong diam-diam).
+    const data = await fetchAllRows<any>((from, to) =>
+      supabase
+        .from("student_mentors")
+        .select("student_id, mentor_id")
+        .order("student_id", { ascending: true })
+        .range(from, to)
+    );
 
-    if (!data) return [];
     return data.map(mapStudentMentor);
   }
 

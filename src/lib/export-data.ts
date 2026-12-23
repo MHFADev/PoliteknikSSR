@@ -1,6 +1,6 @@
 "use client";
 
-import ExcelJS from "exceljs";
+import type ExcelJS from "exceljs";
 
 export type ExportColumn<T> = {
   key: keyof T;
@@ -122,6 +122,9 @@ export async function exportToExcel<T extends Record<string, unknown>>(
 
   const { columns, title, subtitle, sheetName } = options;
 
+  // exceljs (~258kB gz) hanya dimuat saat export benar-benar diklik,
+  // bukan di First Load halaman export.
+  const { default: ExcelJS } = await import("exceljs");
   const workbook = new ExcelJS.Workbook();
   workbook.created = new Date();
   workbook.creator = "Politeknik SSR Dashboard";

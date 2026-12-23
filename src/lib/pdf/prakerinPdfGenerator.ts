@@ -1,8 +1,10 @@
-import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
+// pdf-lib (~207kB gz) dimuat lazy di generatePrakerinPdf agar tidak masuk
+// First Load route sertifikat/settings/layout siswa.
+type RgbFn = typeof import("pdf-lib").rgb;
 import type { PrakerinRecapData, ThemeColors } from "@/lib/types";
 import { prakerinGradeFromScore, prakerinGradeLabel, RECAP_THEMES } from "@/lib/types";
 
-function getGradeColor(score: number) {
+function getGradeColor(score: number, rgb: RgbFn) {
   if (score >= 90) return { bg: rgb(0.94, 1, 0.96), text: rgb(0.05, 0.5, 0.2), border: rgb(0.4, 0.85, 0.5) };
   if (score >= 80) return { bg: rgb(0.93, 0.96, 1), text: rgb(0.15, 0.39, 0.92), border: rgb(0.5, 0.7, 0.95) };
   if (score >= 70) return { bg: rgb(1, 0.96, 0.88), text: rgb(0.75, 0.4, 0.02), border: rgb(0.95, 0.75, 0.3) };
@@ -26,22 +28,23 @@ function wrapText(text: string, font: any, size: number, maxWidth: number): stri
   return lines;
 }
 
-function hexToRgb(hex: string) {
+function hexToRgb(hex: string, rgb: RgbFn) {
   const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
   return result ? rgb(parseInt(result[1], 16) / 255, parseInt(result[2], 16) / 255, parseInt(result[3], 16) / 255) : rgb(0.06, 0.09, 0.16);
 }
 
 export async function generatePrakerinPdf(data: PrakerinRecapData, themeKey = "navy"): Promise<Uint8Array> {
+  const { PDFDocument, rgb, StandardFonts } = await import("pdf-lib");
   const tc = (RECAP_THEMES[themeKey] || RECAP_THEMES.navy).colors;
-  const PRIMARY = hexToRgb(tc.primary);
-  const PRIMARY_LIGHT = hexToRgb(tc.primaryLight);
-  const ACCENT = hexToRgb(tc.accent);
-  const HEADER_BG = hexToRgb(tc.headerBg);
-  const HEADER_TEXT = hexToRgb(tc.headerText);
-  const ROW_EVEN = hexToRgb(tc.rowEven);
+  const PRIMARY = hexToRgb(tc.primary, rgb);
+  const PRIMARY_LIGHT = hexToRgb(tc.primaryLight, rgb);
+  const ACCENT = hexToRgb(tc.accent, rgb);
+  const HEADER_BG = hexToRgb(tc.headerBg, rgb);
+  const HEADER_TEXT = hexToRgb(tc.headerText, rgb);
+  const ROW_EVEN = hexToRgb(tc.rowEven, rgb);
   const ROW_ODD = rgb(1, 1, 1);
-  const BORDER = hexToRgb(tc.border);
-  const TEXT_DARK = hexToRgb(tc.primary);
+  const BORDER = hexToRgb(tc.border, rgb);
+  const TEXT_DARK = hexToRgb(tc.primary, rgb);
   const TEXT_MUTED = rgb(0.4, 0.45, 0.55);
 
   const doc = await PDFDocument.create();
@@ -161,7 +164,7 @@ export async function generatePrakerinPdf(data: PrakerinRecapData, themeKey = "n
 
     const grade = score > 0 ? prakerinGradeFromScore(score) : "-";
     const gradeLabel = score > 0 ? prakerinGradeLabel(score) : "";
-    const gradeColor = getGradeColor(score);
+    const gradeColor = getGradeColor(score, rgb);
     
     // Draw grade badge
     if (score > 0) {
@@ -197,7 +200,7 @@ export async function generatePrakerinPdf(data: PrakerinRecapData, themeKey = "n
   const avg = activeScores.length > 0 ? activeScores.reduce((s, u) => s + u.score, 0) / activeScores.length : 0;
   const avgGrade = avg > 0 ? prakerinGradeFromScore(avg) : "-";
   const avgLabel = avg > 0 ? prakerinGradeLabel(avg) : "";
-  const avgColor = getGradeColor(avg);
+  const avgColor = getGradeColor(avg, rgb);
 
   drawText("RATA-RATA", MARGIN + 44, avgY + 6, 8.5, bold, PRIMARY);
   drawText(avg > 0 ? String(Math.round(avg)) : "-", MARGIN + 207, avgY + 6, 9.5, bold, PRIMARY);
@@ -254,7 +257,7 @@ export async function generatePrakerinPdf(data: PrakerinRecapData, themeKey = "n
     const scoreStr = score > 0 ? String(Math.round(score)) : "-";
     const grade = score > 0 ? prakerinGradeFromScore(score) : "-";
     const gradeLabel = score > 0 ? prakerinGradeLabel(score) : "";
-    const gradeColor = getGradeColor(score);
+    const gradeColor = getGradeColor(score, rgb);
 
     drawText(String(idx + 1), MARGIN + 14, ry + 6, 8.5, bold, TEXT_DARK);
     drawText(item.name || "-", MARGIN + 44, ry + 6, 8, font, TEXT_DARK);

@@ -484,7 +484,13 @@ export function PDFViewerModal({ url, title, onClose, gradeData, studentName, fi
               </button>
             )}
             {isPrakerinData && (gradeData as PrakerinRecapData).unsurNilai.some(u => u.score > 0) && (
-              <button onClick={() => downloadPrakerinPdf(gradeData as PrakerinRecapData, theme)}
+              <button onClick={() =>
+                  // pdf-lib dimuat lazy; kegagalan chunk tidak boleh diam-diam.
+                  downloadPrakerinPdf(gradeData as PrakerinRecapData, theme).catch((err) => {
+                    console.error("Download PDF gagal:", err);
+                    alert("Gagal membuat PDF. Periksa koneksi lalu coba lagi.");
+                  })
+                }
                 className="text-xs px-3 py-1.5 rounded bg-emerald-600 text-white font-medium hover:bg-emerald-700 transition-colors"
                 style={{ background: "#059669", color: "#fff" }}
               >

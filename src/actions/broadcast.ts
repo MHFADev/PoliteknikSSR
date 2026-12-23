@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { createNotifications } from "./notifications";
 import { requireCaller, ACCESS_DENIED, ADMIN_ROLES, STAFF_ROLES } from "@/lib/auth/guard";
+import { fetchAllRows } from "@/lib/repositories/paginate";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -30,17 +31,13 @@ export async function getAnnouncementsForStudent(studentId: string, jurusanId: s
   if (!isStaff && studentId !== caller.id) return [];
   // Jurusan jangan dipercaya dari client untuk siswa: pakai profil caller.
   const effectiveJurusanId = isStaff ? jurusanId : caller.jurusanId;
-  const data = await Repositories.announcement().getAll();
-  const twoDaysAgo = new Date();
-  twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
-  twoDaysAgo.setHours(0, 0, 0, 0);
-  return data.filter((a) => {
-    const createdAt = new Date(a.createdAt);
-    if (createdAt < twoDaysAgo) return false;
-    if (a.broadcastToAll) return true;
-    if (!effectiveJurusanId) return false;
-    return a.recipients.includes(effectiveJurusanId);
-  });
+  // Query repository sudah membatasi 2 hari terakhir di database
+  // (sebelumnya semua pengumuman diambil lalu difilter di memori);
+  // aturan tampilnya sama persis.
+  return Repositories.announcement().getForStudent(
+    studentId,
+    effectiveJurusanId ?? ""
+  );
 }
 
 export async function sendAnnouncement(
@@ -84,13 +81,18 @@ export async function sendAnnouncement(
 
   if (result.error) return { success: false, message: result.error };
 
-  // Notifikasi semua siswa tentang pengumuman baru
+  // Notifikasi semua siswa tentang pengumuman baru (berpaginasi:
+  // siswa > 1000 sebelumnya tidak ikut ternotifikasi)
   const adminSupabase = createAdminClient();
-  const { data: students } = await adminSupabase
-    .from("profiles")
-    .select("id")
-    .eq("role", "siswa");
-  if (students?.length) {
+  const students = await fetchAllRows<any>((from, to) =>
+    adminSupabase
+      .from("profiles")
+      .select("id")
+      .eq("role", "siswa")
+      .order("id", { ascending: true })
+      .range(from, to)
+  );
+  if (students.length) {
     await createNotifications(
       students.map((s: any) => ({
         user_id: s.id,

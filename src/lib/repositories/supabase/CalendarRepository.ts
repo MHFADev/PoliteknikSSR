@@ -43,6 +43,10 @@ interface CalendarEventQueryResult {
   } | null;
 }
 
+// Kolom event yang benar-benar dipetakan mapEvent (+ join pembuat).
+const EVENT_COLUMNS =
+  "id, title, description, event_date, end_date, tipe, student_id, created_by, created_at";
+
 export class SupabaseCalendarRepository implements ICalendarRepository {
   // -----------------------------------------------------------
   // Helper: map baris Supabase (snake_case) ke CalendarEvent (camelCase)
@@ -118,7 +122,7 @@ export class SupabaseCalendarRepository implements ICalendarRepository {
 
     let query = supabase
       .from("calendar_events")
-      .select("*, profiles!calendar_events_created_by_fkey!left(full_name, identity_number)")
+      .select(`${EVENT_COLUMNS}, profiles!calendar_events_created_by_fkey!left(full_name, identity_number)`)
       .gte("event_date", start)
       .lte("event_date", end)
       .order("event_date", { ascending: true });
@@ -159,8 +163,9 @@ export class SupabaseCalendarRepository implements ICalendarRepository {
 
     let query = supabase
       .from("calendar_events")
-      .select("*, profiles!calendar_events_created_by_fkey!left(full_name, identity_number, study_programs!left(nama))")
-      .order("event_date", { ascending: false });
+      .select(`${EVENT_COLUMNS}, profiles!calendar_events_created_by_fkey!left(full_name, identity_number, study_programs!left(nama))`)
+      .order("event_date", { ascending: false })
+      .limit(1000);
 
     // Filter berdasarkan title atau nama pembuat event
     if (search) {
@@ -319,12 +324,12 @@ export class SupabaseCalendarRepository implements ICalendarRepository {
       { count: upcomingEvents, error: errUpcoming },
       { count: totalSiswa, error: errSiswa },
     ] = await Promise.all([
-      supabase.from("calendar_events").select("*", { count: "exact", head: true }),
+      supabase.from("calendar_events").select("id", { count: "exact", head: true }),
       supabase
         .from("calendar_events")
-        .select("*", { count: "exact", head: true })
+        .select("id", { count: "exact", head: true })
         .gte("event_date", today),
-      supabase.from("profiles").select("*", { count: "exact", head: true }).eq("role", "siswa"),
+      supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "siswa"),
     ]);
 
     if (errTotal || errUpcoming || errSiswa) {
@@ -358,7 +363,7 @@ export class SupabaseCalendarRepository implements ICalendarRepository {
 
     const { data, error } = await supabase
       .from("calendar_events")
-      .select("*, profiles!calendar_events_created_by_fkey!left(full_name, identity_number)")
+      .select(`${EVENT_COLUMNS}, profiles!calendar_events_created_by_fkey!left(full_name, identity_number)`)
       .gte("event_date", today)
       .order("event_date", { ascending: true })
       .limit(limit);

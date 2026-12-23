@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import imageCompression from "browser-image-compression";
 import { motion } from "framer-motion";
 import {
   CloudUpload as UploadCloud,
@@ -47,6 +46,7 @@ export function LeaveRequestForm() {
       let proof_url: string | null = null;
 
       if (file) {
+        const { default: imageCompression } = await import("browser-image-compression");
         const compressed = await imageCompression(file, {
           maxSizeMB: 0.5,
           maxWidthOrHeight: 1200,

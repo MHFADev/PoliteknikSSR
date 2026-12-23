@@ -1,8 +1,189 @@
-.skeleton { animation: pulse 2s cubic-bezier(0.4,0,0.6,1) infinite; border-radius: 8px; background: var(--bg-muted, #e2e8f0); }
-.cardSkeleton { border-radius: 20px; border: 1px solid rgba(69,104,130,0.3); background: var(--bg-card, #fff); padding: 20px; display: flex; flex-direction: column; gap: 12px; }
-.tableRow { display: flex; gap: 16px; padding: 12px 0; }
+/* Skeleton.module.css — placeholder loading meniru layout halaman.
+   Warna dari variabel tema global supaya ikut mode terang/gelap.
+   Semua ukuran fluida (minmax/min-width:0) — nol overflow 360–1280px. */
 
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
+.skeleton {
+  border-radius: 8px;
+  background-color: var(--bg-muted, #eef2f7);
+  background-image: linear-gradient(
+    100deg,
+    transparent 20%,
+    var(--color-outline, #e2e8f0) 50%,
+    transparent 80%
+  );
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+  min-width: 0;
+  max-width: 100%;
 }
+
+@keyframes skeleton-shimmer {
+  from { background-position: 120% 0; }
+  to { background-position: -80% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+    background-image: none;
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.page { width: 100%; min-width: 0; }
+.pageInner {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  min-width: 0;
+}
+
+/* ── Header halaman ─────────────────────────────────────────────── */
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+}
+.headerText { display: flex; flex-direction: column; gap: 10px; min-width: 0; flex: 1; }
+.title { height: 32px; width: min(320px, 80%); border-radius: 10px; }
+.subtitle { height: 16px; width: min(460px, 95%); }
+.headerAction { height: 44px; width: 140px; flex-shrink: 0; border-radius: 12px; }
+@media (max-width: 480px) {
+  .headerAction { width: 104px; }
+}
+
+/* ── Kartu & grid ───────────────────────────────────────────────── */
+.card {
+  border: 1px solid var(--color-outline, #e2e8f0);
+  background: var(--bg-card, #fff);
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.cardFlush {
+  border: 1px solid var(--color-outline, #e2e8f0);
+  background: var(--bg-card, #fff);
+  border-radius: 16px;
+  padding: 8px 20px;
+  min-width: 0;
+  overflow: hidden;
+}
+.statGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 16px;
+  min-width: 0;
+}
+.cardGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 16px;
+  min-width: 0;
+}
+.statLabel { height: 14px; width: 55%; }
+.statValue { height: 32px; width: 45%; }
+.statHint { height: 14px; width: 75%; }
+
+/* ── Toolbar ────────────────────────────────────────────────────── */
+.toolbar { display: flex; flex-wrap: wrap; gap: 12px; min-width: 0; }
+.toolbarControl { height: 44px; flex: 1 1 160px; max-width: 280px; border-radius: 12px; }
+
+/* ── Tabel ──────────────────────────────────────────────────────── */
+.tableRowHead,
+.tableRow {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 14px 0;
+  min-width: 0;
+}
+.tableRow { border-top: 1px solid var(--color-outline, #e2e8f0); }
+.tableHeadCell { height: 14px; flex: 1; }
+.tableCell { height: 16px; flex: 1; }
+@media (max-width: 639px) {
+  .hideMobile { display: none; }
+}
+
+/* ── Daftar kartu / riwayat / pengumuman ────────────────────────── */
+.cardList { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.listItem {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  border: 1px solid var(--color-outline, #e2e8f0);
+  background: var(--bg-card, #fff);
+  border-radius: 16px;
+  padding: 16px;
+  min-width: 0;
+}
+.listAvatar { width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0; }
+.listText { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; }
+.listTitle { height: 18px; width: min(280px, 85%); }
+.listBody { height: 14px; width: 100%; }
+.listMeta { height: 12px; width: 40%; }
+.listBadge { height: 24px; width: 72px; border-radius: 999px; flex-shrink: 0; }
+@media (max-width: 480px) {
+  .listBadge { display: none; }
+}
+
+.banner {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  border: 1px solid var(--color-outline, #e2e8f0);
+  background: var(--bg-card, #fff);
+  border-radius: 16px;
+  padding: 16px;
+  min-width: 0;
+}
+
+/* ── Formulir ───────────────────────────────────────────────────── */
+.field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.fieldLabel { height: 14px; width: 140px; max-width: 60%; }
+.fieldInput { height: 44px; width: 100%; border-radius: 12px; }
+.formButton { height: 44px; width: 160px; max-width: 100%; border-radius: 12px; }
+
+/* ── Kalender + agenda ──────────────────────────────────────────── */
+.calendarLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  min-width: 0;
+}
+@media (max-width: 900px) {
+  .calendarLayout { grid-template-columns: minmax(0, 1fr); }
+}
+.calendarNav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.calendarNavBtn { width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0; }
+.calendarNavTitle { height: 22px; width: min(200px, 50%); }
+.calendarWeekdays,
+.calendarGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.calendarWeekday { height: 14px; }
+.calendarDay { aspect-ratio: 1 / 1; min-height: 36px; border-radius: 10px; }
+.agendaItem { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
+.agendaDot { width: 12px; height: 12px; border-radius: 999px; flex-shrink: 0; margin-top: 4px; }

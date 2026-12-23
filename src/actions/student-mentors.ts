@@ -3,6 +3,7 @@
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { requireCaller, ACCESS_DENIED, ADMIN_ROLES } from "@/lib/auth/guard";
+import { fetchAllRows } from "@/lib/repositories/paginate";
 
 export interface MentorInfo {
   id: string;
@@ -158,13 +159,17 @@ export async function getMyStudents(): Promise<
   if (!caller) return [];
   const supabase = createAdminClient();
 
-  let query = supabase
-    .from("student_mentors")
-    .select("student_id, assigned_at, profiles!student_mentors_student_id_fkey!inner(id, full_name, kelas, identity_number, avatar_url, instansi, study_programs!left(nama))");
-  if (caller.role === "pembimbing") query = query.eq("mentor_id", caller.id);
-  const { data } = (await query) as { data: any[] | null };
+  const data = await fetchAllRows<any>((from, to) => {
+    let query = supabase
+      .from("student_mentors")
+      .select("student_id, assigned_at, profiles!student_mentors_student_id_fkey!inner(id, full_name, kelas, identity_number, avatar_url, instansi, study_programs!left(nama))");
+    if (caller.role === "pembimbing") query = query.eq("mentor_id", caller.id);
+    return query
+      .order("student_id", { ascending: true })
+      .range(from, to);
+  });
 
-  return (data || []).map((sm: any) => ({
+  return data.map((sm: any) => ({
     id: sm.profiles.id,
     fullName: sm.profiles.full_name,
     kelas: sm.profiles.kelas,

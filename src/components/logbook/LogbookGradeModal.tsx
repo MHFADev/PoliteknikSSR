@@ -111,11 +111,22 @@ export function LogbookReviewList({ initialEntries }: { initialEntries: LogbookW
               {active.photo_url && (
                 // Ganti <img> ke <Image> dengan fill; parent div diberi position relative
                 <div className="mt-3" style={{ position: 'relative', minHeight: 200 }}>
-                  <Image 
-                    src={active.photo_url} 
-                    alt="Bukti kegiatan" 
+                  <Image
+                    src={active.photo_url}
+                    alt="Bukti kegiatan"
                     fill
-                    unoptimized={true}
+                    sizes="(max-width: 640px) 100vw, 560px"
+                    // Optimasi hanya untuk host Supabase (remotePatterns);
+                    // URL lama/eksternal tetap tampil apa adanya.
+                    unoptimized={
+                      !(() => {
+                        try {
+                          return new URL(active.photo_url).hostname.endsWith(".supabase.co");
+                        } catch {
+                          return false;
+                        }
+                      })()
+                    }
                     className={styles.detailPhoto}
                   />
                 </div>

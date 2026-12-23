@@ -1,7 +1,8 @@
 "use server";
 
 import { createAdminClient } from "@/lib/supabase/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
+import { CLASSES_TAG } from "@/lib/repositories/cache-tags";
 import { requireCaller, ACCESS_DENIED, ADMIN_ROLES } from "@/lib/auth/guard";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -21,10 +22,25 @@ function validateClassName(nama: unknown): { trimmed: string } | { error: string
  * (user belum approved). Tidak ada data pribadi di sini.
  * Mutasi di bawah wajib admin/owner/root.
  */
+// Daftar kelas: data bersama non-sensitif (sudah sengaja publik di
+// atas), di-cache lintas request dan diinvalidasi mutasi di bawah.
+const fetchClasses = unstable_cache(
+  async (): Promise<{ id: string; nama: string }[]> => {
+    const supabase = createAdminClient();
+    const { data, error } = await supabase.from("classes").select("id, nama").order("nama", { ascending: true });
+    if (error) throw new Error(error.message);
+    return (data as any[]) || [];
+  },
+  ["classes"],
+  { tags: [CLASSES_TAG], revalidate: 300 }
+);
+
 export async function getClasses(): Promise<{ id: string; nama: string }[]> {
-  const supabase = createAdminClient();
-  const { data } = await supabase.from("classes").select("id, nama").order("nama", { ascending: true });
-  return (data as any[]) || [];
+  try {
+    return await fetchClasses();
+  } catch {
+    return [];
+  }
 }
 
 export async function addClass(nama: string): Promise<{ id?: string; error?: string }> {
@@ -37,6 +53,7 @@ export async function addClass(nama: string): Promise<{ id?: string; error?: str
   const supabase = createAdminClient();
   const { data, error } = await supabase.from("classes").insert({ nama: valid.trimmed }).select("id").single();
   if (error) return { error: error.message };
+  revalidateTag(CLASSES_TAG);
   revalidatePath("/dashboard/admin/kelas");
   return { id: data.id };
 }
@@ -52,6 +69,7 @@ export async function renameClass(id: string, nama: string): Promise<{ error?: s
   const supabase = createAdminClient();
   const { error } = await supabase.from("classes").update({ nama: valid.trimmed }).eq("id", id);
   if (error) return { error: error.message };
+  revalidateTag(CLASSES_TAG);
   revalidatePath("/dashboard/admin/kelas");
   return {};
 }
@@ -64,6 +82,7 @@ export async function deleteClass(id: string): Promise<{ error?: string }> {
   const supabase = createAdminClient();
   const { error } = await supabase.from("classes").delete().eq("id", id);
   if (error) return { error: error.message };
+  revalidateTag(CLASSES_TAG);
   revalidatePath("/dashboard/admin/kelas");
   return {};
 }

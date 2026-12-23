@@ -1,7 +1,10 @@
 "use server";
 
 import { Repositories } from "@/lib/repositories";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { APP_SETTINGS_TAG } from "@/lib/repositories/cache-tags";
+import { getAppSettings } from "@/lib/repositories/supabase/app-settings";
+import { getMentorId } from "@/lib/auth/guard";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { randomUUID } from "crypto";
 import { generateDailyToken } from "@/lib/qr-token";
@@ -25,15 +28,13 @@ async function verifyAttendanceGps(
   latitude?: number,
   longitude?: number
 ): Promise<{ ok: true } | { ok: false; message: string }> {
-  const [hasLocations, mentorRel] = await Promise.all([
+  // hasLocations + verifyLocation membaca daftar lokasi ter-cache;
+  // mentor_id dedupe dengan getSettings di verifyAndRecordAttendance.
+  const [hasLocations, mentorId] = await Promise.all([
     Repositories.location().hasLocations(),
-    createAdminClient()
-      .from("student_mentors")
-      .select("mentor_id")
-      .eq("student_id", studentId)
-      .maybeSingle(),
+    getMentorId(studentId),
   ]);
-  if (!hasLocations || !mentorRel.data) return { ok: true };
+  if (!hasLocations || !mentorId) return { ok: true };
 
   if (!isValidCoordinates(latitude, longitude)) {
     return {
@@ -116,6 +117,7 @@ export async function saveAttendanceSettings(lateTime: string, qrDuration: numbe
     .from("app_settings")
     .upsert(data);
   if (error) return { error: error.message };
+  revalidateTag(APP_SETTINGS_TAG);
   return { success: true };
 }
 
@@ -134,7 +136,7 @@ export async function autoCheckinByGps(latitude: number, longitude: number, clie
   const today = new Date().toISOString().slice(0, 10);
 
   // Parallel: cek absen hari ini + verifikasi lokasi + ambil settings
-  const [{ data: existing }, locResult, { data: mentorRel }] = await Promise.all([
+  const [{ data: existing }, locResult, mentorId] = await Promise.all([
     supabase
       .from("attendance_records")
       .select("id, status")
@@ -143,11 +145,7 @@ export async function autoCheckinByGps(latitude: number, longitude: number, clie
       .lte("scanned_at", `${today}T23:59:59`)
       .maybeSingle(),
     Repositories.location().verifyLocation(latitude, longitude),
-    adminSupabase
-      .from("student_mentors")
-      .select("mentor_id")
-      .eq("student_id", user.id)
-      .maybeSingle(),
+    getMentorId(user.id),
   ]);
 
   if (existing) return { success: false, message: `Kamu sudah absen hari ini (${existing.status === "hadir" ? "Hadir" : "Telat"}).` };
@@ -157,11 +155,11 @@ export async function autoCheckinByGps(latitude: number, longitude: number, clie
   // Cek mentor settings + global settings parallel
   let lateTime = "08:10";
   let workDays: number[] = [1, 2, 3, 4, 5];
-  const [{ data: ms }, { data: appCfg }] = await Promise.all([
-    mentorRel
-      ? adminSupabase.from("mentor_settings").select("late_time, work_days").eq("mentor_id", mentorRel.mentor_id).maybeSingle()
+  const [{ data: ms }, appCfg] = await Promise.all([
+    mentorId
+      ? adminSupabase.from("mentor_settings").select("late_time, work_days").eq("mentor_id", mentorId).maybeSingle()
       : Promise.resolve({ data: null }),
-    supabase.from("app_settings").select("late_time, qr_expiry_hours").eq("id", 1).maybeSingle(),
+    getAppSettings(),
   ]);
   lateTime = ms?.late_time || appCfg?.late_time || "08:10";
   if (Array.isArray(ms?.work_days)) workDays = ms.work_days as number[];
@@ -227,12 +225,7 @@ export async function autoCheckinByGps(latitude: number, longitude: number, clie
 export async function getAttendanceSettings() {
   const caller = await requireCaller();
   if (!caller) return { lateTime: "08:10", qrDuration: 12, entryTime: "07:00" };
-  const supabase = createClient();
-  const { data } = await supabase
-    .from("app_settings")
-    .select("late_time, qr_expiry_hours, entry_time")
-    .eq("id", 1)
-    .maybeSingle();
+  const data = await getAppSettings();
   return {
     lateTime: data?.late_time || "08:10",
     qrDuration: data?.qr_expiry_hours || 12,

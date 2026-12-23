@@ -21,7 +21,10 @@ import type {
   AttendanceStats,
 } from "../types";
 import type { IUserRepository } from "../interfaces/IUserRepository";
+import { cache } from "react";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/auth/guard";
+import { fetchAllRows } from "../paginate";
 import { generatePermanentStudentToken } from "@/lib/qr-token";
 import { isRegisterRole } from "@/lib/auth/guard-rules";
 
@@ -77,9 +80,16 @@ export class SupabaseUserRepository implements IUserRepository {
    * @returns User yang sedang login, atau null jika belum login
    */
   async getCurrentUser(): Promise<User | null> {
+    return getCurrentUserCached(this);
+  }
+
+  /** Implementasi getCurrentUser (di-dedupe per request di bawah). */
+  async loadCurrentUser(): Promise<User | null> {
     const supabase = this.getClient();
 
-    const { data: { user: authUser } } = await supabase.auth.getUser();
+    // Berbagi hasil auth.getUser() dengan requireCaller dalam request
+    // yang sama (getProfile memanggil keduanya berurutan).
+    const authUser = await getSessionUser();
     if (!authUser) return null;
 
     const { data: profile } = await supabase
@@ -189,9 +199,12 @@ export class SupabaseUserRepository implements IUserRepository {
   async getUsersByRole(role: UserRole): Promise<User[]> {
     const supabase = this.getClient();
 
-    const { data: profiles } = await supabase
-      .from("profiles")
-      .select(`
+    // Daftar per role memang diambil semua; paginasi melewati batas
+    // max-rows PostgREST (sebelumnya terpotong diam-diam di 1000).
+    const profiles = await fetchAllRows<any>((from, to) =>
+      supabase
+        .from("profiles")
+        .select(`
         id,
         full_name,
         role,
@@ -204,10 +217,13 @@ export class SupabaseUserRepository implements IUserRepository {
         created_at,
         study_programs ( nama )
       `)
-      .eq("role", role)
-      .order("full_name", { ascending: true });
+        .eq("role", role)
+        .order("full_name", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to)
+    );
 
-    return (profiles || []).map((p: any) => this.mapToUser(p));
+    return profiles.map((p: any) => this.mapToUser(p));
   }
 
   /**
@@ -478,10 +494,12 @@ export class SupabaseUserRepository implements IUserRepository {
       .neq("role", "owner")
       .neq("role", "root");
 
-    // Gabungkan data auth dengan profil
+    // Gabungkan data auth dengan profil (Map, bukan find berulang)
+    const authById = new Map(data.users.map((u) => [u.id, u]));
+    const profileById = new Map((profiles || []).map((p) => [p.id, p]));
     return pendingIds.map((id) => {
-      const authUser = data.users.find((u) => u.id === id);
-      const profile = (profiles || []).find((p) => p.id === id);
+      const authUser = authById.get(id);
+      const profile = profileById.get(id);
       return {
         id,
         email: authUser?.email || "",
@@ -653,39 +671,85 @@ export class SupabaseUserRepository implements IUserRepository {
     startDate.setDate(startDate.getDate() - days);
     const start = startDate.toISOString().slice(0, 10);
 
-    // Query siswa dengan filter opsional
-    let studentsQuery = supabase
-      .from("profiles")
-      .select(`
+    // Query siswa dengan filter opsional (jurusan_id/approved tidak
+    // dipakai perhitungan, tidak diambil). Paginasi: siswa > 1000
+    // sebelumnya terpotong diam-diam oleh max-rows PostgREST.
+    const students = await fetchAllRows<any>((from, to) => {
+      let studentsQuery = supabase
+        .from("profiles")
+        .select(`
         id,
         full_name,
         kelas,
-        jurusan_id,
         avatar_url,
-        approved,
         created_at,
         study_programs ( nama )
       `)
-      .eq("role", "siswa");
+        .eq("role", "siswa");
+      if (query.studentId) studentsQuery = studentsQuery.eq("id", query.studentId);
+      if (query.name) studentsQuery = studentsQuery.ilike("full_name", `%${query.name}%`);
+      if (query.kelas) studentsQuery = studentsQuery.ilike("kelas", `%${query.kelas}%`);
+      return studentsQuery
+        .order("full_name", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to);
+    });
 
-    if (query.studentId) studentsQuery = studentsQuery.eq("id", query.studentId);
-    if (query.name) studentsQuery = studentsQuery.ilike("full_name", `%${query.name}%`);
-    if (query.kelas) studentsQuery = studentsQuery.ilike("kelas", `%${query.kelas}%`);
+    // Bila filter menyempitkan ke sedikit siswa, batasi record/izin
+    // ke siswa itu saja (.in) alih-alih memindai semua siswa.
+    // Dibatasi 100 id agar URL query tidak kepanjangan.
+    const filteredIds =
+      query.studentId || query.name || query.kelas
+        ? students.map((st: any) => st.id as string)
+        : null;
+    const restrictIds =
+      filteredIds && filteredIds.length > 0 && filteredIds.length <= 100
+        ? filteredIds
+        : null;
+    if (filteredIds && filteredIds.length === 0) return [];
 
-    const { data: students } = await studentsQuery;
-    if (!students) return [];
-
-    // Ambil data presensi & izin dalam rentang waktu (paralel)
-    const [{ data: records }, { data: leaves }] = await Promise.all([
-      supabase
-        .from("attendance_records")
-        .select("student_id, status, scanned_at")
-        .gte("scanned_at", `${start}T00:00:00`),
-      supabase
-        .from("leave_requests")
-        .select("student_id, type, start_date, end_date")
-        .gte("end_date", start),
+    // Ambil data presensi & izin dalam rentang waktu (paralel,
+    // berpaginasi: 30 hari x ratusan siswa mudah melewati 1000 baris
+    // dan sebelumnya hitungan diam-diam kurang).
+    const [records, leaves] = await Promise.all([
+      fetchAllRows<any>((from, to) => {
+        let q = supabase
+          .from("attendance_records")
+          .select("student_id, status, scanned_at")
+          .gte("scanned_at", `${start}T00:00:00`);
+        if (restrictIds) q = q.in("student_id", restrictIds);
+        return q
+          .order("scanned_at", { ascending: true })
+          .order("id", { ascending: true })
+          .range(from, to);
+      }),
+      fetchAllRows<any>((from, to) => {
+        let q = supabase
+          .from("leave_requests")
+          .select("student_id, type, start_date, end_date")
+          .gte("end_date", start);
+        if (restrictIds) q = q.in("student_id", restrictIds);
+        return q
+          .order("start_date", { ascending: true })
+          .order("id", { ascending: true })
+          .range(from, to);
+      }),
     ]);
+
+    // Kelompokkan per siswa sekali (Map), bukan filter ulang
+    // seluruh record untuk setiap siswa.
+    const recordsByStudent = new Map<string, any[]>();
+    for (const r of records) {
+      const list = recordsByStudent.get(r.student_id);
+      if (list) list.push(r);
+      else recordsByStudent.set(r.student_id, [r]);
+    }
+    const leavesByStudent = new Map<string, any[]>();
+    for (const l of leaves) {
+      const list = leavesByStudent.get(l.student_id);
+      if (list) list.push(l);
+      else leavesByStudent.set(l.student_id, [l]);
+    }
 
     // Hitung statistik untuk setiap siswa
     return (students as any[])
@@ -699,12 +763,12 @@ export class SupabaseUserRepository implements IUserRepository {
       })
       .map((student: any) => {
         // Hitung hadir & telat dari attendance_records
-        const studentRecords = (records as any[])?.filter(r => r.student_id === student.id) || [];
+        const studentRecords = recordsByStudent.get(student.id) || [];
         const hadir = studentRecords.filter(r => r.status === "hadir").length;
         const telat = studentRecords.filter(r => r.status === "telat").length;
 
         // Hitung izin & sakit dari leave_requests (hitung jumlah hari)
-        const studentLeaves = (leaves as any[])?.filter(l => l.student_id === student.id) || [];
+        const studentLeaves = leavesByStudent.get(student.id) || [];
         let izin = 0;
         let sakit = 0;
 
@@ -756,9 +820,10 @@ export class SupabaseUserRepository implements IUserRepository {
   async getAllStudents(): Promise<User[]> {
     const supabase = this.getClient();
 
-    const { data: profiles } = await supabase
-      .from("profiles")
-      .select(`
+    const profiles = await fetchAllRows<any>((from, to) =>
+      supabase
+        .from("profiles")
+        .select(`
         id,
         full_name,
         role,
@@ -766,13 +831,26 @@ export class SupabaseUserRepository implements IUserRepository {
         instansi,
         kelas,
         jurusan_id,
+        avatar_url,
         approved,
         created_at,
         study_programs ( nama )
       `)
-      .eq("role", "siswa")
-      .order("full_name", { ascending: true });
+        .eq("role", "siswa")
+        .order("full_name", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to)
+    );
 
-    return (profiles || []).map((p: any) => this.mapToUser(p));
+    return profiles.map((p: any) => this.mapToUser(p));
   }
 }
+
+/*
+ * Dedupe getCurrentUser per request: layout/page/action yang
+ * memanggilnya berkali-kali dalam satu render hanya membayar satu
+ * query profiles. Per-request saja, tidak lintas user.
+ */
+const getCurrentUserCached = cache(
+  (repo: SupabaseUserRepository): Promise<User | null> => repo.loadCurrentUser()
+);

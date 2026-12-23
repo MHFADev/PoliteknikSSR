@@ -62,6 +62,15 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
+  if (isProfileRoute) {
+    // Melengkapi profil memang untuk user login yang belum approved
+    // (mis. baru masuk via Google). Approved pun dibiarkan lewat;
+    // action completeProfile sendiri yang menolak perubahan berulang.
+    // Keputusan rute ini tidak butuh role/approved, jadi query profiles
+    // dilewati (hemat 1 round-trip); gerbang login di atas tetap jalan.
+    return response;
+  }
+
   // Sudah login: role + approved dari profiles, bukan metadata.
   let role: Role = "siswa";
   let approved = false;
@@ -85,13 +94,6 @@ export async function middleware(request: NextRequest) {
     // Sudah approved tidak perlu menunggu; belum approved diam di sini
     // (jangan redirect ke dashboard, itu yang bikin loop).
     return approved ? redirectTo(dashboardPathForRole(role)) : response;
-  }
-
-  if (isProfileRoute) {
-    // Melengkapi profil memang untuk user login yang belum approved
-    // (mis. baru masuk via Google). Approved pun dibiarkan lewat;
-    // action completeProfile sendiri yang menolak perubahan berulang.
-    return response;
   }
 
   if (isProtectedRoute) {

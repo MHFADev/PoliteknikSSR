@@ -8,6 +8,7 @@
  * TIDAK PERNAH dari user_metadata atau parameter client.
  */
 
+import { cache } from "react";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import {
   authorizeCaller,
@@ -46,22 +47,43 @@ export const ACCESS_DENIED =
  * Default: wajib approved. allowUnapproved hanya untuk alur awal
  * (complete-profile, waiting-approval, cek tutorial).
  */
-export async function requireCaller(
-  allowedRoles?: readonly Role[],
-  opts?: { allowUnapproved?: boolean }
-): Promise<Caller | null> {
+/**
+ * User sesi dari cookie, di-dedupe per request (React cache).
+ * Satu render/action yang memanggil requireCaller berkali-kali
+ * (mis. action utama + createNotifications bersarang) hanya membayar
+ * satu round-trip auth.getUser() + satu query profiles. Cache ini
+ * per-request saja — tidak pernah lintas user/request, dan keputusan
+ * otorisasi tetap authorizeCaller() atas baris profiles yang sama.
+ * Diekspor agar layout/page (di luar scope file ini) bisa berbagi
+ * hasil yang sama alih-alih getUser()+profiles sendiri-sendiri.
+ */
+export const getSessionUser = cache(async () => {
   const supabase = createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return null;
+  return user;
+});
 
+/** Baris profiles pemanggil (kolom guard), di-dedupe per request. */
+export const getCallerProfile = cache(async (userId: string) => {
   const admin = createAdminClient();
   const { data: profile } = await admin
     .from("profiles")
     .select("role, approved, full_name, jurusan_id, kelas")
-    .eq("id", user.id)
+    .eq("id", userId)
     .single();
+  return profile;
+});
+
+export async function requireCaller(
+  allowedRoles?: readonly Role[],
+  opts?: { allowUnapproved?: boolean }
+): Promise<Caller | null> {
+  const user = await getSessionUser();
+  if (!user) return null;
+
+  const profile = await getCallerProfile(user.id);
 
   if (!authorizeCaller(profile, allowedRoles, opts)) return null;
 
@@ -77,19 +99,35 @@ export async function requireCaller(
 }
 
 /** Apakah mentorId adalah pembimbing dari studentId (student_mentors)? */
-export async function isMentorOf(
-  mentorId: string,
-  studentId: string
-): Promise<boolean> {
-  const admin = createAdminClient();
-  const { data } = await admin
-    .from("student_mentors")
-    .select("student_id")
-    .eq("mentor_id", mentorId)
-    .eq("student_id", studentId)
-    .maybeSingle();
-  return !!data;
-}
+export const isMentorOf = cache(
+  async (mentorId: string, studentId: string): Promise<boolean> => {
+    const admin = createAdminClient();
+    const { data } = await admin
+      .from("student_mentors")
+      .select("student_id")
+      .eq("mentor_id", mentorId)
+      .eq("student_id", studentId)
+      .maybeSingle();
+    return !!data;
+  }
+);
+
+/**
+ * mentor_id pembimbing seorang siswa (atau null), di-dedupe per
+ * request. Jalur presensi/izin/logbook menanyakan ini berkali-kali
+ * dalam satu request (cek GPS + settings + notifikasi).
+ */
+export const getMentorId = cache(
+  async (studentId: string): Promise<string | null> => {
+    const admin = createAdminClient();
+    const { data } = await admin
+      .from("student_mentors")
+      .select("mentor_id")
+      .eq("student_id", studentId)
+      .maybeSingle();
+    return data?.mentor_id ?? null;
+  }
+);
 
 /**
  * Scope review: admin/owner/root boleh semua; pembimbing hanya

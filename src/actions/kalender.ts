@@ -11,6 +11,7 @@ import {
   ADMIN_ROLES,
   STAFF_ROLES,
 } from "@/lib/auth/guard";
+import { fetchAllRows } from "@/lib/repositories/paginate";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -120,13 +121,17 @@ export async function addEvent(
 
   if (result.error) return { success: false, message: result.error };
 
-  // Notifikasi semua siswa tentang event baru
+  // Notifikasi semua siswa tentang event baru (berpaginasi)
   const adminSupabase = createAdminClient();
-  const { data: students } = await adminSupabase
-    .from("profiles")
-    .select("id")
-    .eq("role", "siswa");
-  if (students?.length) {
+  const students = await fetchAllRows<any>((from, to) =>
+    adminSupabase
+      .from("profiles")
+      .select("id")
+      .eq("role", "siswa")
+      .order("id", { ascending: true })
+      .range(from, to)
+  );
+  if (students.length) {
     await createNotifications(
       students.map((s: any) => ({
         user_id: s.id,

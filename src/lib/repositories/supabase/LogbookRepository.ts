@@ -37,6 +37,10 @@ function mapLogbookEntry(row: any): LogbookEntry {
   };
 }
 
+// Kolom yang benar-benar dipetakan mapLogbookEntry (graded_at tidak dipakai UI).
+const LOGBOOK_COLUMNS =
+  "id, student_id, entry_date, content, photo_url, grade, feedback, graded_by, created_at, updated_at";
+
 export class SupabaseLogbookRepository implements ILogbookRepository {
   /**
    * upsertEntry — Buat atau update entri logbook untuk hari tertentu
@@ -118,9 +122,10 @@ export class SupabaseLogbookRepository implements ILogbookRepository {
 
     let query = supabase
       .from("logbook_entries")
-      .select("*")
+      .select(LOGBOOK_COLUMNS)
       .eq("student_id", studentId)
-      .order("entry_date", { ascending: false });
+      .order("entry_date", { ascending: false })
+      .limit(500);
 
     if (start) {
       query = query.gte("entry_date", start);
@@ -154,9 +159,10 @@ export class SupabaseLogbookRepository implements ILogbookRepository {
 
     const { data } = await supabase
       .from("logbook_entries")
-      .select("*")
+      .select(LOGBOOK_COLUMNS)
       .in("student_id", studentIds)
-      .order("entry_date", { ascending: false });
+      .order("entry_date", { ascending: false })
+      .limit(1000);
 
     if (!data) return [];
     return data.map(mapLogbookEntry);
@@ -182,10 +188,11 @@ export class SupabaseLogbookRepository implements ILogbookRepository {
 
     const { data } = await supabase
       .from("logbook_entries")
-      .select("*")
+      .select(LOGBOOK_COLUMNS)
       .in("student_id", studentIds)
       .is("grade", null)
-      .order("entry_date", { ascending: false });
+      .order("entry_date", { ascending: false })
+      .limit(1000);
 
     if (!data) return [];
     return data.map(mapLogbookEntry);
@@ -203,7 +210,7 @@ export class SupabaseLogbookRepository implements ILogbookRepository {
 
     let query = supabase
       .from("logbook_entries")
-      .select("*");
+      .select(LOGBOOK_COLUMNS);
 
     if (filters?.studentId) {
       query = query.eq("student_id", filters.studentId);
@@ -214,7 +221,9 @@ export class SupabaseLogbookRepository implements ILogbookRepository {
       query = query.is("grade", null);
     }
 
-    const { data } = await query.order("entry_date", { ascending: false });
+    const { data } = await query
+      .order("entry_date", { ascending: false })
+      .limit(1000);
     if (!data) return [];
     return data.map(mapLogbookEntry);
   }

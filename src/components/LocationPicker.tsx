@@ -8,7 +8,7 @@ import {
   Spinner as Loader2,
 } from "@coolicons/react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import "leaflet/dist/leaflet.css";
+// leaflet.css dimuat di MapPickerInner (lazy) agar tidak masuk First Load.
 import styles from "@/styles/components/shared/LocationPicker.module.css";
 
 type Location = {

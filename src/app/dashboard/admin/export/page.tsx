@@ -27,6 +27,7 @@ type FormatType = "csv" | "xlsx";
 
 export default function AdminExportPage() {
   const [loadingKey, setLoadingKey] = useState<string | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
   const [format, setFormat] = useState<FormatType>("xlsx");
   const [dateFrom, setDateFrom] = useState(() => {
     const d = new Date();
@@ -48,8 +49,16 @@ export default function AdminExportPage() {
       xlsxFilename: string;
     },
   ) {
+    setExportError(null);
     if (format === "xlsx") {
-      exportToExcel(rows, options, options.xlsxFilename);
+      // exceljs dimuat lazy di dalam exportToExcel; kegagalan muat chunk
+      // (mis. koneksi putus) harus terlihat user, bukan gagal diam-diam.
+      exportToExcel(rows, options, options.xlsxFilename).catch((err) => {
+        console.error("Export Excel gagal:", err);
+        setExportError(
+          "Export Excel gagal dimuat. Periksa koneksi lalu coba lagi, atau gunakan format CSV.",
+        );
+      });
     } else {
       exportToCSV(rows, options, options.csvFilename);
     }
@@ -324,6 +333,12 @@ export default function AdminExportPage() {
           </div>
         </div>
       </div>
+
+      {exportError && (
+        <p role="alert" style={{ color: "#b91c1c", fontSize: "0.875rem", margin: "0 0 1rem" }}>
+          {exportError}
+        </p>
+      )}
 
       {/* ── Export Cards ── */}
       <div className={styles.exportGrid}>

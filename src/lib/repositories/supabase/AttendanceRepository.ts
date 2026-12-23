@@ -18,7 +18,10 @@
 // - scanned_at → scannedAt
 // ============================================================
 
+import { cache } from "react";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { getMentorId } from "@/lib/auth/guard";
+import { getAppSettings } from "./app-settings";
 import { verifyAnyToken, generateDailyToken } from "@/lib/qr-token";
 import { randomUUID } from "crypto";
 import type {
@@ -28,34 +31,42 @@ import type {
 } from "../types";
 import type { IAttendanceRepository } from "../interfaces/IAttendanceRepository";
 
-async function getSettings(studentId?: string): Promise<{ lateTime: string; qrExpiryHours: number; workDays: number[] }> {
-  let lateTime = "08:10";
-  let qrExpiryHours = 12;
-  let workDays: number[] = [1, 2, 3, 4, 5];
+// app_settings dari cache bersama; mentor_id dedupe per request
+// (jalur presensi menanyakannya juga untuk cek GPS). getSettings
+// sendiri di-dedupe: presensi QR permanen memanggilnya dua kali.
+const getSettings = cache(
+  async (
+    studentId?: string
+  ): Promise<{ lateTime: string; qrExpiryHours: number; workDays: number[] }> => {
+    let lateTime = "08:10";
+    let qrExpiryHours = 12;
+    let workDays: number[] = [1, 2, 3, 4, 5];
 
-  try {
-    const supabase = createClient();
-    const [{ data: appCfg }, { data: mentor }] = await Promise.all([
-      supabase.from("app_settings").select("late_time, qr_expiry_hours").eq("id", 1).maybeSingle(),
-      studentId
-        ? createAdminClient().from("student_mentors").select("mentor_id").eq("student_id", studentId).maybeSingle()
-        : Promise.resolve({ data: null }),
-    ]);
+    try {
+      const [appCfg, mentorId] = await Promise.all([
+        getAppSettings(),
+        studentId ? getMentorId(studentId) : Promise.resolve(null),
+      ]);
 
-    let mentorLate: string | null = null;
-    if (mentor) {
-      const { data: ms } = await createAdminClient().from("mentor_settings").select("late_time, work_days").eq("mentor_id", mentor.mentor_id).maybeSingle();
-      mentorLate = ms?.late_time || null;
-      if (Array.isArray(ms?.work_days)) workDays = ms.work_days as number[];
-    }
+      let mentorLate: string | null = null;
+      if (mentorId) {
+        const { data: ms } = await createAdminClient().from("mentor_settings").select("late_time, work_days").eq("mentor_id", mentorId).maybeSingle();
+        mentorLate = ms?.late_time || null;
+        if (Array.isArray(ms?.work_days)) workDays = ms.work_days as number[];
+      }
 
-    if (mentorLate) lateTime = mentorLate;
-    else if (appCfg?.late_time) lateTime = appCfg.late_time;
-    if (appCfg?.qr_expiry_hours) qrExpiryHours = appCfg.qr_expiry_hours;
-  } catch {}
+      if (mentorLate) lateTime = mentorLate;
+      else if (appCfg?.late_time) lateTime = appCfg.late_time;
+      if (appCfg?.qr_expiry_hours) qrExpiryHours = appCfg.qr_expiry_hours;
+    } catch {}
 
-  return { lateTime, qrExpiryHours, workDays };
-}
+    return { lateTime, qrExpiryHours, workDays };
+  }
+);
+
+// Kolom sesi/record yang benar-benar dipetakan ke domain.
+const SESSION_COLUMNS = "id, session_date, token, expires_at, created_by, created_at";
+const RECORD_COLUMNS = "id, session_id, student_id, scanned_at, status";
 
 /**
  * isOnTimeByScanTime — Tentukan apakah scan terjadi sebelum jam batas telat
@@ -81,7 +92,7 @@ export class SupabaseAttendanceRepository implements IAttendanceRepository {
 
     const { data } = await supabase
       .from("attendance_sessions")
-      .select("*")
+      .select(SESSION_COLUMNS)
       .eq("session_date", today)
       .maybeSingle();
 
@@ -129,7 +140,7 @@ export class SupabaseAttendanceRepository implements IAttendanceRepository {
         },
         { onConflict: "session_date" }
       )
-      .select()
+      .select(SESSION_COLUMNS)
       .single();
 
     if (error) throw new Error("Gagal membuat sesi QR: " + error.message);
@@ -322,9 +333,10 @@ export class SupabaseAttendanceRepository implements IAttendanceRepository {
 
     const { data } = await supabase
       .from("attendance_records")
-      .select("*")
+      .select(RECORD_COLUMNS)
       .eq("session_id", sessionId)
-      .order("scanned_at", { ascending: true });
+      .order("scanned_at", { ascending: true })
+      .limit(1000);
 
     if (!data) return [];
 

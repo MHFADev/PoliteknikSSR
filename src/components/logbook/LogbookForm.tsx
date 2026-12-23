@@ -8,7 +8,6 @@ import {
   CloudUpload as UploadCloud,
   X,
 } from "@coolicons/react";
-import imageCompression from "browser-image-compression";
 import { saveLogbookEntry, getUploadSignedUrl } from "@/actions/logbook";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
@@ -43,6 +42,7 @@ export function LogbookForm({ userId, existingContent, existingPhotoUrl }: { use
           fileType: "image/jpeg",
         };
         
+        const { default: imageCompression } = await import("browser-image-compression");
         const compressedFile = await imageCompression(file, options);
         
         setPhoto(compressedFile);

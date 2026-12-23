@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import QRCode from "qrcode";
 import { motion } from "framer-motion";
 import {
   Reload as RefreshCw,
@@ -46,11 +45,26 @@ export function QRGeneratorCard({
 
   useEffect(() => {
     if (!session) return setQrImage(null);
-    QRCode.toDataURL(session.token, {
-      margin: 1,
-      width: 280,
-      color: { dark: "#3572EF" },
-    }).then(setQrImage);
+    let cancelled = false;
+    // Library qrcode hanya dimuat saat ada sesi QR yang perlu digambar.
+    import("qrcode")
+      .then(({ default: QRCode }) =>
+        QRCode.toDataURL(session.token, {
+          margin: 1,
+          width: 280,
+          color: { dark: "#3572EF" },
+        }),
+      )
+      .then((url) => {
+        if (!cancelled) setQrImage(url);
+      })
+      .catch((err) => {
+        console.error("Gagal membuat gambar QR:", err);
+        if (!cancelled) setQrImage(null);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [session]);
 
   function handleGenerate() {

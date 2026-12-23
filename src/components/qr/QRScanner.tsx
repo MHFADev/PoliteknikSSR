@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Html5Qrcode } from "html5-qrcode";
+import type { Html5Qrcode } from "html5-qrcode";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   CircleCheck as CheckCircle2,
@@ -117,7 +117,12 @@ export function QRScanner({ gpsReady = true }: QRScannerProps) {
     const name = error?.name || "";
     const message_text = error?.message || "";
 
-    if (name === "InsecureContextError") {
+    if (name === "ChunkLoadError" || message_text.includes("Loading chunk")) {
+      // Library scanner dimuat lazy; chunk gagal = masalah koneksi, bukan kamera.
+      setMessage(
+        "Gagal memuat pemindai QR. Periksa koneksi internet lalu coba lagi.",
+      );
+    } else if (name === "InsecureContextError") {
       setMessage(
         "Akses kamera diblokir (HTTP). Browser hanya mengizinkan kamera di HTTPS atau localhost. Untuk testing via IP lokal (HP), silakan gunakan HTTPS atau atur flag browser chrome://flags/#unsafely-treat-insecure-origin-as-secure.",
       );
@@ -177,6 +182,8 @@ export function QRScanner({ gpsReady = true }: QRScannerProps) {
     try {
       await stopScanner();
 
+      // html5-qrcode (~108kB gz) hanya dimuat saat scanner benar-benar dibuka.
+      const { Html5Qrcode } = await import("html5-qrcode");
       const scanner = new Html5Qrcode(SCANNER_ELEMENT_ID);
       scannerRef.current = scanner;
 

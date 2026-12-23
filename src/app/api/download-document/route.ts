@@ -94,15 +94,17 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "Gagal mengambil file" }, { status: 502 });
     }
 
-    const blob = await res.blob();
     const ext = "." + filename.split(".").pop()?.toLowerCase();
     const contentType = MIME_MAP[ext] || "application/octet-stream";
 
     const headers: Record<string, string> = {
       "Content-Type": contentType,
-      "Content-Length": blob.size.toString(),
       "X-Content-Type-Options": "nosniff",
     };
+    // Stream body apa adanya (tidak menampung seluruh file di memori);
+    // Content-Length hanya bila upstream menyediakannya.
+    const upstreamLength = res.headers.get("content-length");
+    if (upstreamLength) headers["Content-Length"] = upstreamLength;
 
     if (mode === "preview") {
       headers["Content-Disposition"] = `inline`;
@@ -112,7 +114,7 @@ export async function GET(request: Request) {
       headers["Cache-Control"] = "no-cache";
     }
 
-    return new NextResponse(blob, { status: 200, headers });
+    return new NextResponse(res.body, { status: 200, headers });
   } catch {
     return NextResponse.json({ error: "Gagal mengunduh file" }, { status: 500 });
   }
