@@ -404,11 +404,18 @@ export class SupabaseCalendarRepository implements ICalendarRepository {
   ): Promise<MonthlyAttendance> {
     const supabase = createClient();
     const [start, end] = this.getMonthRange(year, month);
+    // Batas bulan WIB: scanned_at timestamptz, jadi awal bulan
+    // 00:00+07:00 sampai awal bulan berikutnya (eksklusif).
+    // Batas tanggal polos lama memotong record hari terakhir +
+    // menggeser scan pagi WIB ke bulan/hari UTC sebelumnya.
+    const monthStartWib = `${start}T00:00:00+07:00`;
+    const nextMonth = month === 12 ? `${year + 1}-01` : `${year}-${String(month + 1).padStart(2, "0")}`;
+    const nextMonthStartWib = `${nextMonth}-01T00:00:00+07:00`;
 
     // Parallel: profile + attendance_records + leave_requests
     const results = await Promise.allSettled([
       supabase.from("profiles").select("created_at").eq("id", studentId).single(),
-      supabase.from("attendance_records").select("scanned_at, status").eq("student_id", studentId).gte("scanned_at", start).lte("scanned_at", end),
+      supabase.from("attendance_records").select("scanned_at, status").eq("student_id", studentId).gte("scanned_at", monthStartWib).lt("scanned_at", nextMonthStartWib),
       supabase.from("leave_requests").select("start_date, end_date, type, status").eq("student_id", studentId).eq("status", "disetujui").lte("start_date", end).gte("end_date", start),
     ]);
 

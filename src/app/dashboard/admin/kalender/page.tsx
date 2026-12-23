@@ -34,7 +34,14 @@ import {
   deleteEvent,
   getAdminCalendarStats,
   getStudents,
+  getCalendarAttendanceSummary,
 } from "@/actions/kalender";
+import {
+  ATTENDANCE_LEGEND_KEYS,
+  ATTENDANCE_STATUS_META,
+  todayWib,
+  type StaffDayCounts,
+} from "@/lib/attendance-status";
 import type { CalendarEvent, User } from "@/lib/repositories";
 import { createClient } from "@/lib/supabase/client";
 import { formatDate } from "@/lib/utils";
@@ -152,7 +159,8 @@ export default function AdminKalenderPage() {
 
   // Selected event type in form
   const [selectedEventType, setSelectedEventType] = useState("event");
-  const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [selectedDate, setSelectedDate] = useState(() => todayWib());
+  const [attendanceDays, setAttendanceDays] = useState<Record<string, StaffDayCounts>>({});
   const [presetDate, setPresetDate] = useState("");
 
   const year = currentDate.getFullYear();
@@ -169,14 +177,16 @@ export default function AdminKalenderPage() {
         getAllEvents(search || undefined),
         getAdminCalendarStats(),
         getStudents(),
-      ]).then(([evts, st, stds]) => {
+        getCalendarAttendanceSummary(year, month + 1),
+      ]).then(([evts, st, stds, summary]) => {
         setEvents(evts as unknown as CalendarEvent[]);
         setStats(st);
         setStudents(stds as unknown as User[]);
+        setAttendanceDays(summary.days);
         if (!silent) setLoading(false);
       });
     },
-    [search],
+    [search, year, month],
   );
 
   useEffect(() => {
@@ -207,12 +217,12 @@ export default function AdminKalenderPage() {
   function goToday() {
     const now = new Date();
     setCurrentDate(now);
-    setSelectedDate(now.toISOString().slice(0, 10));
+    setSelectedDate(todayWib(now));
   }
 
   const firstDay = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = todayWib();
 
   const monthEvents = events.filter((ev) => {
     const d = ev.eventDate.slice(0, 7);
@@ -383,6 +393,7 @@ export default function AdminKalenderPage() {
   for (let day = 1; day <= daysInMonth; day++) {
     const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
     const dayEvents = getEventsForDate(dateStr);
+    const dayCounts = attendanceDays[dateStr];
     const isToday = dateStr === todayStr;
 
     const isSelected = dateStr === selectedDate;
@@ -391,7 +402,7 @@ export default function AdminKalenderPage() {
         key={day}
         role="button"
         tabIndex={0}
-        aria-label={`${day} ${MONTHS[month]} ${year}${isToday ? ", hari ini" : ""}${dayEvents.length ? `, ${dayEvents.length} event` : ""}`}
+        aria-label={`${day} ${MONTHS[month]} ${year}${isToday ? ", hari ini" : ""}${dayCounts ? `, masuk ${dayCounts.hadir}, terlambat ${dayCounts.telat}, izin ${dayCounts.izin}, sakit ${dayCounts.sakit}, alfa ${dayCounts.alfa}` : ""}${dayEvents.length ? `, ${dayEvents.length} event` : ""}`}
         aria-pressed={isSelected}
         onClick={() => setSelectedDate(dateStr)}
         onKeyDown={(e) => {
@@ -407,6 +418,29 @@ export default function AdminKalenderPage() {
         >
           {day}
         </div>
+        {dayCounts && (
+          <div className={styles.attendanceChips} aria-hidden="true">
+            {ATTENDANCE_LEGEND_KEYS.filter(
+              (key) => key !== "libur" && dayCounts[key as keyof StaffDayCounts] > 0,
+            ).map((key) => {
+              const meta = ATTENDANCE_STATUS_META[key];
+              return (
+                <span
+                  key={key}
+                  className={styles.attendanceChip}
+                  style={{ background: meta.bg, color: meta.text }}
+                  title={`${meta.label}: ${dayCounts[key as keyof StaffDayCounts]}`}
+                >
+                  <span
+                    className={styles.attendanceChipDot}
+                    style={{ background: meta.dot }}
+                  />
+                  {dayCounts[key as keyof StaffDayCounts]}
+                </span>
+              );
+            })}
+          </div>
+        )}
         <div className={styles.calendarEvents}>
           {dayEvents.slice(0, 2).map((ev) => {
             const typeConfig = getEventTypeConfig(ev.tipe);
@@ -527,6 +561,36 @@ export default function AdminKalenderPage() {
               <Plus className="h-4 w-4" /> Tambah di tanggal ini
             </Button>
           </div>
+          {attendanceDays[selectedDate] && (
+            <div className={styles.agendaSummary}>
+              <span className={styles.agendaSummaryTitle}>
+                Ringkasan presensi ({attendanceDays[selectedDate].total} siswa)
+              </span>
+              <span className={styles.attendanceChips}>
+                {ATTENDANCE_LEGEND_KEYS.filter((key) => key !== "libur").map(
+                  (key) => {
+                    const meta = ATTENDANCE_STATUS_META[key];
+                    const count =
+                      attendanceDays[selectedDate][key as keyof StaffDayCounts];
+                    return (
+                      <span
+                        key={key}
+                        className={styles.attendanceChip}
+                        style={{ background: meta.bg, color: meta.text }}
+                      >
+                        <span
+                          className={styles.attendanceChipDot}
+                          style={{ background: meta.dot }}
+                          aria-hidden="true"
+                        />
+                        {meta.label} {count}
+                      </span>
+                    );
+                  },
+                )}
+              </span>
+            </div>
+          )}
           {getEventsForDate(selectedDate).length === 0 ? (
             <p className={styles.agendaEmpty}>
               Tidak ada event di tanggal ini. Ketuk tanggal lain, atau tambah
@@ -576,8 +640,23 @@ export default function AdminKalenderPage() {
         </div>
       </Card>
 
-      <div className={styles.legendContainer}>
-        {eventTypes.map((et) => (
+      <div className={styles.legendContainer} aria-label="Keterangan warna">
+        {ATTENDANCE_LEGEND_KEYS.map((key) => {
+          const meta = ATTENDANCE_STATUS_META[key];
+          return (
+            <span key={key} className={styles.legendItem}>
+              <span
+                className={styles.legendDot}
+                style={{ background: meta.dot }}
+                aria-hidden="true"
+              />{" "}
+              {meta.label}
+            </span>
+          );
+        })}
+        {eventTypes
+          .filter((et) => et.id !== "libur")
+          .map((et) => (
           <span key={et.id} className={styles.legendItem}>
             <span
               className={styles.legendDot}

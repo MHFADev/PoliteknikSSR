@@ -256,3 +256,20 @@ Zip yang dikembalikan ke Hilmi harus berisi source terbaru + `INSTRUKSI-EDIT.md`
 - Embed Lapor: pesan pelapor paling atas, heading "## 📝 Pesan
   Laporan" + teks normal kontras penuh (bukan blockquote), content
   webhook memuat ringkasan pesan, meta/pelapor di bawah pesan.
+
+## Aturan kalender presensi berwarna (2026-12-23)
+- Warna + aturan status HANYA dari src/lib/attendance-status.ts
+  (masuk teal, terlambat abu, izin/cuti amber, sakit oranye, alfa
+  merah, libur hijau, event biru). Jangan karang palet status baru
+  di halaman; status wajib berlabel teks (sel/legenda/agenda),
+  tidak hanya warna.
+- Tanggal presensi = WIB (wibDateString/todayWib), jangan potong
+  timestamp UTC. Alfa hanya inferensi hari kerja aktif (workDays
+  jadwal global) yang sudah lewat sesudah siswa bergabung dan
+  bukan libur — weekend/hari non-aktif TIDAK alfa.
+- Prioritas hari: record scan (hadir/telat) > leave disetujui
+  (izin/sakit/cuti) > libur. Leave pending/ditolak tidak mewarnai.
+- Ringkasan presensi staff lewat getCalendarAttendanceSummary:
+  admin semua siswa approved, pembimbing hanya bimbingannya,
+  keluaran agregat per tanggal saja (tanpa data per siswa).
+- Uji: node scripts/test-attendance-status.mjs harus hijau.

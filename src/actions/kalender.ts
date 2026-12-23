@@ -12,6 +12,13 @@ import {
   STAFF_ROLES,
 } from "@/lib/auth/guard";
 import { fetchAllRows } from "@/lib/repositories/paginate";
+import {
+  summarizeStaffMonth,
+  todayWib,
+  wibDateString,
+  type StaffDayCounts,
+} from "@/lib/attendance-status";
+import { getResolvedAttendanceSettings } from "@/lib/repositories/supabase/AttendanceRepository";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -234,4 +241,139 @@ export async function getUpcomingEvents(limit = 5) {
       ? Math.min(50, Math.max(1, Math.floor(limit)))
       : 5;
   return Repositories.calendar().getUpcomingEvents(cleanLimit);
+}
+
+/**
+ * Ringkasan presensi per tanggal satu bulan untuk kalender staff.
+ * Scope: admin/owner/root = semua siswa approved; pembimbing =
+ * hanya siswa bimbingannya (student_mentors). Yang dikembalikan
+ * hanya hitungan agregat per status — tidak ada data per siswa.
+ */
+export async function getCalendarAttendanceSummary(
+  year: number,
+  month: number
+): Promise<{
+  days: Record<string, StaffDayCounts>;
+  totalStudents: number;
+  workDays: number[];
+}> {
+  const empty = { days: {}, totalStudents: 0, workDays: [1, 2, 3, 4, 5] };
+  const caller = await requireCaller(STAFF_ROLES);
+  if (!caller) return empty;
+  if (!isValidYearMonth(year, month)) return empty;
+
+  const adminSupabase = createAdminClient();
+
+  // 1. Siswa dalam scope pemanggil.
+  let studentIds: string[] | null = null; // null = semua (admin)
+  if (caller.role === "pembimbing") {
+    const mentorRows = await fetchAllRows<any>((from, to) =>
+      adminSupabase
+        .from("student_mentors")
+        .select("student_id")
+        .eq("mentor_id", caller.id)
+        .order("student_id", { ascending: true })
+        .range(from, to)
+    );
+    studentIds = mentorRows.map((r: any) => r.student_id);
+    if (studentIds.length === 0) return empty;
+  }
+
+  const studentRows = await fetchAllRows<any>((from, to) => {
+    let q = adminSupabase
+      .from("profiles")
+      .select("id, created_at")
+      .eq("role", "siswa")
+      .eq("approved", true)
+      .order("id", { ascending: true })
+      .range(from, to);
+    if (studentIds) q = q.in("id", studentIds);
+    return q;
+  });
+  const students = studentRows.map((r: any) => ({
+    id: r.id as string,
+    joinDate: r.created_at ? wibDateString(r.created_at) : null,
+  }));
+  if (students.length === 0) return empty;
+  const scopeIds = students.map((s) => s.id);
+
+  // 2. Rentang bulan WIB + tanggal libur bulan itu.
+  const monthStart = `${year}-${String(month).padStart(2, "0")}-01`;
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const monthEnd = `${year}-${String(month).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
+  const nextMonth =
+    month === 12
+      ? `${year + 1}-01`
+      : `${year}-${String(month + 1).padStart(2, "0")}`;
+
+  const [records, leaves, liburEvents, resolved] = await Promise.all([
+    fetchAllRows<any>((from, to) =>
+      adminSupabase
+        .from("attendance_records")
+        .select("student_id, scanned_at, status")
+        .in("student_id", scopeIds)
+        .gte("scanned_at", `${monthStart}T00:00:00+07:00`)
+        .lt("scanned_at", `${nextMonth}-01T00:00:00+07:00`)
+        .order("scanned_at", { ascending: true })
+        .range(from, to)
+    ),
+    fetchAllRows<any>((from, to) =>
+      adminSupabase
+        .from("leave_requests")
+        .select("student_id, start_date, end_date, type")
+        .in("student_id", scopeIds)
+        .eq("status", "disetujui")
+        .lte("start_date", monthEnd)
+        .gte("end_date", monthStart)
+        .order("start_date", { ascending: true })
+        .range(from, to)
+    ),
+    fetchAllRows<any>((from, to) =>
+      adminSupabase
+        .from("calendar_events")
+        .select("event_date, end_date")
+        .eq("tipe", "libur")
+        .lte("event_date", monthEnd)
+        .or(`end_date.gte.${monthStart},event_date.gte.${monthStart}`)
+        .order("event_date", { ascending: true })
+        .range(from, to)
+    ),
+    getResolvedAttendanceSettings(),
+  ]);
+
+  const liburDates = new Set<string>();
+  for (const ev of liburEvents) {
+    const from = ev.event_date < monthStart ? monthStart : ev.event_date;
+    const to = ev.end_date && ev.end_date < monthEnd ? ev.end_date : monthEnd;
+    for (
+      let d = new Date(`${from}T00:00:00Z`);
+      d <= new Date(`${to}T00:00:00Z`);
+      d.setUTCDate(d.getUTCDate() + 1)
+    ) {
+      liburDates.add(d.toISOString().slice(0, 10));
+    }
+  }
+
+  const workDays = resolved.schedule.workDays;
+  const days = summarizeStaffMonth({
+    students,
+    records: records.map((r: any) => ({
+      studentId: r.student_id,
+      dateStr: wibDateString(r.scanned_at),
+      status: r.status,
+    })),
+    leaves: leaves.map((l: any) => ({
+      studentId: l.student_id,
+      startDate: l.start_date,
+      endDate: l.end_date,
+      type: l.type,
+    })),
+    liburDates,
+    todayStr: todayWib(),
+    workDays,
+    year,
+    month,
+  });
+
+  return { days, totalStudents: students.length, workDays };
 }

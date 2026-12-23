@@ -30,20 +30,26 @@ type CalendarEvent = {
 
 type DayStatus = {
   label: string;
-  color: string;
   dot: string;
+  bg?: string;
+  text?: string;
+  border?: string;
 };
+
+export type CalendarLegendItem = { label: string; dot: string };
 
 interface CalendarProps {
   events?: CalendarEvent[];
   getDayStatus?: (dayStr: string) => DayStatus | null;
+  /** Legenda status presensi tambahan (warna dari attendance-status). */
+  statusLegend?: CalendarLegendItem[];
 }
 
 function toDateStr(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-export function Calendar({ events = [], getDayStatus }: CalendarProps) {
+export function Calendar({ events = [], getDayStatus, statusLegend = [] }: CalendarProps) {
   const todayStr = toDateStr(new Date());
   const [currentDate, setCurrentDate] = useState(() => new Date());
   const [selectedDate, setSelectedDate] = useState(todayStr);
@@ -115,17 +121,31 @@ export function Calendar({ events = [], getDayStatus }: CalendarProps) {
         aria-pressed={isSelected}
         className={[
           styles.dayCell,
-          isToday ? styles.dayCellToday : "",
+          isToday && !status ? styles.dayCellToday : "",
           isSelected ? styles.dayCellSelected : "",
         ].join(" ")}
+        style={
+          status?.bg
+            ? { background: status.bg, borderColor: status.border }
+            : undefined
+        }
       >
         <span className={`${styles.dayNumber} ${isToday ? styles.dayNumberToday : ""}`}>
           {day}
         </span>
         {status && (
           <span className={styles.statusLine}>
-            <span className={`${styles.statusDot} ${status.dot}`} aria-hidden="true" />
-            <span className={styles.statusLabel}>{status.label}</span>
+            <span
+              className={styles.statusDot}
+              style={{ background: status.dot }}
+              aria-hidden="true"
+            />
+            <span
+              className={styles.statusLabel}
+              style={status.text ? { color: status.text } : undefined}
+            >
+              {status.label}
+            </span>
           </span>
         )}
         <span className={styles.chipList}>
@@ -189,6 +209,16 @@ export function Calendar({ events = [], getDayStatus }: CalendarProps) {
         </div>
 
         <div className={styles.legend} aria-label="Keterangan warna">
+          {statusLegend.map((item) => (
+            <span key={item.label} className={styles.legendItem}>
+              <span
+                className={styles.eventDot}
+                style={{ background: item.dot }}
+                aria-hidden="true"
+              />{" "}
+              {item.label}
+            </span>
+          ))}
           <span className={styles.legendItem}>
             <span className={`${styles.eventDot} ${styles.eventDotLibur}`} aria-hidden="true" /> Libur PKL
           </span>
@@ -211,7 +241,16 @@ export function Calendar({ events = [], getDayStatus }: CalendarProps) {
           </h4>
           {selectedInMonth && selectedStatus && (
             <p className={styles.agendaStatus}>
-              Status: <strong>{selectedStatus.label}</strong>
+              Status presensi:{" "}
+              <strong
+                style={
+                  selectedStatus.text
+                    ? { color: selectedStatus.text }
+                    : undefined
+                }
+              >
+                {selectedStatus.label}
+              </strong>
             </p>
           )}
           {agendaItems.length === 0 ? (

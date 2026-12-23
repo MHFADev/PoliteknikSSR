@@ -1,5 +1,27 @@
 # CHANGELOG-EDIT
 
+## 2026-12-23 — Kalender presensi berwarna (lokal, belum deploy)
+
+- Sumber kebenaran warna+aturan status baru src/lib/attendance-status.ts
+  (masuk teal, terlambat abu, izin amber, sakit oranye, alfa merah,
+  libur hijau, event biru) + unit test scripts/test-attendance-status.mjs 7/7.
+- Kalender siswa: status record asli dibedakan (telat tidak lagi
+  dianggap masuk), tanggal WIB bukan UTC, alfa hanya hari kerja aktif
+  lewat sesudah gabung (weekend/libur bukan alfa palsu), legenda
+  lengkap + Terlambat, agenda menyebut status presensi, statistik
+  hari efektif saja. Hari aktif dari jadwal global workDays.
+- Kalender bersama dashboard siswa: aturan sama, hanya leave
+  disetujui, legenda status.
+- Kalender admin: chip hitungan per status per tanggal + agenda
+  ringkasan presensi + legenda. Action getCalendarAttendanceSummary
+  ter-guard staff, pembimbing hanya bimbingannya, agregat saja.
+- Repository kalender: batas query presensi bulanan WIB (record hari
+  terakhir bulan tidak lagi terpotong).
+- Verifikasi: tsc bersih, build hijau, guard 9/9, attendance 13/13,
+  status 7/7, harness data contoh 20/20 PASS 375/1280 nol overflow,
+  screenshot kalender-warna-375/1280, harness dihapus.
+- Belum teruji: login asli, data asli DB live, HP fisik.
+
 ## 2026-12-23 — Dedupe setting + embed Lapor menonjol (lokal, belum deploy)
 
 - Pengaturan admin: kartu Periode PKL/Presensi QR Expiry/Default

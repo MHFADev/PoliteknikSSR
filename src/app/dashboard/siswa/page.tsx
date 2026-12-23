@@ -16,6 +16,8 @@ import { Badge } from "@/components/ui/Badge";
 import StudentCalendar from "@/components/StudentCalendar";
 import { MentorSelector } from "@/components/siswa/MentorSelector";
 import { formatDate, todayISODate } from "@/lib/utils";
+import { wibDateString } from "@/lib/attendance-status";
+import { getResolvedAttendanceSettings } from "@/lib/repositories/supabase/AttendanceRepository";
 import {
   CalendarCheck,
   FileClockCorner as FileClock,
@@ -42,7 +44,7 @@ export default async function SiswaOverviewPage() {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("full_name, jurusan_id")
+    .select("full_name, jurusan_id, created_at")
     .eq("id", user!.id)
     .single();
 
@@ -104,8 +106,9 @@ export default async function SiswaOverviewPage() {
       .gte("scanned_at", yearAgo.toISOString()),
     supabase
       .from("leave_requests")
-      .select("type, start_date, end_date")
-      .eq("student_id", user!.id),
+      .select("type, start_date, end_date, status")
+      .eq("student_id", user!.id)
+      .eq("status", "disetujui"),
     getAnnouncementsForStudent(user!.id, profile?.jurusan_id ?? null),
     supabase
       .from("attendance_records")
@@ -307,6 +310,8 @@ export default async function SiswaOverviewPage() {
           events={allEvents || []}
           records={attendanceRecords || []}
           leaves={leaves || []}
+          workDays={(await getResolvedAttendanceSettings()).schedule.workDays}
+          joinDate={profile?.created_at ? wibDateString(profile.created_at) : null}
         />
       </Card>
     </div>

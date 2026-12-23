@@ -19,6 +19,17 @@ import { StatCard } from "@/components/dashboard/StatCard";
 import { Badge } from "@/components/ui/Badge";
 import { createClient } from "@/lib/supabase/client";
 import { getEvents, getStudentAttendanceByMonth } from "@/actions/kalender";
+import { getAttendanceSettings } from "@/actions/attendance";
+import {
+  ATTENDANCE_LEGEND_KEYS,
+  ATTENDANCE_STATUS_META,
+  CALENDAR_EVENT_META,
+  recordStatusByWibDate,
+  resolveStudentDayStatus,
+  todayWib,
+  wibDateString,
+  type AttendanceStatusMeta,
+} from "@/lib/attendance-status";
 import styles from "@/styles/pages/dashboard/siswa/Kalender.module.css";
 
 const MONTHS = [
@@ -59,35 +70,26 @@ function getDayStatus(
   records: AttendanceRecord[],
   leaves: LeaveRequest[],
   events: CalendarEvent[],
-): { label: string; color: string; dot: string } | null {
-  if (events.some((e) => e.eventDate === dayStr && e.tipe === "libur")) {
-    return {
-      label: "Libur PKL",
-      color: "bg-green-50 border-green-600",
-      dot: "bg-green-700",
-    };
-  }
-  const leave = leaves.find(
-    (l) => dayStr >= l.startDate && dayStr <= l.endDate,
-  );
-  if (leave) {
-    if (leave.type === "sakit")
-      return {
-        label: "Sakit",
-        color: "bg-orange-50 border-orange-600",
-        dot: "bg-orange-600",
-      };
-    if (leave.type === "izin")
-      return { label: "Izin", color: "bg-amber-50 border-amber-600", dot: "bg-amber-600" };
-  }
-  const record = records.find((r) => r.scannedAt.slice(0, 10) === dayStr);
-  if (record)
-    return {
-      label: "Masuk",
-      color: "bg-teal-50 border-teal-700",
-      dot: "bg-teal-700",
-    };
-  return null;
+  opts: { todayStr: string; joinDate: string | null; workDays: number[] },
+): AttendanceStatusMeta | null {
+  return resolveStudentDayStatus({
+    dateStr: dayStr,
+    recordStatus: recordStatusByWibDate(records).get(dayStr),
+    leaves: leaves.map((l) => ({
+      startDate: l.startDate,
+      endDate: l.endDate,
+      type: l.type,
+    })),
+    isLibur: events.some(
+      (e) =>
+        e.tipe === "libur" &&
+        dayStr >= e.eventDate &&
+        dayStr <= (e.endDate ?? e.eventDate),
+    ),
+    todayStr: opts.todayStr,
+    joinDate: opts.joinDate,
+    workDays: opts.workDays,
+  });
 }
 
 function formatDateShort(dateStr: string): string {
@@ -110,7 +112,8 @@ export default function SiswaKalenderPage() {
   const [leaves, setLeaves] = useState<LeaveRequest[]>([]);
   const [studentSince, setStudentSince] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [selectedDate, setSelectedDate] = useState(() => todayWib());
+  const [workDays, setWorkDays] = useState<number[]>([1, 2, 3, 4, 5]);
   const [stats, setStats] = useState({
     hadir: 0,
     sakit: 0,
@@ -122,10 +125,9 @@ export default function SiswaKalenderPage() {
 
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
-  const todayStr = new Date().toISOString().slice(0, 10);
-  const joinDate = studentSince
-    ? new Date(studentSince).toISOString().slice(0, 10)
-    : null;
+  const todayStr = todayWib();
+  const joinDate = studentSince ? wibDateString(studentSince) : null;
+  const statusOpts = { todayStr, joinDate, workDays };
 
   const loadData = useCallback(
     (silent = false) => {
@@ -138,14 +140,17 @@ export default function SiswaKalenderPage() {
         Promise.all([
           getEvents(year, month + 1, user.id),
           getStudentAttendanceByMonth(user.id, year, month + 1),
-        ]).then(([evts, data]) => {
+          getAttendanceSettings(),
+        ]).then(([evts, data, settings]) => {
+          const days = settings.workDays?.length ? settings.workDays : [1, 2, 3, 4, 5];
+          setWorkDays(days);
           setEvents(evts as unknown as CalendarEvent[]);
           setRecords(data.records as unknown as AttendanceRecord[]);
           setLeaves(data.leaves as unknown as LeaveRequest[]);
           setStudentSince(data.studentSince || null);
 
           const joinDate = data.studentSince
-            ? new Date(data.studentSince).toISOString().slice(0, 10)
+            ? wibDateString(data.studentSince)
             : null;
 
           const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -163,12 +168,15 @@ export default function SiswaKalenderPage() {
               data.records,
               data.leaves,
               evts as unknown as CalendarEvent[],
+              { todayStr, joinDate, workDays: days },
             );
-            if (!status) alfa++;
-            else if (status.label === "Masuk" || status.label === "Libur PKL")
-              hadir++;
-            else if (status.label === "Sakit") sakit++;
-            else if (status.label === "Izin") izin++;
+            // Libur/weekend/hari non-aktif netral: tidak masuk
+            // hitungan efektif dan bukan alfa palsu.
+            if (!status || status.key === "libur") continue;
+            if (status.key === "hadir" || status.key === "telat") hadir++;
+            else if (status.key === "sakit") sakit++;
+            else if (status.key === "izin" || status.key === "cuti") izin++;
+            else if (status.key === "alfa") alfa++;
           }
 
           const total = hadir + sakit + izin + alfa;
@@ -215,7 +223,7 @@ export default function SiswaKalenderPage() {
   function goToday() {
     const now = new Date();
     setCurrentDate(now);
-    setSelectedDate(now.toISOString().slice(0, 10));
+    setSelectedDate(todayWib(now));
   }
 
   const firstDay = new Date(year, month, 1).getDay();
@@ -234,7 +242,7 @@ export default function SiswaKalenderPage() {
     .slice(0, 5);
 
   // Get today's status
-  const todayStatus = getDayStatus(todayStr, records, leaves, events);
+  const todayStatus = getDayStatus(todayStr, records, leaves, events, statusOpts);
 
   const calendarCells = [];
   for (let i = 0; i < firstDay; i++) {
@@ -248,20 +256,20 @@ export default function SiswaKalenderPage() {
   for (let day = 1; day <= daysInMonth; day++) {
     const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
     const isToday = dateStr === todayStr;
-    const status = getDayStatus(dateStr, records, leaves, events);
-    const isLibur = events.some(
-      (e) => e.eventDate === dateStr && e.tipe === "libur",
-    );
+    const status = getDayStatus(dateStr, records, leaves, events, statusOpts);
     const isPast = dateStr < todayStr;
     const isBeforeJoin = joinDate ? dateStr < joinDate : false;
-    const isFuture = dateStr > todayStr;
+    const dayEvent = events.find(
+      (e) =>
+        e.tipe === "event" &&
+        dateStr >= e.eventDate &&
+        dateStr <= (e.endDate ?? e.eventDate),
+    );
 
     let cellClass = styles.calendarCellDefault;
-    if (status?.color) {
-      cellClass = status.color;
-    } else if (isToday) {
+    if (isToday && !status) {
       cellClass = styles.calendarCellToday;
-    } else if (isPast && !isLibur) {
+    } else if (isPast && !status) {
       cellClass = styles.calendarCellPast;
     }
 
@@ -281,6 +289,11 @@ export default function SiswaKalenderPage() {
           }
         }}
         className={`${styles.calendarCell} ${cellClass} ${isSelected ? styles.calendarCellSelected : ""}`}
+        style={
+          status
+            ? { background: status.bg, borderColor: status.border }
+            : undefined
+        }
       >
         <div
           className={`${styles.calendarDayNumber} ${isToday ? styles.calendarDayToday : styles.calendarDayNormal}`}
@@ -289,35 +302,42 @@ export default function SiswaKalenderPage() {
         </div>
         {status && (
           <div className={styles.calendarStatus}>
-            <span className={`${styles.calendarStatusDot} ${status.dot}`} />
-            <span className={styles.calendarStatusLabel}>{status.label}</span>
-          </div>
-        )}
-        {isPast && !status && !isLibur && !isBeforeJoin && (
-          <div className={styles.calendarStatus}>
             <span
               className={styles.calendarStatusDot}
-              style={{ background: "#EF4444" }}
+              style={{ background: status.dot }}
+              aria-hidden="true"
             />
-            <span className={styles.calendarStatusLabel}>Alfa</span>
+            <span
+              className={styles.calendarStatusLabel}
+              style={{ color: status.text }}
+            >
+              {status.label}
+            </span>
           </div>
         )}
-        {isPast && !status && !isLibur && isBeforeJoin && (
+        {isPast && !status && isBeforeJoin && (
           <div className={styles.calendarStatus}>
             <span
               className={styles.calendarStatusDot}
               style={{ background: "#9CA3AF" }}
+              aria-hidden="true"
             />
             <span className={styles.calendarStatusLabel}>—</span>
           </div>
         )}
-        {isFuture && events.some((e) => e.eventDate === dateStr) && (
+        {dayEvent && status?.key !== "libur" && (
           <div className={styles.calendarStatus}>
             <span
               className={styles.calendarStatusDot}
-              style={{ background: "#3B82F6" }}
+              style={{ background: CALENDAR_EVENT_META.dot }}
+              aria-hidden="true"
             />
-            <span className={styles.calendarStatusLabel}>Event</span>
+            <span
+              className={styles.calendarStatusLabel}
+              style={{ color: CALENDAR_EVENT_META.text }}
+            >
+              Event
+            </span>
           </div>
         )}
       </div>,
@@ -333,7 +353,7 @@ export default function SiswaKalenderPage() {
         </div>
         {todayStatus && (
           <div className={styles.todayBadge}>
-            <span className={styles.todayBadgeDot} style={{ background: todayStatus.dot === "bg-leaf" ? "#22C55E" : todayStatus.dot === "bg-coral" ? "#F97316" : "#FBBF24" }} />
+            <span className={styles.todayBadgeDot} style={{ background: todayStatus.dot }} />
             <span>Hari ini: {todayStatus.label}</span>
           </div>
         )}
@@ -486,13 +506,16 @@ export default function SiswaKalenderPage() {
               </h4>
               {(() => {
                 const dayEvents = events.filter(
-                  (e) => e.eventDate === selectedDate,
+                  (e) =>
+                    selectedDate >= e.eventDate &&
+                    selectedDate <= (e.endDate ?? e.eventDate),
                 );
                 const dayStatus = getDayStatus(
                   selectedDate,
                   records,
                   leaves,
                   events,
+                  statusOpts,
                 );
                 if (dayEvents.length === 0 && !dayStatus) {
                   return (
@@ -507,11 +530,15 @@ export default function SiswaKalenderPage() {
                     {dayStatus && (
                       <li className={styles.agendaItem}>
                         <span
-                          className={`${styles.calendarStatusDot} ${dayStatus.dot}`}
+                          className={styles.calendarStatusDot}
+                          style={{ background: dayStatus.dot }}
                           aria-hidden="true"
                         />
                         <span>
-                          Status: <strong>{dayStatus.label}</strong>
+                          Status presensi:{" "}
+                          <strong style={{ color: dayStatus.text }}>
+                            {dayStatus.label}
+                          </strong>
                         </span>
                       </li>
                     )}
@@ -542,29 +569,26 @@ export default function SiswaKalenderPage() {
             </div>
           </Card>
 
-          <div className={styles.legendContainer}>
+          <div className={styles.legendContainer} aria-label="Keterangan warna status presensi">
+            {ATTENDANCE_LEGEND_KEYS.map((key) => {
+              const meta = ATTENDANCE_STATUS_META[key];
+              return (
+                <span key={key} className={styles.legendItem}>
+                  <span
+                    className={styles.legendDot}
+                    style={{ background: meta.dot }}
+                    aria-hidden="true"
+                  />
+                  {meta.label}
+                </span>
+              );
+            })}
             <span className={styles.legendItem}>
-              <span className={styles.legendDot} style={{ background: "#0F766E" }} />
-              Masuk
-            </span>
-            <span className={styles.legendItem}>
-              <span className={styles.legendDot} style={{ background: "#D97706" }} />
-              Izin
-            </span>
-            <span className={styles.legendItem}>
-              <span className={styles.legendDot} style={{ background: "#EA580C" }} />
-              Sakit
-            </span>
-            <span className={styles.legendItem}>
-              <span className={styles.legendDot} style={{ background: "#DC2626" }} />
-              Alfa
-            </span>
-            <span className={styles.legendItem}>
-              <span className={styles.legendDot} style={{ background: "#15803D" }} />
-              Libur
-            </span>
-            <span className={styles.legendItem}>
-              <span className={styles.legendDot} style={{ background: "#2563EB" }} />
+              <span
+                className={styles.legendDot}
+                style={{ background: CALENDAR_EVENT_META.dot }}
+                aria-hidden="true"
+              />
               Event
             </span>
           </div>

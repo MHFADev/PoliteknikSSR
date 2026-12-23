@@ -1017,3 +1017,14 @@
 .agendaItem { font-size: 14.5px; line-height: 1.45; padding: 11px 2px; }
 .agendaItemMeta { font-variant-numeric: tabular-nums; }
 .legendContainer { font-size: 13px; font-weight: 550; }
+
+/* === Kalender presensi berwarna 2026-12-23 === */
+.attendanceChips { display: flex; flex-wrap: wrap; gap: 3px; margin: 2px 0 4px; min-width: 0; }
+.attendanceChip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px; border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 1.5; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.attendanceChipDot { width: 7px; height: 7px; border-radius: 999px; flex-shrink: 0; }
+.agendaSummary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 10px; }
+.agendaSummaryTitle { font-size: 13.5px; font-weight: 700; color: var(--foreground, #0f172a); }
+@media (max-width: 639px) {
+  .attendanceChip { padding: 0 4px; font-size: 10.5px; }
+  .attendanceChipDot { width: 6px; height: 6px; }
+}
