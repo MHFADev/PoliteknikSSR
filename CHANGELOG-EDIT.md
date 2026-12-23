@@ -113,3 +113,16 @@
   login 144 kB, siswa 154 kB, admin 244 kB). tsc + build hijau.
   Screenshot harness icon-coolicons-360/1280, harness dihapus.
 - Belum teruji: dashboard login asli + HP fisik.
+
+## Login Google tanpa domain supabase.co (2026-12-23)
+- Komponen baru src/components/auth/GoogleSignInButton.tsx: tombol
+  resmi Google (GIS, locale id, outline, large) di domain sendiri +
+  supabase.auth.signInWithIdToken dengan nonce SHA-256 pola Supabase.
+- Env baru NEXT_PUBLIC_GOOGLE_CLIENT_ID (lihat .env.example). Kosong
+  atau script GIS gagal -> fallback OAuth redirect lama, login email
+  tetap jalan. Register tidak punya tombol Google, tidak diubah.
+- Alur sesudah login tidak berubah: trigger profil approved=false,
+  complete-profile untuk data belum lengkap, waiting-approval untuk
+  belum disetujui. tsc + build hijau; screenshot fallback login
+  375/1280. Login Google asli belum teruji (butuh Client ID +
+  Authorized JavaScript origins di Google Cloud Console).

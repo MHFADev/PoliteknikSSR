@@ -131,3 +131,18 @@ Zip yang dikembalikan ke Hilmi harus berisi source terbaru + `INSTRUKSI-EDIT.md`
 - Mapping nama lama -> coolicons ada di src/components/ui/Icon.tsx.
   Icon baru: cari nama semantik yang benar di katalog coolicons,
   tambah mapping di file itu bila namanya berbeda.
+
+## Login Google (GIS, jangan dikembalikan)
+- Jalur utama login Google = Google Identity Services di
+  src/components/auth/GoogleSignInButton.tsx + signInWithIdToken,
+  supaya layar Google tampil atas domain aplikasi, bukan
+  <ref>.supabase.co. JANGAN jadikan signInWithOAuth jalur utama lagi;
+  itu hanya fallback bila NEXT_PUBLIC_GOOGLE_CLIENT_ID kosong atau
+  script GIS gagal dimuat.
+- Nonce wajib pola Supabase: hash SHA-256 hex ke Google, raw ke
+  signInWithIdToken, pasangan baru tiap percobaan.
+- Client ID dari env NEXT_PUBLIC_GOOGLE_CLIENT_ID (publik, bukan
+  secret). Client secret tidak pernah ke client/chat.
+- Setelah sesi terbentuk, tujuan ditentukan root page +
+  complete-profile + waiting-approval existing. Komponen login
+  tidak boleh menyentuh role/approved.
