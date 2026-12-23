@@ -12,8 +12,6 @@
   flex-shrink: 0;
   border-right: 1px solid var(--color-outline, #E2E8F0);
   background: var(--bg-sidebar, #FFF);
-  backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
 }
 @media (max-width: 1023px) {
   .desktop { display: none; }
@@ -221,3 +219,15 @@
   cursor: pointer;
 }
 .aboutBtn:hover { background: var(--bg-muted, #F8FAFC); color: var(--color-sky, #1D4ED8); }
+/* ── Rombak UI/UX: target sentuh, radius konsisten, teks terbaca ── */
+.linkText, .logoutBtn, .aboutBtn { min-height: var(--touch-min, 44px); border-radius: var(--radius, 10px); }
+.activeBg { border-radius: var(--radius, 10px); box-shadow: inset 3px 0 0 var(--primary, #2563eb); }
+.linkActive { color: var(--color-sky-deep, #1d4ed8); font-weight: 600; }
+.logoText, .groupLabel { font-size: 11px; color: var(--color-ink-muted, #475569); }
+.userRole { color: var(--color-ink-muted, #475569); }
+.badge { min-width: 18px; height: 18px; font-size: 11px; background: #be123c; }
+.showAllBtn { min-height: var(--touch-min, 44px); font-size: 13px; color: var(--color-sky-deep, #1d4ed8); }
+.avatar { box-shadow: none; }
+@media (max-height: 700px) {
+  .linkText { min-height: 40px; }
+}

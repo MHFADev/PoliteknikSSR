@@ -163,7 +163,7 @@
 }
 
 .studentTime {
-  font-size: 0.625rem;
+  font-size: 0.6875rem;
   font-weight: 600;
   color: var(--color-ink-muted, #475569);
   margin-left: auto;
@@ -280,3 +280,9 @@
     margin: 0 0.75rem;
   }
 }
+/* === UIUX rapih 2026-12-23 === */
+.studentName{font-size:.875rem}.studentTime{font-size:.75rem;color:var(--color-ink-muted,#475569)}
+.studentAvatar{font-size:.6875rem}
+.linkAll{display:inline-flex;align-items:center;min-height:44px;color:var(--color-teal,#177e78);font-weight:600}
+.breakdownLabel{font-size:.8125rem}.eventRow{min-width:0;overflow-wrap:anywhere}
+.noStudents{color:var(--color-ink-muted,#475569);font-size:.875rem}

@@ -81,12 +81,12 @@ export function StudentDocumentPopup() {
       )}
 
       {unread.length > 0 && (
-        <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full sm:max-w-md">
+        <div className="fixed bottom-[calc(80px+env(safe-area-inset-bottom,0px))] right-4 z-40 flex w-[calc(100vw-32px)] max-w-sm flex-col gap-2 lg:bottom-4">
           {visible.map((doc) => (
             <div key={doc.id} className="bg-white rounded-lg shadow-lg border border-blue-100 p-4 animate-slide-up">
               <div className="flex items-start justify-between mb-2">
                 <div>
-                  <span className={`inline-block text-[0.65rem] font-semibold px-2 py-0.5 rounded-full mb-1 ${
+                  <span className={`inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full mb-1 ${
                     doc.type === "certificate"
                       ? "bg-orange-100 text-orange-700"
                       : "bg-sky-100 text-sky-700"
@@ -96,25 +96,25 @@ export function StudentDocumentPopup() {
                   <h4 className="text-sm font-semibold text-slate-800">
                     {doc.fileName || (doc.type === "certificate" ? "Sertifikat PKL" : "Rekap Prakerin")}
                   </h4>
-                  <p className="text-[0.7rem] text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-600 mt-0.5">
                     Dikirim: {formatDate(doc.createdAt)}
                     {!doc.isKept && ` · Berlaku hingga ${formatDate(doc.expiresAt)}`}
                   </p>
                 </div>
-                <button onClick={() => dismissDocument(doc.id)} className="text-slate-400 hover:text-slate-600 text-lg leading-none">&times;</button>
+                <button type="button" aria-label="Tutup pemberitahuan dokumen" onClick={() => dismissDocument(doc.id)} className="flex h-11 w-11 shrink-0 items-center justify-center text-slate-500 hover:text-slate-700 text-lg leading-none">&times;</button>
               </div>
 
               <div className="flex gap-2">
                 <button
                   onClick={() => openDocument(doc)}
-                  className="flex-1 px-3 py-1.5 bg-blue-600 text-white text-xs font-semibold rounded-md hover:bg-blue-700 transition-colors"
+                  className="min-h-[44px] flex-1 px-3 py-2 bg-blue-600 text-white text-sm font-semibold rounded-md hover:bg-blue-700 transition-colors"
                 >
                   {doc.fileUrl ? "Lihat & Download" : "Lihat & Cetak"}
                 </button>
                 {!doc.isKept && (
                   <button
                     onClick={() => handleKeep(doc.id)}
-                    className="px-3 py-1.5 border border-slate-300 text-slate-700 text-xs font-semibold rounded-md hover:bg-slate-50 transition-colors"
+                    className="min-h-[44px] px-3 py-2 border border-slate-300 text-slate-700 text-sm font-semibold rounded-md hover:bg-slate-50 transition-colors"
                   >
                     Simpan
                   </button>
@@ -125,7 +125,7 @@ export function StudentDocumentPopup() {
           {docs.length > 1 && !showAll && (
             <button
               onClick={() => setShowAll(true)}
-              className="text-xs text-blue-600 hover:text-blue-800 font-medium text-center bg-white/90 rounded-md py-1.5 shadow-sm border border-blue-100"
+              className="min-h-[44px] text-sm text-blue-700 hover:text-blue-800 font-medium text-center bg-white/90 rounded-md py-2 shadow-sm border border-blue-100"
             >
               +{docs.length - 1} dokumen lainnya
             </button>

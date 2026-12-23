@@ -10,6 +10,8 @@ const STATUS_TONE = {
   disetujui: "success",
   ditolak: "danger",
 } as const;
+const STATUS_LABEL: Record<string, string> = { pending: "Menunggu", disetujui: "Disetujui", ditolak: "Ditolak" };
+
 
 export default async function AdminIzinPage() {
   const supabase = createClient();
@@ -101,12 +103,12 @@ export default async function AdminIzinPage() {
                 <Badge
                   tone={STATUS_TONE[req.status as keyof typeof STATUS_TONE]}
                 >
-                  {req.status}
+                  {STATUS_LABEL[req.status] ?? req.status}
                 </Badge>
               </div>
             ))
           ) : (
-            <p className={styles.emptyState}>Belum ada data</p>
+            <p className={styles.emptyState}>Belum ada riwayat pengajuan izin dari siswa.</p>
           )}
         </div>
       </Card>

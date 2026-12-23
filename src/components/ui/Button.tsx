@@ -88,12 +88,15 @@ export function Button({
   children,
   disabled,
   size = "md",
+  type = "button",
   ...props
 }: ButtonProps) {
   const isFlip7 = FLIP7.has(variant);
 
   return (
     <motion.button
+      type={type}
+      aria-busy={isLoading || undefined}
       whileHover={!disabled && !isLoading ? { y: -2 } : {}}
       whileTap={!disabled && !isLoading ? { scale: isFlip7 ? 0.95 : 0.97 } : {}}
       transition={isFlip7 ? F7_TRANSITION : SKY_TRANSITION}

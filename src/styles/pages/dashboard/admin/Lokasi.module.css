@@ -116,3 +116,9 @@
   gap: 0.75rem;
   padding-top: 0.5rem;
 }
+/* === UIUX rapih 2026-12-23 === */
+.locationItem{flex-wrap:wrap;gap:.5rem}.locationInfo{min-width:0;flex:1 1 180px}
+.locationName,.locationCoords{overflow-wrap:anywhere}.locationCoords{font-size:.8125rem;color:var(--color-ink-muted,#475569)}
+.locationActions button{min-width:44px;min-height:44px}
+.formInput{min-height:48px;font-size:16px;border:1px solid var(--input-border,#8fa3ba);border-radius:10px;background:var(--bg-card,#fff);color:var(--color-ink,#0f172a)}
+.formError{color:#b91c1c}.formActions{flex-wrap:wrap;gap:.5rem}.formActions button{min-height:48px}

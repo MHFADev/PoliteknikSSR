@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, Info, X } from "lucide-react";
 
@@ -33,12 +34,21 @@ export function ConfirmDialog({
   };
 
   const colorMap = {
-    danger: { icon: "#EF4444", iconBg: "#FEF2F2", confirm: "#EF4444", confirmHover: "#DC2626" },
-    warning: { icon: "#F59E0B", iconBg: "#FFFBEB", confirm: "#F59E0B", confirmHover: "#D97706" },
-    info: { icon: "#3B82F6", iconBg: "#EFF6FF", confirm: "#3B82F6", confirmHover: "#2563EB" },
+    danger: { icon: "#B91C1C", iconBg: "#FEF2F2", confirm: "#DC2626", confirmHover: "#B91C1C" },
+    warning: { icon: "#92400E", iconBg: "#FFFBEB", confirm: "#B45309", confirmHover: "#92400E" },
+    info: { icon: "#1D4ED8", iconBg: "#EFF6FF", confirm: "#2563EB", confirmHover: "#1D4ED8" },
   };
 
   const colors = colorMap[variant];
+
+  useEffect(() => {
+    if (!open || loading) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, loading, onClose]);
 
   return (
     <AnimatePresence>
@@ -46,7 +56,7 @@ export function ConfirmDialog({
         <div style={{
           position: "fixed",
           inset: 0,
-          zIndex: 100,
+          zIndex: 55,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -57,8 +67,7 @@ export function ConfirmDialog({
               position: "absolute",
               inset: 0,
               background: "rgba(15, 23, 42, 0.5)",
-              backdropFilter: "blur(4px)",
-            }}
+                          }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -72,6 +81,8 @@ export function ConfirmDialog({
               position: "relative",
               width: "100%",
               maxWidth: "400px",
+              maxHeight: "calc(100dvh - 32px)",
+              overflowY: "auto",
               background: "var(--bg-card, #ffffff)",
               borderRadius: "16px",
               border: "1px solid var(--color-outline, #E2E8F0)",
@@ -84,15 +95,19 @@ export function ConfirmDialog({
             transition={{ type: "spring", damping: 25, stiffness: 300 }}
           >
             <button
+              type="button"
               onClick={onClose}
               aria-label="Tutup"
               style={{
                 position: "absolute",
                 top: "12px",
                 right: "12px",
-                borderRadius: "9999px",
-                padding: "4px",
-                color: "var(--color-mist-dim, #94A3B8)",
+                borderRadius: "10px",
+                width: "44px",
+                height: "44px",
+                alignItems: "center",
+                justifyContent: "center",
+                color: "var(--color-ink-muted, #475569)",
                 background: "none",
                 border: "none",
                 cursor: "pointer",
@@ -139,10 +154,12 @@ export function ConfirmDialog({
 
             <div style={{ display: "flex", gap: "0.5rem", justifyContent: "flex-end" }}>
               <button
+                type="button"
                 onClick={onClose}
                 disabled={loading}
                 style={{
-                  padding: "0.5rem 1rem",
+                  minHeight: "44px",
+                  padding: "0.625rem 1rem",
                   fontSize: "0.875rem",
                   fontWeight: 500,
                   color: "var(--color-mist-dim, #64748B)",
@@ -156,20 +173,23 @@ export function ConfirmDialog({
                 {cancelLabel}
               </button>
               <button
+                type="button"
                 onClick={onConfirm}
                 disabled={loading}
                 style={{
-                  padding: "0.5rem 1rem",
+                  minHeight: "44px",
+                  padding: "0.625rem 1rem",
                   fontSize: "0.875rem",
                   fontWeight: 600,
                   color: "#fff",
-                  background: loading ? "#94A3B8" : colors.confirm,
+                  background: loading ? "#64748B" : colors.confirm,
                   border: "none",
                   borderRadius: "0.5rem",
                   cursor: loading ? "not-allowed" : "pointer",
                   transition: "background 150ms",
-                  display: "flex",
+                  display: "inline-flex",
                   alignItems: "center",
+                  justifyContent: "center",
                   gap: "0.375rem",
                 }}
                 onMouseEnter={(e) => { if (!loading) e.currentTarget.style.background = colors.confirmHover; }}

@@ -1,0 +1,99 @@
+# CHANGELOG-EDIT
+
+## 2026-12-23 — Rombak UI/UX rapih (Muse, lokal, belum deploy)
+
+- Fondasi token `globals.css`: warna semantik AA, radius/spacing/shadow/z-index,
+  safe-area, `100dvh`, focus ring, target sentuh 44px.
+- Shell dashboard: konten tidak lagi ketutup header mobile, bottom nav aman safe-area.
+- Komponen bersama: Button/Input/Select/Badge/Card/Modal/ConfirmDialog/ImageViewer
+  dirapikan (44–56px, label terhubung, Escape, sheet di HP).
+- Auth login/register/complete-profile: input 52px font 16px, autocomplete,
+  tombol mata 44px berlabel, logo dobel di desktop dihilangkan.
+- Kalender (admin, siswa, bersama): toolbar prev/Hari Ini/next, chip berwarna
+  per tipe + legend, agenda tanggal terpilih di bawah grid, di HP sempit chip
+  jadi titik warna dan detail tampil di agenda. Tanpa FullCalendar, tanpa
+  time-grid/drag jam (data date-only).
+- Sapuan halaman admin/pembimbing/siswa: tabel scroll-x terkontrol, target
+  sentuh ikon 44px, font mikro dinaikkan, warna status digelapkan ke AA,
+  empty state menjelaskan aksi berikutnya, label status izin berbahasa Indonesia.
+- 76 file berubah. `npx tsc --noEmit` bersih, `npm run build` hijau
+  (warning lama `<img>`/exhaustive-deps + Edge Runtime Supabase).
+- Screenshot sebelum/sesudah login+register+kalender di 360/375/768/1280:
+  tidak ada scroll horizontal (scrollWidth = innerWidth di semua lebar).
+- Belum teruji: dashboard dengan login asli (admin/siswa/pembimbing),
+  dark mode semua halaman, HP fisik. Detail: `Laporan-UIUX-PKL.md`.
+- Tidak ada push/deploy/commit. Deploy manual lewat GitHub web editor.
+
+## 2026-12-23 — Polish font/posisi kalender + tutorial quest ala game
+
+- Kalender bersama/admin/siswa: judul bulan kiri + navigasi kanan
+  (di HP navigasi sebaris penuh di bawah judul), angka tanggal tabular
+  di tengah sel HP, header hari uppercase berjarak, legend dua kolom
+  sejajar di HP, agenda lebih lega. Screenshot kalender 360/768 diperbarui.
+- Tutorial dirombak jadi quest manual ala game
+  (`TutorialOverlay.tsx` ditulis ulang, `steps.ts` dapat
+  `kind`/`actionLabel`/`expectPath`):
+  langkah menu = aksi "Ketuk menu X" tanpa router.push/auto-click,
+  sistem mendeteksi klik target + pathname + target berikut;
+  kunci total di luar spotlight (klik backdrop = petunjuk goyang,
+  bukan skip; scroll dikunci; Tab terkurung; Enter tidak bypass aksi;
+  Escape = konfirmasi lewati); menu di Lainnya/Menu lainnya jadi
+  sub-langkah aksi; jeda konsisten via konstanta TIMING
+  (sukses 550ms, expand 400ms, timeout target 6 detik);
+  fallback target tidak ketemu (Coba lagi / Lewati langkah);
+  kartu quest bottom-sheet di HP di atas bottom nav, di desktop
+  di sisi target dengan panah; hormati prefers-reduced-motion.
+- Owner/root sekarang jatuh ke tutorial admin (sebelumnya tidak dapat
+  tutorial). `data-tour` yang hilang ditambah: `adash-stats`
+  (dashboard admin), `admin-presensi-settings` (pengaturan admin).
+  Label sidebar "Show all/less" jadi "Menu lainnya/Sembunyikan".
+- Uji Playwright harness shell dashboard (sidebar + bottom nav +
+  Lainnya, overlay asli, harness dihapus sebelum zip): 21/21 PASS —
+  aksi tidak maju sebelum diklik, klik luar terblokir tidak skip,
+  Enter tidak bypass, klik target -> Bagus! -> langkah berikut,
+  sub-langkah Lainnya HP + Menu lainnya desktop, Escape konfirmasi,
+  nol scroll horizontal 360/768/1280.
+- Screenshot: `tutorial-aksi-360.png`, `tutorial-aksi-1280.png`,
+  `tutorial-info-360.png` di folder screenshot laporan.
+- `npx tsc --noEmit` bersih, `npm run build` hijau.
+- Belum teruji: tutorial di dashboard login asli (siswa/pembimbing/
+  admin/owner), HP fisik. Tidak ada push/deploy/commit.
+
+## 2026-12-23 — Daftar Pengguna: menu aksi rapih + guard server admin
+
+- Menu titik tiga ditulis ulang: SEMUA aksi langsung terlihat (tanpa
+  Show more/less), popover kompak 240px clamp viewport + flip ke atas
+  di baris bawah, HP jadi bottom-sheet berheader nama/role, role saat
+  ini chip "Saat ini" jelas, teks netral (titik warna role kecil,
+  merah hanya Hapus), Escape/panah/Home/End + aria menu, fokus kembali
+  ke tombol titik tiga.
+- Konfirmasi sebelum ubah role (nama + role lama -> baru), blokir/buka
+  blokir, paksa logout, hapus, dan tolak pendaftaran. Reset password:
+  dialog rapi, lihat/sembunyi password, validasi min 6 (aturan app),
+  error di tempat, loading, toast sukses tanpa menampilkan password.
+- Feedback semua aksi lewat toast (`src/components/ui/Toast.tsx`),
+  loading per aksi anti dobel klik, tabel refresh `router.refresh()`
+  saja (window.location.reload dihapus dari menu/pending; Tambah Siswa
+  sekarang ikut refresh + toast).
+- Tabel: header/kolom sejajar, hover halus, avatar+nama+tag "Kamu",
+  badge role/status token konsisten, status dibedakan Aktif /
+  Menunggu persetujuan / Diblokir dari data pending vs blokir,
+  HP <=820px jadi kartu per pengguna (aksi selalu terlihat),
+  tombol Tambah Siswa ukuran sm sebaris judul, empty state beraksi.
+- KEAMANAN (temuan serius): semua server action di `src/actions/admin.ts`
+  sebelumnya TANPA cek role pemanggil. Sekarang ter-guard
+  (`src/lib/auth/admin-guard.ts` + aturan murni
+  `admin-guard-rules.ts`): pemanggil wajib login+approved+role
+  admin/owner/root dari sesi+profiles; target owner/root hanya
+  owner/root; beri role owner hanya owner/root, root hanya root;
+  tidak bisa hapus/blokir/tolak/ubah role/paksa logout diri sendiri;
+  validasi UUID/role whitelist/email/password min 6.
+  resetUserPassword pindah dari REST manual apikey anon ke
+  `auth.admin.updateUserById` service-role (pola repository).
+- Uji: aturan guard unit 14/14, Playwright harness menu 18/18
+  (semua item, keyboard, konfirmasi+Batal, Escape+refokus, klik luar,
+  validasi+lihat password, flip baris bawah, sheet+ kartu 360px,
+  nol scroll horizontal), guard live tanpa login ditolak server.
+  tsc bersih, build hijau. Harness dihapus sebelum zip.
+- Belum teruji: aksi sukses end-to-end dengan login admin/owner asli
+  (akun belum beres) + HP fisik.

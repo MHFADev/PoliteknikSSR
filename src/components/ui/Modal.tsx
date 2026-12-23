@@ -14,7 +14,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import styles from "@/styles/components/ui/Modal.module.css";
 
 // ---------------------------------------------------------------------------
@@ -33,6 +33,20 @@ interface ModalProps {
 // ---------------------------------------------------------------------------
 
 export function Modal({ open, onClose, title, children }: ModalProps) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [open, onClose]);
+
   return (
     <AnimatePresence>
       {open && (
@@ -65,7 +79,7 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
             {/* Header: judul + tombol tutup */}
             <div className={styles.header}>
               <h3 className={styles.title}>{title}</h3>
-              <button onClick={onClose} aria-label="Tutup" className={styles.closeBtn}>
+              <button type="button" onClick={onClose} aria-label="Tutup" className={styles.closeBtn}>
                 <X className="h-4 w-4" />
               </button>
             </div>

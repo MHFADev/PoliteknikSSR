@@ -12,9 +12,9 @@
 .starBadgeLg { width: 4rem; height: 4rem; font-size: 1.5rem; }
 .starBadgeXl { width: 5rem; height: 5rem; font-size: 2rem; }
 
-.starBadgeSun { background: #FBBF24; color: #FFFFFF; }
-.starBadgeGold { background: #FFD23F; color: #1E8C86; }
-.starBadgeLeaf { background: #22C55E; color: #FFFFFF; }
+.starBadgeSun { background: #FBBF24; color: #78350F; }
+.starBadgeGold { background: #FFD23F; color: #713F12; }
+.starBadgeLeaf { background: #15803D; color: #FFFFFF; }
 
 .starBadgeUnearned {
   background: var(--color-outline, #E2E8F0);

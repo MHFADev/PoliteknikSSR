@@ -257,10 +257,11 @@ export default function LoginPage() {
                 className={styles.form}
               >
                 <div className={styles.field}>
-                  <label className={styles.label}>Email</label>
+                  <label className={styles.label} htmlFor="resetEmail">Email</label>
                   <div className={styles.inputWrapper}>
                     <Mail className={styles.inputIcon} />
                     <input
+                      id="resetEmail" name="email" autoComplete="email" inputMode="email"
                       type="email" required value={resetEmail}
                       onChange={(e) => setResetEmail(e.target.value)}
                       placeholder="nama@sekolah.ac.id"
@@ -274,7 +275,7 @@ export default function LoginPage() {
                 </a>
 
                 {error && (
-                  <motion.p initial={{ opacity: 0, x: -4 }} animate={{ opacity: 1, x: 0 }} className={styles.errorBox}>
+                  <motion.p initial={{ opacity: 0, x: -4 }} animate={{ opacity: 1, x: 0 }} className={styles.errorBox} role="alert">
                     {error}
                   </motion.p>
                 )}
@@ -292,10 +293,11 @@ export default function LoginPage() {
             ) : (
               <form onSubmit={handleSubmit} className={styles.form}>
                 <div className={styles.field}>
-                  <label className={styles.label}>Username</label>
+                  <label className={styles.label} htmlFor="username">Username / Email</label>
                   <div className={styles.inputWrapper}>
                     <Mail className={styles.inputIcon} />
                     <input
+                      id="username" name="username" autoComplete="username" inputMode="email" autoCapitalize="none" spellCheck={false}
                       type="text" required value={username}
                       onChange={(e) => setUsername(e.target.value)}
                       placeholder="nama@sekolah.ac.id"
@@ -305,16 +307,17 @@ export default function LoginPage() {
                 </div>
 
                 <div className={styles.field}>
-                  <label className={styles.label}>Kata Sandi</label>
+                  <label className={styles.label} htmlFor="password">Kata Sandi</label>
                   <div className={styles.inputWrapper}>
                     <Lock className={styles.inputIcon} />
                     <input
+                      id="password" name="password" autoComplete="current-password"
                       type={showPassword ? "text" : "password"} required value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Masukkan kata sandi"
                       className={`${styles.input} ${styles.inputWithIcon} ${styles.inputPassword} ${error ? styles.inputError : styles.inputNormal}`}
                     />
-                    <button type="button" onClick={() => setShowPassword(!showPassword)} className={styles.toggleBtn}>
+                    <button type="button" onClick={() => setShowPassword(!showPassword)} className={styles.toggleBtn} aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"} aria-pressed={showPassword}>
                       <PasswordEye show={showPassword} />
                     </button>
                   </div>
@@ -325,7 +328,7 @@ export default function LoginPage() {
                 </a>
 
                 {error && (
-                  <motion.p initial={{ opacity: 0, x: -4 }} animate={{ opacity: 1, x: 0 }} className={styles.errorBox}>
+                  <motion.p initial={{ opacity: 0, x: -4 }} animate={{ opacity: 1, x: 0 }} className={styles.errorBox} role="alert">
                     {error}
                   </motion.p>
                 )}
@@ -344,7 +347,7 @@ export default function LoginPage() {
                 <button type="button" onClick={handleGoogleSignIn} disabled={googleLoading}
                   style={{
                     width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "10px",
-                    padding: "10px 16px", borderRadius: "12px", border: "1px solid var(--color-outline)",
+                    minHeight: "52px", padding: "12px 16px", borderRadius: "14px", border: "1px solid var(--color-outline)",
                     background: "var(--bg-card)", fontSize: "0.875rem", fontWeight: 600, color: "var(--color-ink)",
                     cursor: "pointer", transition: "all 0.15s",
                   }}

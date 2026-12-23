@@ -130,7 +130,7 @@ export function MentorSelector({ studentJurusanId, profileMode = false, onMentor
           className="flex-1 bg-transparent border-none outline-none text-sm text-deep placeholder:text-mist-dim"
           autoFocus
         />
-        <button onClick={() => { setShowDropdown(false); setSearch(""); }} className="p-1 rounded-full hover:bg-muted text-mist-dim transition-colors shrink-0">
+        <button onClick={() => { setShowDropdown(false); setSearch(""); }} aria-label="Tutup pencarian pembimbing" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-muted text-mist-dim transition-colors shrink-0">
           <X className="h-4 w-4" />
         </button>
       </div>
@@ -141,7 +141,7 @@ export function MentorSelector({ studentJurusanId, profileMode = false, onMentor
           <Filter className="h-3.5 w-3.5 text-mist-dim shrink-0" />
           <button
             onClick={() => setJurusanFilter("all")}
-            className={`shrink-0 text-[11px] font-semibold px-2.5 py-1 rounded-full border transition-colors ${
+            className={`flex min-h-[44px] shrink-0 items-center text-xs font-semibold px-3 py-1 rounded-full border transition-colors ${
               jurusanFilter === "all"
                 ? "bg-sky text-white border-sky"
                 : "bg-card text-mist-dim border-outline hover:border-sky/50"
@@ -153,7 +153,7 @@ export function MentorSelector({ studentJurusanId, profileMode = false, onMentor
             <button
               key={j.id}
               onClick={() => setJurusanFilter(jurusanFilter === j.id ? "all" : j.id)}
-              className={`shrink-0 text-[11px] font-semibold px-2.5 py-1 rounded-full border transition-colors ${
+              className={`flex min-h-[44px] shrink-0 items-center text-xs font-semibold px-3 py-1 rounded-full border transition-colors ${
                 jurusanFilter === j.id
                   ? "bg-sky text-white border-sky"
                   : "bg-card text-mist-dim border-outline hover:border-sky/50"
@@ -231,7 +231,7 @@ export function MentorSelector({ studentJurusanId, profileMode = false, onMentor
               </div>
               {profileMode && !showDropdown && (
                 <button onClick={() => setConfirmChange(true)}
-                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-deep bg-card border border-outline rounded-lg hover:bg-muted transition-colors"
+                  className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 px-3 py-2 text-sm font-semibold text-deep bg-card border border-outline rounded-lg hover:bg-muted transition-colors"
                 >
                   <Pencil className="h-3.5 w-3.5" />
                   Ganti

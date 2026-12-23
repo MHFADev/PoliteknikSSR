@@ -10,6 +10,8 @@ const STATUS_TONE = {
   disetujui: "success",
   ditolak: "danger",
 } as const;
+const STATUS_LABEL: Record<string, string> = { pending: "Menunggu", disetujui: "Disetujui", ditolak: "Ditolak" };
+
 
 export default async function SiswaIzinPage() {
   const supabase = createClient();
@@ -43,7 +45,7 @@ export default async function SiswaIzinPage() {
                 <div key={req.id} className={styles.historyItem}>
                   <div className={styles.historyItemHeader}>
                     <p className={styles.historyItemTitle}>{req.type}</p>
-                    <Badge tone={STATUS_TONE[req.status as keyof typeof STATUS_TONE]}>{req.status}</Badge>
+                    <Badge tone={STATUS_TONE[req.status as keyof typeof STATUS_TONE]}>{STATUS_LABEL[req.status] ?? req.status}</Badge>
                   </div>
                   <p className={styles.historyItemDate}>
                     {formatDate(req.start_date)} – {formatDate(req.end_date)}
@@ -55,7 +57,7 @@ export default async function SiswaIzinPage() {
                 </div>
               ))
             ) : (
-              <p className={styles.emptyState}>Belum ada pengajuan.</p>
+              <p className={styles.emptyState}>Belum ada pengajuan. Isi formulir di samping untuk mengajukan izin, sakit, atau cuti.</p>
             )}
           </div>
         </Card>

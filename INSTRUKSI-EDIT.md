@@ -1,0 +1,116 @@
+# INSTRUKSI EDIT — Politeknik SSR Manajemen PKL
+
+Untuk AI editor yang mengedit project ini. Baca file ini dulu sebelum mengubah apa pun.
+
+## Stack tetap (jangan diganti tanpa persetujuan Hilmi)
+
+- Next.js 14.2 (App Router), React 18, Tailwind CSS 3.4, CSS Modules.
+- Supabase (auth + database `calendar_events`, `leave_requests`, dll).
+- date-fns v3. Jangan upgrade mayor membabi buta.
+- Jangan install library UI besar baru dan jangan migrasi penuh ke shadcn/ui.
+  Pola shadcn/Radix dipakai sebagai prinsip (token, focus ring, form), bukan dependency.
+- Kalender: komponen custom date-only. Jangan install FullCalendar dan jangan
+  membuat week/day time-grid atau drag jam — data event tidak punya jam.
+
+## Aturan produk
+
+- Pengguna utama: siswa PKL, pembimbing, admin. Banyak memakai HP Android kelas bawah.
+- Bahasa UI: Indonesia. Pertahankan makna teks yang sudah ada.
+- Identitas visual: logo SSR, navy `#1b3c53`, teal, biru, emas. Jangan ganti brand.
+- Tugas UI/UX tidak boleh mengubah logika bisnis, auth, atau skema database.
+  Bug logika yang ditemukan: catat, jangan diam-diam mengubah perilaku.
+- Jangan menghapus fitur. Jangan mencatat/menyentuh password atau secret.
+- File `.env*` berisi secret tidak boleh masuk zip/commit. `.env.example` hanya placeholder.
+
+## Sumber kebenaran desain
+
+- Token warna/spacing/radius/shadow/z-index ada di `src/app/globals.css`.
+  CSS module halaman harus mengacu token itu, bukan hex baru.
+- Warna status konsisten di semua kalender/halaman:
+  libur = hijau, event = biru, hadir/masuk = teal, izin = amber,
+  sakit = oranye, alfa = merah. Status tidak boleh hanya dibedakan warna —
+  selalu ada label teks/legend.
+- Radius konsisten ±10px, border hairline, shadow hanya elemen melayang.
+- Hindari: gradient biru-ungu generik, glass/blur di mana-mana, semua elemen pill,
+  shadow lembut di semua kartu, emoji dekorasi, angka statistik karangan.
+
+## Aturan responsive & aksesibilitas (WCAG 2.2 AA)
+
+- Mobile-first. Breakpoint Tailwind: sm 640, md 768, lg 1024, xl 1280.
+- Tidak ada scroll horizontal halaman di 360/375/768/1280px.
+  Tabel lebar: bungkus `.table-scroll` (scroll-x terkontrol) atau jadi kartu.
+- Target sentuh minimal 44×44px (tombol, ikon, sel kalender, item menu).
+- Kontras teks minimal 4,5:1. Teks pudar lama `#94a3b8` sudah diganti `#64748b`.
+- Font isi minimal 12px; label/helper 12–14px; input 16px di HP (anti zoom otomatis).
+- Form: label terhubung `htmlFor`/`id`, helper, error `role="alert"`,
+  `aria-invalid`/`aria-describedby`, `autoComplete`/`inputMode` yang benar.
+- Modal: bisa scroll, `max-height: calc(100dvh - 32px)`, di HP jadi bottom sheet,
+  tombol tutup ≥44px, Escape menutup, scroll body dikunci.
+- `focus-visible` harus terlihat. Hormati `prefers-reduced-motion`.
+- Pakai `100dvh` dan safe-area inset (`env(safe-area-inset-*)`), bukan `100vh` mentah.
+- Empty/loading/error state menjelaskan sebab + aksi berikutnya, bukan teks kosong.
+- Override CSS baru untuk halaman lama ditambahkan di akhir file CSS module
+  dengan penanda komentar `/* === UIUX rapih 2026-12-23 === */` atau penanda tanggal baru,
+  supaya mudah ditelusuri. Jangan menulis ulang file CSS besar tanpa alasan.
+
+## Checklist sebelum menyatakan selesai
+
+1. `npx tsc --noEmit` bersih.
+2. `npm run build` hijau (env dummy non-secret boleh untuk verifikasi lokal;
+   catat warning apa adanya, jangan klaim beres kalau merah).
+3. Screenshot halaman yang diubah di 360px dan 1280px (login/register/kalender
+   bisa lokal; dashboard butuh login — nyatakan batasnya kalau tidak teruji).
+4. Ukur `scrollWidth` vs `innerWidth` — harus sama (tidak ada overflow horizontal).
+5. Cek target sentuh ≥44px dan kontras pasangan warna baru secara hitungan.
+6. Pastikan tidak ada secret/password di diff, zip, atau laporan.
+
+## CHANGELOG-EDIT wajib
+
+Setiap edit berikutnya WAJIB menambah entri di `CHANGELOG-EDIT.md`:
+tanggal, ringkasan perubahan, file yang diubah, hasil build, dan yang belum teruji.
+Zip yang dikembalikan ke Hilmi harus berisi source terbaru + `INSTRUKSI-EDIT.md`
++ `CHANGELOG-EDIT.md`, tanpa `node_modules`, `.next`, dan `.env*` berisi secret.
+
+## Aturan tutorial quest (ala game, jangan dikembalikan ke auto-navigasi)
+
+- Tutorial adalah guided quest manual: langkah menu/tab adalah langkah
+  AKSI (`kind: "action"` di `src/lib/tutorial/steps.ts`) — sistem menyuruh
+  "Ketuk menu X", user yang mengetuk sendiri, sistem otomatis membaca
+  klik target + perubahan pathname + target berikutnya muncul.
+- DILARANG: `router.push` untuk memindahkan user, auto-click menu/
+  Lainnya/Menu lainnya, tombol Lanjut untuk bypass langkah aksi,
+  klik backdrop = skip. Enter/ArrowRight tidak boleh bypass langkah aksi.
+- Selama tutorial semua di luar lubang spotlight + kartu terkunci
+  (klik, scroll, Tab hanya berputar di target + tombol kartu).
+  Escape membuka konfirmasi lewati, bukan skip diam-diam.
+- Menu tersembunyi (Lainnya di HP, Menu lainnya di sidebar) adalah
+  sub-langkah aksi sendiri. Kalau user sudah di halaman tujuan,
+  langkah menu jadi info singkat, jangan paksa ketuk tab yang sama.
+- Semua jeda ada di konstanta `TIMING` di `TutorialOverlay.tsx`
+  (sukses ±550ms, timeout cari target 6 detik, dll). Ubah di situ,
+  jangan sebar `setTimeout` acak.
+- Target tidak ketemu setelah timeout wajib menampilkan fallback
+  Coba lagi / Lewati langkah — tutorial tidak boleh menggantung.
+- Setiap target `data-tour` di steps.ts wajib ada di halaman terkait.
+  Owner/root memakai tutorial admin. Kontrak server action
+  `checkTutorialNeeded`/`completeTutorial` jangan diubah.
+- Bahasa petunjuk: "Ketuk", bukan "Klik".
+
+## Aturan guard admin + menu pengguna (jangan dilepas)
+
+- SEMUA server action di `src/actions/admin.ts` wajib ter-guard
+  `requireAdmin()`/`guardTarget()` dari `src/lib/auth/admin-guard.ts`.
+  Server action adalah endpoint terbuka: tanpa guard, siswa login
+  bisa memanggilnya langsung dan menaikkan role sendiri/menghapus
+  user. Role pemanggil dibaca dari sesi server + tabel `profiles`,
+  TIDAK PERNAH dari parameter client.
+- Aturan murni ada di `src/lib/auth/admin-guard-rules.ts`
+  (target owner/root hanya owner/root; beri owner hanya owner/root,
+  root hanya root; aksi destruktif ke diri sendiri dilarang).
+  Ubah aturan = ubah di sana + uji unitnya.
+- Menu aksi pengguna: semua aksi langsung terlihat (jangan
+  kembalikan collapse Show more/less), konfirmasi wajib sebelum
+  ubah role/blokir/paksa logout/hapus/tolak, feedback toast,
+  refresh `router.refresh()` (jangan `window.location.reload`).
+- Reset password lewat `auth.admin.updateUserById` service-role,
+  password tidak pernah ditampilkan/dicatat di toast/log.

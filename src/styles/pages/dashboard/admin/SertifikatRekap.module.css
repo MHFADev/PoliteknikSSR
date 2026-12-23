@@ -362,13 +362,13 @@
 }
 
 .selectPlaceholder {
-  color: #94A3B8;
+  color: #64748b;
 }
 
 .selectChevron {
   width: 16px;
   height: 16px;
-  color: #94A3B8;
+  color: #64748b;
   transition: transform 0.2s;
   flex-shrink: 0;
 }
@@ -402,7 +402,7 @@
 .selectSearchIcon {
   width: 16px;
   height: 16px;
-  color: #94A3B8;
+  color: #64748b;
   flex-shrink: 0;
 }
 
@@ -451,7 +451,7 @@
 
 .selectOptionMeta {
   font-size: 0.6875rem;
-  color: #94A3B8;
+  color: #64748b;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -460,7 +460,7 @@
   padding: 1rem;
   text-align: center;
   font-size: 0.8125rem;
-  color: #94A3B8;
+  color: #64748b;
 }
 
 /* ─── File Upload ───────────────────── */
@@ -538,7 +538,7 @@
 
 .fileHint {
   font-size: 0.6875rem;
-  color: #94A3B8;
+  color: #64748b;
 }
 
 .linkBtn {
@@ -909,7 +909,7 @@
   gap: 0.75rem;
   padding: clamp(2rem, 5vw, 3rem);
   text-align: center;
-  color: #94A3B8;
+  color: #64748b;
   font-size: 0.875rem;
 }
 
@@ -1231,7 +1231,7 @@
 }
 
 .prakerinInput::placeholder {
-  color: #94A3B8;
+  color: #64748b;
 }
 
 .prakerinGrade {
@@ -1423,4 +1423,22 @@
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
+}
+/* === UIUX rapih 2026-12-23 === */
+.tab{min-height:44px;font-size:.875rem}
+.selectTrigger,.selectOption{min-height:44px}.selectDropdown{z-index:var(--z-sheet,40)}
+.toastClose,.fileRemoveBtn{width:44px;height:44px;min-width:44px}
+.btnDangerSmall{min-height:44px}.linkBtn{display:inline-flex;align-items:center;min-height:44px;padding:0 .5rem}
+.btnPrimary,.btnSecondary,.btnOutline{min-height:48px}
+.inputDate,.prakerinInput,.searchInput,.gradeInput,.scoreInput{min-height:48px;font-size:16px}
+.toastSuccess{color:#166534}.toastError{color:#b91c1c}
+.gradeA{color:#166534}.gradeC{color:#92400e}.gradeD{color:#b91c1c}
+.statLabel,.fileHint,.selectBadge,.selectOptionMeta{font-size:.75rem;color:var(--color-ink-muted,#475569)}
+.pageHeader h1{color:var(--color-ink,#0f172a)}
+.formActions{flex-wrap:wrap;gap:.5rem}
+@media(max-width:640px){
+ .table td:nth-child(4),.table th:nth-child(4){display:table-cell}
+ .table td:nth-child(6),.table th:nth-child(6){display:none}
+ .formRow2{grid-template-columns:1fr}
+ .prakerinIdentityGrid{grid-template-columns:1fr}
 }

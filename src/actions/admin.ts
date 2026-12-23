@@ -22,6 +22,43 @@ export type { AttendanceStats };
 import { createAdminClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { generatePermanentStudentToken } from "@/lib/qr-token";
+import {
+  requireAdmin,
+  getTargetRole,
+  authorizeTargetAction,
+  isUuid,
+  ADMIN_DENIED,
+  MIN_PASSWORD_LENGTH,
+} from "@/lib/auth/admin-guard";
+
+/*
+ * GUARD: semua action di file ini memeriksa pemanggil di server
+ * (sesi + role profiles). Server action adalah endpoint terbuka —
+ * tanpa guard, siswa login bisa memanggilnya langsung.
+ * Jangan lepas guard ini.
+ */
+type Fail = { success: false; message: string };
+const fail = (message: string): Fail => ({ success: false, message });
+
+async function guardTarget(
+  userId: string,
+  opts: { newRole?: string; selfForbidden?: boolean } = {},
+): Promise<Fail | null> {
+  const caller = await requireAdmin();
+  if (!caller) return fail(ADMIN_DENIED);
+  if (!isUuid(userId)) return fail("ID pengguna tidak valid.");
+  const targetRole = await getTargetRole(userId);
+  if (targetRole === null) return fail("Pengguna tidak ditemukan.");
+  const denied = authorizeTargetAction({
+    callerId: caller.id,
+    callerRole: caller.role,
+    targetId: userId,
+    targetRole,
+    newRole: opts.newRole,
+    selfForbidden: opts.selfForbidden,
+  });
+  return denied ? fail(denied) : null;
+}
 
 interface AddStudentArgs {
   fullName: string;
@@ -44,6 +81,7 @@ interface AddStudentArgs {
 export async function get30DayAttendanceStats(
   filters?: { studentId?: string; name?: string; jurusan?: string; kelas?: string }
 ): Promise<AttendanceStats[]> {
+  if (!(await requireAdmin())) return [];
   return Repositories.users().getAttendanceStats(filters ?? {});
 }
 
@@ -72,6 +110,10 @@ export async function addStudent({
   kelas,
   jurusanId,
 }: AddStudentArgs): Promise<{ success: true; studentId: string; permanentToken: string } | { success: false; message: string }> {
+  if (!(await requireAdmin())) return fail(ADMIN_DENIED);
+  if (!fullName?.trim()) return fail("Nama lengkap wajib diisi.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email?.trim() ?? "")) return fail("Format email tidak valid.");
+  if (!password || password.length < MIN_PASSWORD_LENGTH) return fail(`Password minimal ${MIN_PASSWORD_LENGTH} karakter.`);
   const result = await Repositories.users().createUser({
     email,
     password,
@@ -102,6 +144,8 @@ export async function addStudent({
 export async function ensureStudyProgram(
   nama: string
 ): Promise<{ id: string | null; error?: string }> {
+  if (!(await requireAdmin())) return { id: null, error: ADMIN_DENIED };
+  if (!nama?.trim()) return { id: null, error: "Nama program studi tidak boleh kosong." };
   const result = await Repositories.studyProgram().ensure(nama);
   return { id: result.id ?? null, error: result.error };
 }
@@ -113,6 +157,7 @@ export async function ensureStudyProgram(
 export async function getStudyPrograms(): Promise<
   { id: string; nama: string; kode: string }[]
 > {
+  if (!(await requireAdmin())) return [];
   return Repositories.studyProgram().getAll();
 }
 
@@ -126,6 +171,7 @@ export async function createStudyProgram(
   nama: string,
   kode?: string
 ): Promise<{ id: string | null; error?: string }> {
+  if (!(await requireAdmin())) return { id: null, error: ADMIN_DENIED };
   const trimmed = nama.trim();
   if (!trimmed) return { id: null, error: "Nama program studi tidak boleh kosong." };
 
@@ -169,6 +215,8 @@ export async function createStudyProgram(
 export async function deleteStudyProgram(
   id: string
 ): Promise<{ success: boolean; error?: string }> {
+  if (!(await requireAdmin())) return { success: false, error: ADMIN_DENIED };
+  if (!isUuid(id)) return { success: false, error: "ID program studi tidak valid." };
   const supabase = createAdminClient();
 
   const { error } = await supabase
@@ -189,6 +237,7 @@ export async function deleteStudyProgram(
 export async function getPendingUsers(): Promise<
   { id: string; email: string; fullName: string; role: string; createdAt: string }[]
 > {
+  if (!(await requireAdmin())) return [];
   return Repositories.users().getPendingUsers();
 }
 
@@ -200,6 +249,8 @@ export async function getPendingUsers(): Promise<
 export async function approveUser(
   userId: string
 ): Promise<{ success: true } | { success: false; message: string }> {
+  const denied = await guardTarget(userId, {});
+  if (denied) return denied;
   const result = await Repositories.users().approveUser(userId);
   if (result.error) {
     return { success: false, message: result.error };
@@ -218,6 +269,8 @@ export async function approveUser(
 export async function rejectUser(
   userId: string
 ): Promise<{ success: true } | { success: false; message: string }> {
+  const denied = await guardTarget(userId, { selfForbidden: true });
+  if (denied) return denied;
   const result = await Repositories.users().rejectUser(userId);
   if (result.error) {
     return { success: false, message: result.error };
@@ -234,6 +287,8 @@ export async function rejectUser(
 export async function deleteUser(
   userId: string
 ): Promise<{ success: true } | { success: false; message: string }> {
+  const denied = await guardTarget(userId, { selfForbidden: true });
+  if (denied) return denied;
   const result = await Repositories.users().deleteUser(userId);
   if (result.error) return { success: false, message: result.error };
   revalidatePath("/dashboard/admin/pengguna");
@@ -246,6 +301,8 @@ export async function deleteUser(
 export async function blockUser(
   userId: string
 ): Promise<{ success: true } | { success: false; message: string }> {
+  const denied = await guardTarget(userId, { selfForbidden: true });
+  if (denied) return denied;
   const result = await Repositories.users().blockUser(userId);
   if (result.error) return { success: false, message: result.error };
   revalidatePath("/dashboard/admin/pengguna");
@@ -258,6 +315,8 @@ export async function blockUser(
 export async function unblockUser(
   userId: string
 ): Promise<{ success: true } | { success: false; message: string }> {
+  const denied = await guardTarget(userId, {});
+  if (denied) return denied;
   const result = await Repositories.users().unblockUser(userId);
   if (result.error) return { success: false, message: result.error };
   revalidatePath("/dashboard/admin/pengguna");
@@ -271,6 +330,8 @@ export async function updateUserRole(
   userId: string,
   role: "siswa" | "pembimbing" | "admin" | "owner" | "root"
 ): Promise<{ success: true } | { success: false; message: string }> {
+  const denied = await guardTarget(userId, { newRole: role, selfForbidden: true });
+  if (denied) return denied;
   const result = await Repositories.users().updateUserRole(userId, role);
   if (result.error) return { success: false, message: result.error };
   revalidatePath("/dashboard/admin/pengguna");
@@ -278,42 +339,25 @@ export async function updateUserRole(
 }
 
 /**
- * resetUserPassword — Reset password user (admin/root only)
- * 
- * Pake REST API langsung biar pasti jalan.
+ * resetUserPassword — Reset password user (admin/owner/root, ter-guard)
  */
 export async function resetUserPassword(
   userId: string,
   newPassword: string
 ): Promise<{ success: true } | { success: false; message: string }> {
-  try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-
-    const res = await fetch(`${supabaseUrl}/auth/v1/admin/users/${userId}`, {
-      method: "PUT",
-      headers: {
-        "apikey": process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-        "Authorization": `Bearer ${serviceKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        password: newPassword,
-        email_confirm: true,
-      }),
-    });
-
-    if (!res.ok) {
-      const text = await res.text();
-      console.error("[resetPassword] Gagal:", res.status, text);
-      return { success: false, message: `Gagal reset password (${res.status})` };
-    }
-
-    return { success: true };
-  } catch (err: any) {
-    console.error("[resetPassword] Error:", err);
-    return { success: false, message: err.message || "Gagal reset password" };
+  const denied = await guardTarget(userId);
+  if (denied) return denied;
+  if (!newPassword || newPassword.length < MIN_PASSWORD_LENGTH) {
+    return fail(`Password minimal ${MIN_PASSWORD_LENGTH} karakter.`);
   }
+  // Jalur yang sama dengan approve/block di repository (terbukti di codebase):
+  // service-role admin client, bukan REST manual dengan apikey anon.
+  const supabase = createAdminClient();
+  const { error } = await supabase.auth.admin.updateUserById(userId, {
+    password: newPassword,
+  });
+  if (error) return fail("Gagal reset password: " + error.message);
+  return { success: true };
 }
 
 /**
@@ -324,6 +368,8 @@ export async function resetUserPassword(
 export async function forceLogoutUser(
   userId: string
 ): Promise<{ success: true } | { success: false; message: string }> {
+  const denied = await guardTarget(userId, { selfForbidden: true });
+  if (denied) return denied;
   const supabase = createAdminClient();
 
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", userId).single();
@@ -351,6 +397,8 @@ export async function forceLogoutUser(
 export async function getSessionCount(
   userId: string
 ): Promise<{ count: number } | { success: false; message: string }> {
+  const denied = await guardTarget(userId);
+  if (denied) return denied;
   try {
     const supabase = createAdminClient();
     const { data, error } = await supabase.auth.admin.getUserById(userId);

@@ -273,7 +273,7 @@ export default function RegisterPage() {
                 <div className={styles.inputWrapper}>
                   <User className={styles.inputIcon} />
                   <input
-                    id="fullName"
+                    id="fullName" name="fullName" autoComplete="name"
                     type="text"
                     required
                     value={fullName}
@@ -296,7 +296,7 @@ export default function RegisterPage() {
                 <div className={styles.inputWrapper}>
                   <Mail className={styles.inputIcon} />
                   <input
-                    id="email"
+                    id="email" name="email" autoComplete="email" inputMode="email" autoCapitalize="none" spellCheck={false}
                     type="email"
                     required
                     value={email}
@@ -320,7 +320,7 @@ export default function RegisterPage() {
                 <div className={styles.inputWrapper}>
                   <Hash className={styles.inputIcon} />
                   <input
-                    id="identityNumber"
+                    id="identityNumber" name="identityNumber" inputMode="numeric" autoComplete="off"
                     type="text"
                     required
                     value={identityNumber}
@@ -348,7 +348,7 @@ export default function RegisterPage() {
                   <div className={styles.inputWrapper}>
                     <Lock className={styles.inputIcon} />
                     <input
-                      id="password"
+                      id="password" name="password" autoComplete="new-password"
                       type={showPasswords ? "text" : "password"}
                       required
                       value={password}
@@ -360,6 +360,8 @@ export default function RegisterPage() {
                       type="button"
                       onClick={() => setShowPasswords(!showPasswords)}
                       className={styles.toggleBtn}
+                      aria-label={showPasswords ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+                      aria-pressed={showPasswords}
                     >
                       <PasswordEye show={showPasswords} />
                     </button>
@@ -378,7 +380,7 @@ export default function RegisterPage() {
                   <div className={styles.inputWrapper}>
                     <Lock className={styles.inputIcon} />
                     <input
-                      id="confirmPassword"
+                      id="confirmPassword" name="confirmPassword" autoComplete="new-password"
                       type={showPasswords ? "text" : "password"}
                       required
                       value={confirmPassword}
@@ -392,6 +394,8 @@ export default function RegisterPage() {
                         setShowPasswords(!showPasswords)
                       }
                       className={styles.toggleBtn}
+                      aria-label={showPasswords ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+                      aria-pressed={showPasswords}
                     >
                       <PasswordEye show={showPasswords} />
                     </button>
@@ -504,17 +508,17 @@ export default function RegisterPage() {
                   </div>
 
                   <div className={styles.field}>
-                    <label className={styles.label}>Tanggal Mulai PKL</label>
+                    <label className={styles.label} htmlFor="pklStartDate">Tanggal Mulai PKL</label>
                     <div className={styles.inputWrapper}>
                       <Calendar className={styles.inputIcon} />
-                      <input type="date" value={pklStartDate} onChange={(e) => setPklStartDate(e.target.value)} className={styles.input} />
+                      <input id="pklStartDate" name="pklStartDate" type="date" value={pklStartDate} onChange={(e) => setPklStartDate(e.target.value)} className={`${styles.input} ${styles.inputWithIcon}`} />
                     </div>
                   </div>
                   <div className={styles.field}>
-                    <label className={styles.label}>Tanggal Selesai PKL</label>
+                    <label className={styles.label} htmlFor="pklEndDate">Tanggal Selesai PKL</label>
                     <div className={styles.inputWrapper}>
                       <Calendar className={styles.inputIcon} />
-                      <input type="date" value={pklEndDate} onChange={(e) => setPklEndDate(e.target.value)} className={styles.input} />
+                      <input id="pklEndDate" name="pklEndDate" type="date" value={pklEndDate} onChange={(e) => setPklEndDate(e.target.value)} className={`${styles.input} ${styles.inputWithIcon}`} />
                     </div>
                   </div>
                 </>

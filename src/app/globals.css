@@ -17,7 +17,7 @@
   --color-steel: #456882;
   --color-ink: #0f172a;
   --color-ink-muted: #475569;
-  --color-ink-subtle: #94a3b8;
+  --color-ink-subtle: #64748b; /* was #94a3b8 = 2.56:1, gagal AA */
 
   /* ── Border / Outline ─────────────────── */
   --color-outline: #e2e8f0;
@@ -28,37 +28,37 @@
   --color-surface-elevated: #f3f4f6;
   --color-surface-sunken: #f1f5f9;
   --bg-page: #f4f6fb;
-  --bg-card: rgba(255, 255, 255, 0.72);
-  --bg-sidebar: rgba(255, 255, 255, 0.72);
-  --bg-mobile-header: rgba(255, 255, 255, 0.72);
-  --bg-input: rgba(255, 255, 255, 0.6);
-  --bg-muted: rgba(248, 250, 252, 0.55);
+  --bg-card: #ffffff;
+  --bg-sidebar: #ffffff;
+  --bg-mobile-header: rgba(255, 255, 255, 0.94);
+  --bg-input: #ffffff;
+  --bg-muted: #f4f6fb;
   --bg-grad-1: #eef2ff;
   --bg-grad-2: #f8fafc;
   --bg-grad-3: #fdeef3;
 
   /* ── Brand Colors ─────────────────────── */
-  --color-teal: #2ba8a2;
+  --color-teal: #177e78; /* brand teal digelapkan: 4.89:1 di putih */
   --color-teal-light: #3cc4bd;
-  --color-teal-dark: #1e7a75;
+  --color-teal-dark: #0f766e;
   --color-teal-bg: #e6f7f6;
-  --color-sky: #3b82f6;
+  --color-sky: #2563eb; /* was #3b82f6 = 3.68:1, gagal AA untuk teks/tombol */
   --color-sky-bright: #60a5fa;
   --color-sky-deep: #1d4ed8;
   --color-sky-soft: #dbeafe;
   --color-gold: #ffd23f;
   --color-gold-light: #fff3cd;
-  --color-gold-dark: #e6b800;
-  --color-flip7-coral: #e74c3c;
+  --color-gold-dark: #92400e;
+  --color-flip7-coral: #c2410c;
   --color-flip7-coral-light: #fde8e8;
-  --color-ocean: #3572ef;
+  --color-ocean: #2563eb;
   --color-ocean-light: #3abef9;
   --color-ocean-dark: #050c9c;
-  --color-leaf: #22c55e;
-  --color-leaf-deep: #16a34a;
+  --color-leaf: #15803d;
+  --color-leaf-deep: #166534;
   --color-leaf-soft: #dcfce7;
-  --color-success: #10b981;
-  --color-danger: #f43f5e;
+  --color-success: #047857;
+  --color-danger: #be123c;
 }
 
 /* =============================================
@@ -68,7 +68,7 @@
   --color-deep: #e2e8f0;
   --color-mist-dim: #94a3b8;
   --color-steel: #cbd5e1;
-  --color-ink: #3abef9;
+  --color-ink: #f1f5f9; /* was biru terang: teks utama dark mode harus netral */
   --color-ink-muted: #cbd5e1;
   --color-ink-subtle: #94a3b8;
   --color-ink-dark: #123ea3;
@@ -78,11 +78,11 @@
   --color-surface-elevated: #334155;
   --color-surface-sunken: #0f172a;
   --bg-page: #0b1220;
-  --bg-card: rgba(30, 41, 59, 0.72);
-  --bg-sidebar: rgba(30, 41, 59, 0.72);
-  --bg-mobile-header: rgba(30, 41, 59, 0.72);
-  --bg-input: rgba(51, 65, 85, 0.6);
-  --bg-muted: rgba(15, 23, 42, 0.55);
+  --bg-card: #16213a;
+  --bg-sidebar: #101a30;
+  --bg-mobile-header: rgba(16, 26, 48, 0.94);
+  --bg-input: #1e293b;
+  --bg-muted: #0b1220;
   --bg-grad-1: #0d1526;
   --bg-grad-2: #0f172a;
   --bg-grad-3: #131a30;
@@ -119,11 +119,13 @@ html {
 
 body {
   background-color: var(--bg-page, #ffffff);
-  background-image: linear-gradient(135deg, var(--bg-grad-1, #eef2ff) 0%, var(--bg-grad-2, #f8fafc) 55%, var(--bg-grad-3, #fdeef3) 100%);
-  background-attachment: fixed;
   color: var(--color-ink, #0f172a);
+  font-size: 16px;
+  line-height: 1.55;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Glass shell — backdrop-blur ringan, hanya pada elemen fixed (sidebar + mobile nav) supaya hemat render */
@@ -133,7 +135,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 3px solid var(--ring, #2563eb);
   outline-offset: 2px;
   border-radius: 8px;
 }
@@ -195,4 +197,110 @@ body {
   textarea {
     font-size: 16px !important;
   }
+}
+
+/* =============================================
+   FONDASI UI/UX (rombak 2026-12-23)
+   Satu sumber kebenaran: token semantik ala shadcn/ui,
+   skala spacing 4px, radius, shadow, z-index.
+   CSS module halaman WAJIB mengacu ke token ini,
+   jangan hardcode warna/radius baru.
+   ============================================= */
+:root {
+  --background: var(--bg-page);
+  --foreground: var(--color-ink);
+  --card: var(--bg-card);
+  --card-foreground: var(--color-ink);
+  --primary: var(--color-sky);
+  --primary-foreground: #ffffff;
+  --primary-hover: var(--color-sky-deep);
+  --secondary: var(--color-surface-sunken);
+  --secondary-foreground: var(--color-ink-muted);
+  --muted: var(--bg-muted);
+  --muted-foreground: var(--color-ink-muted);
+  --accent: var(--color-sky-soft);
+  --accent-foreground: var(--color-sky-deep);
+  --destructive: var(--color-danger);
+  --destructive-foreground: #ffffff;
+  --border: var(--color-outline);
+  --input-border: #8fa3ba; /* ~2.9:1 di putih, batas field terlihat */
+  --ring: var(--color-sky);
+
+  --radius-sm: 8px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
+
+  /* Shadow hanya untuk elemen melayang (modal, dropdown, sheet) */
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.12);
+  --shadow-lg: 0 16px 48px rgba(15, 23, 42, 0.18);
+
+  --z-nav: 30;
+  --z-sheet: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+  --z-tutorial: 70;
+
+  --touch-min: 44px;
+  --mobile-header-h: 56px;
+  --mobile-nav-h: 64px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+}
+.dark {
+  --input-border: #475569;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.55);
+}
+
+/* Media tidak boleh mendorong layout / overflow */
+img, video, canvas, svg { max-width: 100%; }
+img, video { height: auto; }
+
+/* Teks panjang (email, nama instansi, URL) tidak melebarkan layout */
+p, span, td, th, li, label, h1, h2, h3, h4 { overflow-wrap: break-word; }
+
+/* Form: target sentuh + cegah zoom otomatis iOS/Android */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea { min-height: 48px; min-width: 0; }
+input::placeholder, textarea::placeholder { color: #64748b; opacity: 1; }
+.dark input::placeholder, .dark textarea::placeholder { color: #94a3b8; }
+button { font: inherit; cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+
+/* Tabel: bungkus dengan .table-scroll agar scroll-x terkontrol di HP,
+   bukan halaman yang melebar. Header tetap terlihat saat scroll. */
+.table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+.table-scroll table { border-collapse: collapse; width: 100%; }
+.table-scroll thead th {
+  position: sticky; top: 0; z-index: 1;
+  background: var(--secondary);
+  text-align: left; font-size: 13px; font-weight: 600;
+  color: var(--color-ink-muted); padding: 12px 16px; white-space: nowrap;
+}
+.table-scroll tbody td { padding: 12px 16px; font-size: 14px; vertical-align: middle; }
+.table-scroll tbody tr + tr td { border-top: 1px solid var(--border); }
+
+/* Empty / error state bersama: sebab + aksi berikutnya */
+.empty-state {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  text-align: center; padding: 40px 20px;
+  border: 1px dashed var(--input-border); border-radius: var(--radius-lg);
+  color: var(--muted-foreground); font-size: 14px; line-height: 1.6;
+}
+.empty-state strong { color: var(--foreground); font-size: 16px; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
 }

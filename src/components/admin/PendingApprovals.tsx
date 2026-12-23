@@ -18,6 +18,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { toast } from "@/components/ui/Toast";
 import { Badge } from "@/components/ui/Badge";
 import { approveUser, rejectUser } from "@/actions/admin";
 import styles from "@/styles/components/admin/PendingApprovals.module.css";
@@ -40,27 +42,42 @@ export function PendingApprovals({ pendingUsers }: { pendingUsers: PendingUser[]
   /** Pesan error global jika aksi gagal */
   const [error, setError] = useState<string | null>(null);
 
+  /** User yang menunggu konfirmasi penolakan (tolak = hapus akun) */
+  const [rejectTarget, setRejectTarget] = useState<PendingUser | null>(null);
+
   /**
    * handleAction — Proses aksi setujui / tolak
    * @param action - "approve" atau "reject"
    * @param userId - ID target user
    */
-  async function handleAction(action: "approve" | "reject", userId: string) {
-    setSubmittingId(userId);
+  async function handleAction(action: "approve" | "reject", user: PendingUser) {
+    if (submittingId) return;
+    setSubmittingId(user.id);
     setError(null);
 
-    const result =
-      action === "approve" ? await approveUser(userId) : await rejectUser(userId);
+    try {
+      const result =
+        action === "approve" ? await approveUser(user.id) : await rejectUser(user.id);
 
-    if (!result.success) {
-      setError(result.message);
+      if (!result.success) {
+        setError(result.message);
+        toast(result.message, "error");
+        return;
+      }
+
+      toast(
+        action === "approve"
+          ? `Pendaftaran ${user.fullName} disetujui.`
+          : `Pendaftaran ${user.fullName} ditolak dan akunnya dihapus.`,
+      );
+      setRejectTarget(null);
+      router.refresh();
+    } catch {
+      setError("Aksi gagal. Periksa koneksi lalu coba lagi.");
+      toast("Aksi gagal. Periksa koneksi lalu coba lagi.", "error");
+    } finally {
       setSubmittingId(null);
-      return;
     }
-
-    setSubmittingId(null);
-    router.refresh();
-    setTimeout(() => window.location.reload(), 300);
   }
 
   /**
@@ -122,7 +139,7 @@ export function PendingApprovals({ pendingUsers }: { pendingUsers: PendingUser[]
                 variant="teal"
                 isLoading={isLoading}
                 disabled={isDisabled}
-                onClick={() => handleAction("approve", user.id)}
+                onClick={() => handleAction("approve", user)}
               >
                 <CheckCircle className="h-4 w-4" />
                 Setujui
@@ -133,7 +150,7 @@ export function PendingApprovals({ pendingUsers }: { pendingUsers: PendingUser[]
                 variant="danger"
                 isLoading={isLoading}
                 disabled={isDisabled}
-                onClick={() => handleAction("reject", user.id)}
+                onClick={() => setRejectTarget(user)}
               >
                 <XCircle className="h-4 w-4" />
                 Tolak
@@ -142,6 +159,17 @@ export function PendingApprovals({ pendingUsers }: { pendingUsers: PendingUser[]
           </div>
         );
       })}
+
+      <ConfirmDialog
+        open={!!rejectTarget}
+        onClose={() => !submittingId && setRejectTarget(null)}
+        onConfirm={() => rejectTarget && handleAction("reject", rejectTarget)}
+        title="Tolak Pendaftaran"
+        message={`Tolak pendaftaran ${rejectTarget?.fullName ?? ""} (${rejectTarget?.email ?? ""})? Akunnya akan dihapus permanen.`}
+        confirmLabel="Ya, tolak & hapus"
+        variant="danger"
+        loading={!!submittingId}
+      />
     </div>
   );
 }

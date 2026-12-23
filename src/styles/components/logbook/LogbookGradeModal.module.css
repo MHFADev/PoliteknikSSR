@@ -142,3 +142,9 @@
     max-width: 100%;
   }
 }
+/* === UIUX rapih 2026-12-23 === */
+.entryContent{color:var(--color-ink-muted,#475569);overflow-wrap:anywhere}
+.entryInfo{min-width:0}.entryName{overflow-wrap:anywhere}
+.gradeSlider{height:44px;width:100%}
+.feedbackInput{min-height:48px;font-size:16px;border:1px solid var(--input-border,#8fa3ba);border-radius:10px;background:var(--bg-card,#fff);color:var(--color-ink,#0f172a)}
+.saveBtn{min-height:48px}.detailContentBox{overflow-wrap:anywhere}

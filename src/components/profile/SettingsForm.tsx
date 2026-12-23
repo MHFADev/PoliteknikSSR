@@ -574,7 +574,7 @@ export function SettingsForm({ role }: SettingsFormProps) {
           </Card>
 
           {/* Presensi */}
-          <Card variant="skylearn">
+          <Card variant="skylearn" data-tour="admin-presensi-settings">
             <div className={styles.formSectionTitle}>
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                 <Settings className="h-5 w-5 text-sky" />

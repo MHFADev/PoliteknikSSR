@@ -1,49 +1,50 @@
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardHeader } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
 import { AddStudentModal } from "@/components/admin/AddStudentModal";
 import { PendingApprovals } from "@/components/admin/PendingApprovals";
 import { UserActionsMenu } from "@/components/admin/UserActionsMenu";
+import { ToastViewport } from "@/components/ui/Toast";
 import { getPendingUsers } from "@/actions/admin";
 import styles from "@/styles/pages/dashboard/admin/Pengguna.module.css";
 
 export const dynamic = "force-dynamic";
 
-const ROLE_BADGES: Record<
-  string,
-  { label: string; tone: string; className: string }
-> = {
-  root: {
-    label: "Root",
-    tone: "danger",
-    className: "bg-[#FEF3C7] text-[#D97706] border border-[#FDE68A] ring-1 ring-[#F59E0B]",
-  },
-  owner: {
-    label: "Owner",
-    tone: "warning",
-    className: "bg-[#FFF7ED] text-[#EA580C] border border-[#FED7AA]",
-  },
-  admin: {
-    label: "Admin",
-    tone: "danger",
-    className: "bg-[#FEE2E2] text-[#DC2626] border border-[#FECACA]",
-  },
-  pembimbing: {
-    label: "Pembimbing",
-    tone: "success",
-    className: "bg-[#DCFCE7] text-[#16A34A] border border-[#BBF7D0]",
-  },
-  siswa: {
-    label: "Siswa",
-    tone: "sky",
-    className: "bg-[#DBEAFE] text-[#2563EB] border border-[#BFDBFE]",
-  },
+const ROLE_BADGES: Record<string, { label: string; className: string }> = {
+  root: { label: "Root", className: styles.roleRoot },
+  owner: { label: "Owner", className: styles.roleOwner },
+  admin: { label: "Admin", className: styles.roleAdmin },
+  pembimbing: { label: "Pembimbing", className: styles.rolePembimbing },
+  siswa: { label: "Siswa", className: styles.roleSiswa },
+};
+
+type Profile = {
+  id: string;
+  full_name: string;
+  identity_number: string | null;
+  kelas: string | null;
+  instansi: string | null;
+  role: string;
+  approved: boolean | null;
+  created_at: string;
+  avatar_url: string | null;
+  study_programs: { nama: string } | null;
 };
 
 export default async function AdminUsersPage() {
   const supabase = createClient();
 
-  const { data: profiles } = await supabase
+  const {
+    data: { user: currentUser },
+  } = await supabase.auth.getUser();
+  const { data: myProfile } = currentUser
+    ? await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", currentUser.id)
+        .single()
+    : { data: null };
+
+  const { data } = await supabase
     .from("profiles")
     .select(
       "id, full_name, identity_number, kelas, instansi, role, approved, created_at, jurusan_id, avatar_url, study_programs!left(nama)",
@@ -51,8 +52,52 @@ export default async function AdminUsersPage() {
     .neq("role", "owner")
     .neq("role", "root")
     .order("created_at", { ascending: false });
+  const profiles = (data ?? []) as unknown as Profile[];
 
   const pendingUsers = await getPendingUsers();
+  const pendingIds = new Set(pendingUsers.map((u) => u.id));
+
+  // Status dibedakan dari data yang ada: approved=false + ada di daftar
+  // pending (metadata belum approved, belum diblokir) = menunggu;
+  // approved=false tanpa pending = diblokir.
+  function statusOf(p: Profile) {
+    if (p.approved) return { label: "Aktif", className: styles.statusActive };
+    if (pendingIds.has(p.id))
+      return { label: "Menunggu persetujuan", className: styles.statusPending };
+    return { label: "Diblokir", className: styles.statusBlocked };
+  }
+
+  function identityLine(p: Profile) {
+    return [p.identity_number, p.kelas, p.study_programs?.nama || p.instansi]
+      .filter(Boolean)
+      .join(" · ");
+  }
+
+  function avatar(p: Profile) {
+    return (
+      <span className={styles.avatar} aria-hidden="true">
+        {p.avatar_url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={p.avatar_url} alt="" className={styles.avatarImg} />
+        ) : (
+          p.full_name?.charAt(0).toUpperCase() || "?"
+        )}
+      </span>
+    );
+  }
+
+  function menu(p: Profile) {
+    return (
+      <UserActionsMenu
+        userId={p.id}
+        userName={p.full_name}
+        currentRole={p.role}
+        isApproved={p.approved ?? false}
+        currentUserId={currentUser?.id}
+        callerRole={myProfile?.role ?? "admin"}
+      />
+    );
+  }
 
   return (
     <div className={styles.pageContainer}>
@@ -68,124 +113,124 @@ export default async function AdminUsersPage() {
 
       <Card>
         <CardHeader title="Daftar Pengguna" action={<AddStudentModal />} />
-        <div className={styles.tableWrapper}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>Nama</th>
-                <th>NIS/NIP</th>
-                <th>Kelas</th>
-                <th>Jurusan</th>
-                <th>Role</th>
-                <th>Status</th>
-                <th>Dibuat</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {profiles && profiles.length > 0 ? (
-                profiles.map((profile: any) => {
-                  const roleBadge =
-                    ROLE_BADGES[profile.role] || ROLE_BADGES.siswa;
-                  return (
-                    <tr key={profile.id}>
-                      <td>
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "0.75rem",
-                          }}
-                        >
-                          <div
-                            style={{
-                              width: "32px",
-                              height: "32px",
-                              borderRadius: "9999px",
-                              background: profile.avatar_url
-                                ? "transparent"
-                                : "#DBEAFE",
-                              color: "#1D4ED8",
-                              fontSize: "0.75rem",
-                              fontWeight: 700,
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              flexShrink: 0,
-                              overflow: "hidden",
-                            }}
-                          >
-                            {profile.avatar_url ? (
-                              <img
-                                src={profile.avatar_url}
-                                alt={profile.full_name}
-                                style={{
-                                  width: "100%",
-                                  height: "100%",
-                                  objectFit: "cover",
-                                }}
-                              />
-                            ) : (
-                              profile.full_name?.charAt(0).toUpperCase() || "?"
-                            )}
+
+        {profiles.length === 0 ? (
+          <div className={styles.emptyState}>
+            <p>Belum ada pengguna.</p>
+            <p className={styles.emptyHint}>
+              Tambahkan siswa pertama lewat tombol Tambah Siswa di atas, atau
+              tunggu pendaftaran baru masuk ke daftar persetujuan.
+            </p>
+          </div>
+        ) : (
+          <>
+            {/* Desktop / tablet lebar: tabel */}
+            <div className={styles.tableWrapper}>
+              <table className={styles.table}>
+                <thead>
+                  <tr>
+                    <th>Nama</th>
+                    <th>NIS/NIP</th>
+                    <th>Kelas</th>
+                    <th>Jurusan</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Dibuat</th>
+                    <th className={styles.actionHead}>
+                      <span className={styles.srOnly}>Aksi</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {profiles.map((p) => {
+                    const roleBadge = ROLE_BADGES[p.role] || ROLE_BADGES.siswa;
+                    const status = statusOf(p);
+                    return (
+                      <tr key={p.id}>
+                        <td>
+                          <div className={styles.nameCell}>
+                            {avatar(p)}
+                            <span className={styles.nameText}>
+                              <span className={styles.nameMain}>
+                                {p.full_name}
+                                {currentUser?.id === p.id && (
+                                  <span className={styles.selfTag}>Kamu</span>
+                                )}
+                              </span>
+                            </span>
                           </div>
-                          <span style={{ fontWeight: 500 }}>
-                            {profile.full_name}
+                        </td>
+                        <td className={styles.tableCellMuted}>
+                          {p.identity_number || "-"}
+                        </td>
+                        <td className={styles.tableCellMuted}>{p.kelas || "-"}</td>
+                        <td className={styles.tableCellMuted}>
+                          {p.study_programs?.nama || p.instansi || "-"}
+                        </td>
+                        <td>
+                          <span className={`${styles.roleBadge} ${roleBadge.className}`}>
+                            {roleBadge.label}
                           </span>
-                        </div>
-                      </td>
-                      <td className={styles.tableCellMuted}>
-                        {profile.identity_number || "-"}
-                      </td>
-                      <td className={styles.tableCellMuted}>
-                        {profile.kelas || "-"}
-                      </td>
-                      <td className={styles.tableCellMuted}>
-                        {profile.study_programs?.nama ||
-                          profile.instansi ||
-                          "-"}
-                      </td>
-                      <td>
-                        <span
-                          className={`${styles.roleBadge} ${roleBadge.className}`}
-                        >
-                          {roleBadge.label}
+                        </td>
+                        <td>
+                          <span className={`${styles.statusBadge} ${status.className}`}>
+                            {status.label}
+                          </span>
+                        </td>
+                        <td className={styles.tableCellMuted}>
+                          {new Date(p.created_at).toLocaleDateString("id-ID", {
+                            day: "numeric",
+                            month: "short",
+                            year: "numeric",
+                          })}
+                        </td>
+                        <td className={styles.actionCell}>{menu(p)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* HP: kartu per pengguna, aksi selalu terlihat */}
+            <ul className={styles.cardList}>
+              {profiles.map((p) => {
+                const roleBadge = ROLE_BADGES[p.role] || ROLE_BADGES.siswa;
+                const status = statusOf(p);
+                return (
+                  <li key={p.id} className={styles.userCard}>
+                    <div className={styles.userCardMain}>
+                      {avatar(p)}
+                      <span className={styles.nameText}>
+                        <span className={styles.nameMain}>
+                          {p.full_name}
+                          {currentUser?.id === p.id && (
+                            <span className={styles.selfTag}>Kamu</span>
+                          )}
                         </span>
-                      </td>
-                      <td>
-                        <span
-                          className={`${styles.statusBadge} ${profile.approved ? styles.statusActive : styles.statusBlocked}`}
-                        >
-                          {profile.approved ? "Aktif" : "Diblokir"}
+                        <span className={styles.nameSub}>
+                          {identityLine(p) || "Belum ada NIS/kelas/jurusan"}
                         </span>
-                      </td>
-                      <td className={styles.tableCellMuted}>
-                        {new Date(profile.created_at).toLocaleDateString(
-                          "id-ID",
-                        )}
-                      </td>
-                      <td>
-                        <UserActionsMenu
-                          userId={profile.id}
-                          userName={profile.full_name}
-                          currentRole={profile.role}
-                          isApproved={profile.approved ?? true}
-                        />
-                      </td>
-                    </tr>
-                  );
-                })
-              ) : (
-                <tr>
-                  <td colSpan={8} className={styles.emptyState}>
-                    Belum ada pengguna.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+                        <span className={styles.cardBadges}>
+                          <span className={`${styles.roleBadge} ${roleBadge.className}`}>
+                            {roleBadge.label}
+                          </span>
+                          <span className={`${styles.statusBadge} ${status.className}`}>
+                            {status.label}
+                          </span>
+                        </span>
+                      </span>
+                    </div>
+                    {menu(p)}
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
       </Card>
+
+      <ToastViewport />
     </div>
   );
 }

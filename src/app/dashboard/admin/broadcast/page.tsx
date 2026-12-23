@@ -166,7 +166,7 @@ export default function AdminBroadcastPage() {
                     </div>
                   </div>
                 </div>
-                <Button variant="ghost" onClick={() => handleDelete(ann.id)}>
+                <Button variant="ghost" aria-label="Hapus pengumuman" onClick={() => handleDelete(ann.id)}>
                   <Trash2 className="h-4 w-4 text-danger" />
                 </Button>
               </div>

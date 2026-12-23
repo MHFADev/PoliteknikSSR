@@ -63,8 +63,8 @@ function getDayStatus(
   if (events.some((e) => e.eventDate === dayStr && e.tipe === "libur")) {
     return {
       label: "Libur PKL",
-      color: "bg-flip7-coral-light/20 border-flip7-coral",
-      dot: "bg-flip7-coral",
+      color: "bg-green-50 border-green-600",
+      dot: "bg-green-700",
     };
   }
   const leave = leaves.find(
@@ -74,18 +74,18 @@ function getDayStatus(
     if (leave.type === "sakit")
       return {
         label: "Sakit",
-        color: "bg-coral-soft border-coral",
-        dot: "bg-coral",
+        color: "bg-orange-50 border-orange-600",
+        dot: "bg-orange-600",
       };
     if (leave.type === "izin")
-      return { label: "Izin", color: "bg-sun-soft border-sun", dot: "bg-sun" };
+      return { label: "Izin", color: "bg-amber-50 border-amber-600", dot: "bg-amber-600" };
   }
   const record = records.find((r) => r.scannedAt.slice(0, 10) === dayStr);
   if (record)
     return {
       label: "Masuk",
-      color: "bg-leaf-soft border-leaf",
-      dot: "bg-leaf",
+      color: "bg-teal-50 border-teal-700",
+      dot: "bg-teal-700",
     };
   return null;
 }
@@ -110,6 +110,7 @@ export default function SiswaKalenderPage() {
   const [leaves, setLeaves] = useState<LeaveRequest[]>([]);
   const [studentSince, setStudentSince] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [stats, setStats] = useState({
     hadir: 0,
     sakit: 0,
@@ -211,6 +212,11 @@ export default function SiswaKalenderPage() {
   function nextMonth() {
     setCurrentDate(new Date(year, month + 1));
   }
+  function goToday() {
+    const now = new Date();
+    setCurrentDate(now);
+    setSelectedDate(now.toISOString().slice(0, 10));
+  }
 
   const firstDay = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -259,8 +265,23 @@ export default function SiswaKalenderPage() {
       cellClass = styles.calendarCellPast;
     }
 
+    const isSelected = dateStr === selectedDate;
     calendarCells.push(
-      <div key={day} className={`${styles.calendarCell} ${cellClass}`}>
+      <div
+        key={day}
+        role="button"
+        tabIndex={0}
+        aria-label={`${day} ${MONTHS[month]} ${year}${isToday ? ", hari ini" : ""}${status ? `, ${status.label}` : ""}`}
+        aria-pressed={isSelected}
+        onClick={() => setSelectedDate(dateStr)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setSelectedDate(dateStr);
+          }
+        }}
+        className={`${styles.calendarCell} ${cellClass} ${isSelected ? styles.calendarCellSelected : ""}`}
+      >
         <div
           className={`${styles.calendarDayNumber} ${isToday ? styles.calendarDayToday : styles.calendarDayNormal}`}
         >
@@ -425,15 +446,20 @@ export default function SiswaKalenderPage() {
         <div className={styles.calendarSection}>
           <Card data-tour="kalender-grid">
             <div className={styles.calendarNav}>
-              <button onClick={prevMonth} className={styles.calendarNavBtn}>
-                <ChevronLeft className="h-5 w-5" />
-              </button>
-              <h3 className={styles.calendarNavTitle}>
+              <div className={styles.calendarNavGroup}>
+                <button type="button" onClick={prevMonth} className={styles.calendarNavBtn} aria-label="Bulan sebelumnya">
+                  <ChevronLeft className="h-5 w-5" />
+                </button>
+                <button type="button" onClick={goToday} className={styles.todayBtn}>
+                  Hari Ini
+                </button>
+                <button type="button" onClick={nextMonth} className={styles.calendarNavBtn} aria-label="Bulan berikutnya">
+                  <ChevronRight className="h-5 w-5" />
+                </button>
+              </div>
+              <h3 className={styles.calendarNavTitle} aria-live="polite">
                 {MONTHS[month]} {year}
               </h3>
-              <button onClick={nextMonth} className={styles.calendarNavBtn}>
-                <ChevronRight className="h-5 w-5" />
-              </button>
             </div>
 
             <div className={styles.dayHeaders}>
@@ -445,37 +471,100 @@ export default function SiswaKalenderPage() {
             </div>
 
             {loading ? (
-              <div className={styles.loadingSpinner}>
+              <div className={styles.loadingSpinner} role="status" aria-label="Memuat kalender">
                 <Loader2 className="h-6 w-6 animate-spin" style={{ color: "#64748B" }} />
               </div>
             ) : (
               <div className={styles.calendarGrid}>{calendarCells}</div>
             )}
+
+            <div className={styles.agenda}>
+              <h4 className={styles.agendaTitle}>
+                Agenda {Number(selectedDate.slice(8, 10))}{" "}
+                {MONTHS[Number(selectedDate.slice(5, 7)) - 1]}{" "}
+                {selectedDate.slice(0, 4)}
+              </h4>
+              {(() => {
+                const dayEvents = events.filter(
+                  (e) => e.eventDate === selectedDate,
+                );
+                const dayStatus = getDayStatus(
+                  selectedDate,
+                  records,
+                  leaves,
+                  events,
+                );
+                if (dayEvents.length === 0 && !dayStatus) {
+                  return (
+                    <p className={styles.agendaEmpty}>
+                      Tidak ada event atau catatan kehadiran di tanggal ini.
+                      Ketuk tanggal lain untuk melihat detailnya.
+                    </p>
+                  );
+                }
+                return (
+                  <ul className={styles.agendaList}>
+                    {dayStatus && (
+                      <li className={styles.agendaItem}>
+                        <span
+                          className={`${styles.calendarStatusDot} ${dayStatus.dot}`}
+                          aria-hidden="true"
+                        />
+                        <span>
+                          Status: <strong>{dayStatus.label}</strong>
+                        </span>
+                      </li>
+                    )}
+                    {dayEvents.map((ev) => (
+                      <li key={ev.id} className={styles.agendaItem}>
+                        <span
+                          className={styles.legendDot}
+                          style={{
+                            background:
+                              ev.tipe === "libur" ? "#15803D" : "#2563EB",
+                          }}
+                          aria-hidden="true"
+                        />
+                        <span className={styles.agendaItemText}>
+                          <strong>{ev.title}</strong>
+                          <span className={styles.agendaItemMeta}>
+                            {ev.tipe === "libur" ? "Libur PKL" : "Event"}
+                            {ev.endDate
+                              ? ` · sampai ${formatDateShort(ev.endDate)}`
+                              : ""}
+                          </span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                );
+              })()}
+            </div>
           </Card>
 
           <div className={styles.legendContainer}>
             <span className={styles.legendItem}>
-              <span className={styles.legendDot} style={{ background: "#22C55E" }} />
+              <span className={styles.legendDot} style={{ background: "#0F766E" }} />
               Masuk
             </span>
             <span className={styles.legendItem}>
-              <span className={styles.legendDot} style={{ background: "#FBBF24" }} />
+              <span className={styles.legendDot} style={{ background: "#D97706" }} />
               Izin
             </span>
             <span className={styles.legendItem}>
-              <span className={styles.legendDot} style={{ background: "#F97316" }} />
+              <span className={styles.legendDot} style={{ background: "#EA580C" }} />
               Sakit
             </span>
             <span className={styles.legendItem}>
-              <span className={styles.legendDot} style={{ background: "#EF4444" }} />
+              <span className={styles.legendDot} style={{ background: "#DC2626" }} />
               Alfa
             </span>
             <span className={styles.legendItem}>
-              <span className={styles.legendDot} style={{ background: "#22C55E" }} />
+              <span className={styles.legendDot} style={{ background: "#15803D" }} />
               Libur
             </span>
             <span className={styles.legendItem}>
-              <span className={styles.legendDot} style={{ background: "#3B82F6" }} />
+              <span className={styles.legendDot} style={{ background: "#2563EB" }} />
               Event
             </span>
           </div>
@@ -495,8 +584,8 @@ export default function SiswaKalenderPage() {
             <div className={styles.eventList}>
               {upcomingEvents.length === 0 ? (
                 <div className={styles.emptyState}>
-                  <CalendarOff className="h-8 w-8" style={{ color: "#94A3B8" }} />
-                  <p>Tidak ada event mendatang</p>
+                  <CalendarOff className="h-8 w-8" style={{ color: "#64748B" }} />
+                  <p>Tidak ada event mendatang dalam 7 hari ke depan. Event baru dari admin/pembimbing akan muncul di sini.</p>
                 </div>
               ) : (
                 upcomingEvents.map((ev) => {
@@ -506,7 +595,7 @@ export default function SiswaKalenderPage() {
                       <div
                         className={styles.eventDot}
                         style={{
-                          background: ev.tipe === "libur" ? "#22C55E" : "#3B82F6",
+                          background: ev.tipe === "libur" ? "#15803D" : "#2563EB",
                         }}
                       />
                       <div className={styles.eventInfo}>

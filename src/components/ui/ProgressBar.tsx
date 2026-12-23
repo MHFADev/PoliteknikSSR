@@ -55,6 +55,11 @@ export function ProgressBar({
         )}
       </div>
       <div
+        role="progressbar"
+        aria-valuenow={Math.round(percentage)}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-label={`Kemajuan ${Math.round(percentage)} persen`}
         className={cn(
           styles.progressTrack,
           sizeClasses[size],

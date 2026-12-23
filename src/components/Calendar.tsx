@@ -1,24 +1,20 @@
 "use client";
 
-import { useState } from "react";
+/**
+ * Calendar — kalender bulanan date-only (event libur/event + status harian).
+ * Pola UX dari FullCalendar (toolbar prev/today/next, chip event, "+N lagi")
+ * dan ReUI Event Calendar (agenda list di bawah grid untuk layar sempit),
+ * tanpa library baru: data tidak punya jam, jadi tidak ada time-grid/drag.
+ */
+
+import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/Card";
 import styles from "@/styles/components/shared/Calendar.module.css";
 
 const MONTHS = [
-  "Januari",
-  "Februari",
-  "Maret",
-  "April",
-  "Mei",
-  "Juni",
-  "Juli",
-  "Agustus",
-  "September",
-  "Oktober",
-  "November",
-  "Desember",
+  "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+  "Juli", "Agustus", "September", "Oktober", "November", "Desember",
 ];
 const DAYS = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
 
@@ -40,174 +36,206 @@ interface CalendarProps {
   getDayStatus?: (dayStr: string) => DayStatus | null;
 }
 
+function toDateStr(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 export function Calendar({ events = [], getDayStatus }: CalendarProps) {
-  const [currentDate, setCurrentDate] = useState(new Date());
+  const todayStr = toDateStr(new Date());
+  const [currentDate, setCurrentDate] = useState(() => new Date());
+  const [selectedDate, setSelectedDate] = useState(todayStr);
 
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
-  const todayStr = new Date().toISOString().slice(0, 10);
-
   const firstDay = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-  const monthEvents = events.filter(
-    (e) =>
-      e.event_date.slice(0, 7) ===
-      `${year}-${String(month + 1).padStart(2, "0")}`,
+  const eventMap = useMemo(() => {
+    const map = new Map<string, CalendarEvent[]>();
+    const prefix = `${year}-${String(month + 1).padStart(2, "0")}`;
+    for (const e of events) {
+      if (!e.event_date.startsWith(prefix)) continue;
+      const list = map.get(e.event_date) ?? [];
+      list.push(e);
+      map.set(e.event_date, list);
+    }
+    return map;
+  }, [events, year, month]);
+
+  const monthEvents = useMemo(
+    () =>
+      [...eventMap.entries()]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .flatMap(([date, list]) => list.map((ev) => ({ date, ev }))),
+    [eventMap],
   );
-  const eventMap = new Map<string, CalendarEvent[]>();
-  monthEvents.forEach((e) => {
-    if (!eventMap.has(e.event_date)) eventMap.set(e.event_date, []);
-    eventMap.get(e.event_date)!.push(e);
-  });
 
-  function prevMonth() {
-    setCurrentDate(new Date(year, month - 1));
+  const selectedEvents = eventMap.get(selectedDate) ?? [];
+  const selectedStatus = getDayStatus?.(selectedDate);
+  const selectedInMonth = selectedDate.startsWith(
+    `${year}-${String(month + 1).padStart(2, "0")}`,
+  );
+
+  function goMonth(delta: number) {
+    setCurrentDate(new Date(year, month + delta, 1));
+  }
+  function goToday() {
+    const now = new Date();
+    setCurrentDate(now);
+    setSelectedDate(toDateStr(now));
   }
 
-  function nextMonth() {
-    setCurrentDate(new Date(year, month + 1));
-  }
-
-  const calendarCells = [];
+  const cells: React.ReactNode[] = [];
   for (let i = 0; i < firstDay; i++) {
-    calendarCells.push(<div key={`empty-${i}`} className={styles.emptyCell} />);
+    cells.push(<div key={`empty-${i}`} className={styles.emptyCell} aria-hidden="true" />);
   }
   for (let day = 1; day <= daysInMonth; day++) {
     const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
     const isToday = dateStr === todayStr;
-    const dayEvents = eventMap.get(dateStr) || [];
+    const isSelected = dateStr === selectedDate;
+    const dayEvents = eventMap.get(dateStr) ?? [];
     const status = getDayStatus?.(dateStr);
-    const isLibur = dayEvents.some((e) => e.tipe === "libur");
+    const labelParts = [
+      `${day} ${MONTHS[month]} ${year}`,
+      isToday ? "hari ini" : null,
+      status ? status.label : null,
+      ...dayEvents.map((e) => e.title),
+    ].filter(Boolean);
 
-    let cellClass =
-      "min-h-[50px] sm:min-h-[70px] md:min-h-[90px] rounded-flip7-lg border border-outline p-1.5 transition-all hover:border-oce hover:shadow-flip7-card bg-surface flex flex-col gap-1";
-    if (isToday) {
-      cellClass +=
-        " border-ocean-light bg-ocean-light/25  shadow-flip7-ocean-glow hover:border-ocean hover:shadow-flip7-card";
-    }
-
-    // Apply status color with clear visual feedback
-    if (status?.color) {
-      cellClass = `min-h-[50px] sm:min-h-[70px] md:min-h-[90px] rounded-flip7-lg border p-1.5 transition-all flex flex-col gap-1 ${status.color}`;
-    }
-
-    // Holiday styling override for prominent display
-    if (isLibur) {
-      cellClass = `min-h-[50px] sm:min-h-[70px] md:min-h-[90px] rounded-flip7-lg border-2 border-flip7-coral p-1.5 transition-all flex flex-col gap-1 bg-flip7-coral-light/20`;
-    }
-
-    calendarCells.push(
-      <div key={day} className={cellClass}>
-        <div
-          className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold sm:h-7 sm:w-7 sm:text-sm ${
-            isToday
-              ? "bg-ocean-light text-white shadow-flip7-gold-glow"
-              : isLibur
-                ? "bg-flip7-coral text-white shadow-flip7-coral-glow"
-                : "bg-surface-elevated text-ink border border-outline"
-          }`}
-        >
+    cells.push(
+      <button
+        key={day}
+        type="button"
+        onClick={() => setSelectedDate(dateStr)}
+        aria-label={labelParts.join(", ")}
+        aria-current={isToday ? "date" : undefined}
+        aria-pressed={isSelected}
+        className={[
+          styles.dayCell,
+          isToday ? styles.dayCellToday : "",
+          isSelected ? styles.dayCellSelected : "",
+        ].join(" ")}
+      >
+        <span className={`${styles.dayNumber} ${isToday ? styles.dayNumberToday : ""}`}>
           {day}
-        </div>
-
-        {status && !isLibur && (
-          <div className="flex items-center gap-1">
-            <span
-              className={`h-2 w-2 rounded-full sm:h-2.5 sm:w-2.5 ${status.dot}`}
-            />
-            <span className="text-[9px] font-semibold text-ink sm:text-[10px]">
-              {status.label}
-            </span>
-          </div>
+        </span>
+        {status && (
+          <span className={styles.statusLine}>
+            <span className={`${styles.statusDot} ${status.dot}`} aria-hidden="true" />
+            <span className={styles.statusLabel}>{status.label}</span>
+          </span>
         )}
-
-        {dayEvents.map((ev) => (
-          <div
-            key={ev.id}
-            className={`mt-auto rounded-flip7-sm px-1.5 py-0.5 text-[8px] font-bold leading-tight sm:text-[10px] ${
-              ev.tipe === "libur"
-                ? "bg-flip7-coral text-white shadow-flip7-coral-glow"
-                : "bg-teal text-white shadow-flip7-teal-glow"
-            } truncate`}
-          >
-            {ev.title}
-          </div>
-        ))}
-      </div>,
+        <span className={styles.chipList}>
+          {dayEvents.slice(0, 2).map((ev) => (
+            <span
+              key={ev.id}
+              className={`${styles.chip} ${ev.tipe === "libur" ? styles.chipLibur : styles.chipEvent}`}
+            >
+              {ev.title}
+            </span>
+          ))}
+          {dayEvents.length > 2 && (
+            <span className={styles.moreText}>+{dayEvents.length - 2} lagi</span>
+          )}
+        </span>
+        {dayEvents.length > 0 && (
+          <span className={styles.dotRow} aria-hidden="true">
+            {dayEvents.slice(0, 3).map((ev) => (
+              <span
+                key={ev.id}
+                className={`${styles.eventDot} ${ev.tipe === "libur" ? styles.eventDotLibur : styles.eventDotEvent}`}
+              />
+            ))}
+          </span>
+        )}
+      </button>,
     );
   }
+
+  const agendaItems = selectedInMonth
+    ? selectedEvents.map((ev) => ({ date: selectedDate, ev }))
+    : monthEvents;
 
   return (
     <div className={styles.wrapper}>
       <Card className={styles.card}>
-        <div className={styles.headerRow}>
-          <button onClick={prevMonth} className={styles.navButton}>
-            <ChevronLeft />
-          </button>
-          <h3 className={styles.title}>
+        <div className={styles.toolbar}>
+          <h3 className={styles.title} aria-live="polite">
             {MONTHS[month]} {year}
           </h3>
-          <button onClick={nextMonth} className={styles.navButton}>
-            <ChevronRight />
-          </button>
+          <div className={styles.toolbarNav}>
+            <button type="button" onClick={() => goMonth(-1)} className={styles.navButton} aria-label="Bulan sebelumnya">
+              <ChevronLeft aria-hidden="true" />
+            </button>
+            <button type="button" onClick={goToday} className={styles.todayButton}>
+              Hari Ini
+            </button>
+            <button type="button" onClick={() => goMonth(1)} className={styles.navButton} aria-label="Bulan berikutnya">
+              <ChevronRight aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
-        <div className={styles.dayHeader}>
+        <div className={styles.dayHeader} aria-hidden="true">
           {DAYS.map((d) => (
-            <div key={d} className={styles.dayHeaderText}>
-              {d}
-            </div>
+            <div key={d} className={styles.dayHeaderText}>{d}</div>
           ))}
         </div>
-        <div className="grid grid-cols-7 gap-1 sm:gap-2 mb-4">
-          {calendarCells}
+        <div className={styles.grid} role="group" aria-label={`Kalender ${MONTHS[month]} ${year}`}>
+          {cells}
         </div>
 
-        {/* Legend below calendar */}
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3 p-2 sm:p-3 bg-ocean-light/10 rounded-flip7-lg">
-          <div className="flex items-center gap-2">
-            <div className="h-3.5 w-3.5 sm:h-4 sm:w-4 rounded-full bg-leaf"></div>
-            <span className="text-[11px] sm:text-sm text-ink font-medium">
-              Hadir
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="h-3.5 w-3.5 sm:h-4 sm:w-4 rounded-full bg-[#6B7280]"></div>
-            <span className="text-[11px] sm:text-sm text-ink font-medium">
-              Telat
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="h-3.5 w-3.5 sm:h-4 sm:w-4 rounded-full bg-sun"></div>
-            <span className="text-[11px] sm:text-sm text-ink font-medium">
-              Izin
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="h-3.5 w-3.5 sm:h-4 sm:w-4 rounded-full bg-[#EC4899]"></div>
-            <span className="text-[11px] sm:text-sm text-ink font-medium">
-              Sakit
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="h-3.5 w-3.5 sm:h-4 sm:w-4 rounded-full bg-coral1"></div>
-            <span className="text-[11px] sm:text-sm text-ink font-medium">
-              Alfa
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="h-3.5 w-3.5 sm:h-4 sm:w-4 rounded-full bg-flip7-coral-dark"></div>
-            <span className="text-[11px] sm:text-sm text-ink font-medium">
-              Libur PKL
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="h-3.5 w-3.5 sm:h-4 sm:w-4 rounded-full bg-ocean-light"></div>
-            <span className="text-[11px] sm:text-sm text-ink font-medium">
-              Hari Ini
-            </span>
-          </div>
+        <div className={styles.legend} aria-label="Keterangan warna">
+          <span className={styles.legendItem}>
+            <span className={`${styles.eventDot} ${styles.eventDotLibur}`} aria-hidden="true" /> Libur PKL
+          </span>
+          <span className={styles.legendItem}>
+            <span className={`${styles.eventDot} ${styles.eventDotEvent}`} aria-hidden="true" /> Event
+          </span>
+          <span className={styles.legendItem}>
+            <span className={styles.legendToday} aria-hidden="true" /> Hari ini
+          </span>
+          <span className={styles.legendItem}>
+            <span className={styles.legendSelected} aria-hidden="true" /> Tanggal dipilih
+          </span>
+        </div>
+
+        <div className={styles.agenda}>
+          <h4 className={styles.agendaTitle}>
+            {selectedInMonth
+              ? `Agenda ${Number(selectedDate.slice(8, 10))} ${MONTHS[month]} ${year}`
+              : `Agenda ${MONTHS[month]} ${year}`}
+          </h4>
+          {selectedInMonth && selectedStatus && (
+            <p className={styles.agendaStatus}>
+              Status: <strong>{selectedStatus.label}</strong>
+            </p>
+          )}
+          {agendaItems.length === 0 ? (
+            <p className={styles.agendaEmpty}>
+              {selectedInMonth
+                ? "Tidak ada event di tanggal ini. Ketuk tanggal lain untuk melihat agendanya."
+                : `Belum ada event di ${MONTHS[month]} ${year}.`}
+            </p>
+          ) : (
+            <ul className={styles.agendaList}>
+              {agendaItems.map(({ date, ev }) => (
+                <li key={ev.id} className={styles.agendaItem}>
+                  <span
+                    className={`${styles.eventDot} ${ev.tipe === "libur" ? styles.eventDotLibur : styles.eventDotEvent}`}
+                    aria-hidden="true"
+                  />
+                  <span className={styles.agendaItemText}>
+                    <strong>{ev.title}</strong>
+                    <span className={styles.agendaItemMeta}>
+                      {ev.tipe === "libur" ? "Libur PKL" : "Event"} ·{" "}
+                      {Number(date.slice(8, 10))} {MONTHS[month]} {year}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </Card>
     </div>

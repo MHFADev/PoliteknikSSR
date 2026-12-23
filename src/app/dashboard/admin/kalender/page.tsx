@@ -49,18 +49,18 @@ const DEFAULT_EVENT_TYPES: EventTypeConfig[] = [
   {
     id: "libur",
     label: "Libur PKL",
-    color: "#22C55E",
-    bgColor: "rgba(34, 197, 94, 0.12)",
-    textColor: "#15803D",
-    dotColor: "#22C55E",
+    color: "#15803D",
+    bgColor: "#DCFCE7",
+    textColor: "#166534",
+    dotColor: "#15803D",
   },
   {
     id: "event",
     label: "Event",
-    color: "#3B82F6",
-    bgColor: "rgba(59, 130, 246, 0.12)",
-    textColor: "#1D4ED8",
-    dotColor: "#3B82F6",
+    color: "#2563EB",
+    bgColor: "#DBEAFE",
+    textColor: "#1E40AF",
+    dotColor: "#2563EB",
   },
 ];
 
@@ -147,6 +147,8 @@ export default function AdminKalenderPage() {
 
   // Selected event type in form
   const [selectedEventType, setSelectedEventType] = useState("event");
+  const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [presetDate, setPresetDate] = useState("");
 
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
@@ -197,6 +199,11 @@ export default function AdminKalenderPage() {
   function nextMonth() {
     setCurrentDate(new Date(year, month + 1));
   }
+  function goToday() {
+    const now = new Date();
+    setCurrentDate(now);
+    setSelectedDate(now.toISOString().slice(0, 10));
+  }
 
   const firstDay = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -215,7 +222,7 @@ export default function AdminKalenderPage() {
   });
 
   function getEventsForDate(dateStr: string) {
-    return eventMap.get(dateStr) ?? [];
+    return events.filter((ev) => ev.eventDate === dateStr);
   }
 
   function getEventTypeConfig(tipe: string): EventTypeConfig {
@@ -231,8 +238,9 @@ export default function AdminKalenderPage() {
     );
   }
 
-  function openAdd() {
+  function openAdd(date?: string) {
     setEditing(null);
+    setPresetDate(date ?? "");
     setSelectedStudent("");
     setSelectedEventType("event");
     setError(null);
@@ -372,10 +380,22 @@ export default function AdminKalenderPage() {
     const dayEvents = getEventsForDate(dateStr);
     const isToday = dateStr === todayStr;
 
+    const isSelected = dateStr === selectedDate;
     calendarCells.push(
       <div
         key={day}
-        className={`${styles.calendarCell} ${isToday ? styles.calendarCellToday : ""}`}
+        role="button"
+        tabIndex={0}
+        aria-label={`${day} ${MONTHS[month]} ${year}${isToday ? ", hari ini" : ""}${dayEvents.length ? `, ${dayEvents.length} event` : ""}`}
+        aria-pressed={isSelected}
+        onClick={() => setSelectedDate(dateStr)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setSelectedDate(dateStr);
+          }
+        }}
+        className={`${styles.calendarCell} ${isToday ? styles.calendarCellToday : ""} ${isSelected ? styles.calendarCellSelected : ""}`}
       >
         <div
           className={`${styles.calendarDayNumber} ${isToday ? styles.calendarDayToday : styles.calendarDayNormal}`}
@@ -386,8 +406,15 @@ export default function AdminKalenderPage() {
           {dayEvents.slice(0, 2).map((ev) => {
             const typeConfig = getEventTypeConfig(ev.tipe);
             return (
-              <div
+              <button
                 key={ev.id}
+                type="button"
+                title={ev.title}
+                aria-label={`Edit event ${ev.title}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openEdit(ev);
+                }}
                 className={styles.calendarEventItem}
                 style={{
                   background: typeConfig.bgColor,
@@ -395,21 +422,7 @@ export default function AdminKalenderPage() {
                 }}
               >
                 <span className="truncate block">{ev.title}</span>
-                <div className={styles.eventActions}>
-                  <button
-                    onClick={() => openEdit(ev)}
-                    className={styles.eventActionBtn}
-                  >
-                    <Edit className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                  </button>
-                  <button
-                    onClick={() => handleDelete(ev.id)}
-                    className={styles.eventActionBtn}
-                  >
-                    <Trash2 className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-danger" />
-                  </button>
-                </div>
-              </div>
+              </button>
             );
           })}
           {dayEvents.length > 2 && (
@@ -437,7 +450,7 @@ export default function AdminKalenderPage() {
           >
             <Tag className="h-4 w-4" /> Kelola Tipe
           </Button>
-          <Button onClick={openAdd} className={styles.addBtn}>
+          <Button onClick={() => openAdd()} className={styles.addBtn}>
             <Plus className="h-4 w-4" /> Tambah Event
           </Button>
         </div>
@@ -466,15 +479,20 @@ export default function AdminKalenderPage() {
 
       <Card>
         <div className={styles.calendarNav}>
-          <Button variant="ghost" onClick={prevMonth}>
-            <ChevronLeft className="h-5 w-5" />
-          </Button>
-          <h3 className={styles.calendarNavTitle}>
+          <div className={styles.calendarNavGroup}>
+            <Button variant="ghost" onClick={prevMonth} aria-label="Bulan sebelumnya">
+              <ChevronLeft className="h-5 w-5" />
+            </Button>
+            <Button variant="ghost" onClick={goToday}>
+              Hari Ini
+            </Button>
+            <Button variant="ghost" onClick={nextMonth} aria-label="Bulan berikutnya">
+              <ChevronRight className="h-5 w-5" />
+            </Button>
+          </div>
+          <h3 className={styles.calendarNavTitle} aria-live="polite">
             {MONTHS[month]} {year}
           </h3>
-          <Button variant="ghost" onClick={nextMonth}>
-            <ChevronRight className="h-5 w-5" />
-          </Button>
         </div>
 
         <div className={styles.dayHeaders}>
@@ -486,12 +504,71 @@ export default function AdminKalenderPage() {
         </div>
 
         {loading ? (
-          <div className={styles.loadingSpinner}>
+          <div className={styles.loadingSpinner} role="status" aria-label="Memuat kalender">
             <Loader2 className="h-6 w-6 animate-spin text-steel" />
           </div>
         ) : (
           <div className={styles.calendarGrid}>{calendarCells}</div>
         )}
+
+        <div className={styles.agenda}>
+          <div className={styles.agendaHeader}>
+            <h4 className={styles.agendaTitle}>
+              Agenda {Number(selectedDate.slice(8, 10))}{" "}
+              {MONTHS[Number(selectedDate.slice(5, 7)) - 1]}{" "}
+              {selectedDate.slice(0, 4)}
+            </h4>
+            <Button variant="ghost" onClick={() => openAdd(selectedDate)}>
+              <Plus className="h-4 w-4" /> Tambah di tanggal ini
+            </Button>
+          </div>
+          {getEventsForDate(selectedDate).length === 0 ? (
+            <p className={styles.agendaEmpty}>
+              Tidak ada event di tanggal ini. Ketuk tanggal lain, atau tambah
+              event baru di tanggal ini.
+            </p>
+          ) : (
+            <ul className={styles.agendaList}>
+              {getEventsForDate(selectedDate).map((ev) => {
+                const typeConfig = getEventTypeConfig(ev.tipe);
+                return (
+                  <li key={ev.id} className={styles.agendaItem}>
+                    <span
+                      className={styles.legendDot}
+                      style={{ background: typeConfig.dotColor }}
+                      aria-hidden="true"
+                    />
+                    <span className={styles.agendaItemText}>
+                      <strong>{ev.title}</strong>
+                      <span className={styles.agendaItemMeta}>
+                        {typeConfig.label}
+                        {ev.endDate ? ` · sampai ${formatDate(ev.endDate)}` : ""}
+                      </span>
+                    </span>
+                    <span className={styles.agendaActions}>
+                      <button
+                        type="button"
+                        onClick={() => openEdit(ev)}
+                        className={styles.eventListActionBtn}
+                        aria-label={`Edit event ${ev.title}`}
+                      >
+                        <Edit className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(ev.id)}
+                        className={styles.eventListActionBtn}
+                        aria-label={`Hapus event ${ev.title}`}
+                      >
+                        <Trash2 className="h-4 w-4 text-danger" />
+                      </button>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
       </Card>
 
       <div className={styles.legendContainer}>
@@ -513,6 +590,7 @@ export default function AdminKalenderPage() {
             <div className={styles.searchWrapper}>
               <Search className={styles.searchIcon} />
               <input
+                aria-label="Cari event atau siswa"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Cari event atau siswa..."
@@ -527,7 +605,7 @@ export default function AdminKalenderPage() {
               <Loader2 className="h-5 w-5 animate-spin text-steel" />
             </div>
           ) : events.length === 0 ? (
-            <p className={styles.emptyText}>Belum ada event.</p>
+            <p className={styles.emptyText}>Belum ada event. Tambah event pertama lewat tombol &quot;Tambah Event&quot; di atas, atau ketuk tanggal di kalender.</p>
           ) : (
             events.map((ev) => {
               const typeConfig = getEventTypeConfig(ev.tipe);
@@ -615,7 +693,7 @@ export default function AdminKalenderPage() {
                 name="event_date"
                 type="date"
                 required
-                defaultValue={editing?.eventDate ?? ""}
+                defaultValue={editing?.eventDate ?? presetDate}
                 className={styles.formInput}
               />
             </div>

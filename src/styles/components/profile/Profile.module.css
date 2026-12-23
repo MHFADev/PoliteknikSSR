@@ -245,3 +245,15 @@
     padding: 0.5rem 0.625rem;
   }
 }
+
+/* ── Rombak profile ── */
+.formInput { min-height: 48px; font-size: 16px; border-radius: var(--radius, 10px); border-color: var(--input-border, #8fa3ba); }
+.formInput::placeholder { color: #64748b; opacity: 1; }
+.formInputDisabled { color: var(--muted-foreground, #475569); }
+.formActions { flex-wrap: wrap; gap: 10px; }
+.formActions button { min-height: 48px; }
+.successMsg, .errorMsg, .infoBox { font-size: 14px; line-height: 1.55; }
+@media (max-width: 560px) {
+  .formActions { flex-direction: column; align-items: stretch; }
+  .formActions button { width: 100%; }
+}

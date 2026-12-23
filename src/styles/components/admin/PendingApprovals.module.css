@@ -101,3 +101,8 @@
     width: 100%;
   }
 }
+/* === UIUX rapih 2026-12-23 === */
+.item{flex-wrap:wrap;gap:.75rem}.itemInfo{min-width:0;flex:1 1 200px}
+.itemName,.itemEmail,.itemMeta{overflow-wrap:anywhere}.itemEmail{font-size:.8125rem}
+.itemActions{display:flex;gap:.5rem;flex-wrap:wrap}.itemActions button{flex:1 1 auto;min-height:44px}
+.empty,.error{font-size:.875rem}.error{color:#b91c1c}

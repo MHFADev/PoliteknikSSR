@@ -1,0 +1,54 @@
+.viewport {
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: var(--z-toast, 80);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(380px, calc(100vw - 32px));
+}
+@media (max-width: 640px) {
+  .viewport {
+    left: 16px;
+    right: 16px;
+    /* Di atas bottom nav HP */
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    max-width: none;
+  }
+}
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 12px 12px 14px;
+  border-radius: var(--radius, 10px);
+  border: 1px solid var(--border, #e2e8f0);
+  background: var(--card, #fff);
+  color: var(--foreground, #0f172a);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+  font-size: 14px;
+  line-height: 1.45;
+  animation: toastIn 0.22s ease-out;
+}
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast { animation: none; }
+}
+.success { border-left: 4px solid #15803d; }
+.success .icon { color: #15803d; }
+.error { border-left: 4px solid #dc2626; }
+.error .icon { color: #dc2626; }
+.icon { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; }
+.text { flex: 1; min-width: 0; font-weight: 550; }
+.close {
+  width: 32px; height: 32px; margin: -6px -4px -6px 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: none; background: transparent; border-radius: 8px;
+  color: var(--muted-foreground, #475569); cursor: pointer; flex-shrink: 0;
+}
+.close .icon { color: inherit; margin: 0; }
+.close:hover { background: var(--secondary, #f1f5f9); }

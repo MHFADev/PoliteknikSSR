@@ -68,7 +68,7 @@ export function Card({
   return (
     <div
       className={cn(
-        "p-5 sm:p-6",
+        "p-4 sm:p-6",
         variantBgClass[variant],
         variantClasses[variant],
         className,
@@ -93,8 +93,8 @@ interface CardHeaderProps {
 
 export function CardHeader({ title, subtitle, action, icon }: CardHeaderProps) {
   return (
-    <div className="flex items-start justify-between gap-4 mb-4">
-      <div className="flex items-start gap-3">
+    <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
+      <div className="flex min-w-0 items-start gap-3">
         {icon && <div className="shrink-0 text-sky">{icon}</div>}
         <div>
           {title && (

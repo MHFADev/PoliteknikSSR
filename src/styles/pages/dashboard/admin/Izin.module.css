@@ -61,3 +61,8 @@
   font-size: 0.875rem;
   color: var(--color-mist-dim, #64748B);
 }
+/* === UIUX rapih 2026-12-23 === */
+.historyItem{gap:.75rem}.historyItemInfo{min-width:0;flex:1}
+.historyItemName,.historyItemDetail{overflow-wrap:anywhere}.historyItemDetail{font-size:.8125rem}
+.emptyState{color:var(--color-ink-muted,#475569)}
+@media(max-width:640px){.historyList{max-height:none;overflow:visible}}

@@ -25,4 +25,13 @@
 .input { padding: 0.5rem 0.75rem; border: 1px solid #CBD5E1; border-radius: 0.5rem; font-size: 0.875rem; outline: none; width: 120px; transition: border-color 0.15s; text-align: center; }
 .input:focus { border-color: #2563EB; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
 
-.empty { text-align: center; padding: 2rem; color: #94A3B8; font-size: 0.875rem; }
+.empty { text-align: center; padding: 2rem; color: #64748b; font-size: 0.875rem; }
+/* === UIUX rapih 2026-12-23 === */
+.btnIcon{width:44px;height:44px}.btnPrimary{min-height:44px;font-size:.875rem}
+.input{min-height:48px;font-size:16px;width:min(160px,100%)}
+.toastClose{min-width:44px;min-height:44px}
+.toastSuccess{color:#166534}.toastError{color:#b91c1c}
+.item{flex-wrap:wrap;gap:.5rem;background:var(--bg-card,#fff)}.nama{color:var(--color-ink,#0f172a);overflow-wrap:anywhere}
+.pageHeader h1{color:var(--color-ink,#0f172a)}.pageHeader p{color:var(--color-ink-muted,#475569)}
+.empty{color:var(--color-ink-muted,#475569)}
+.addRow,.editRow{flex-wrap:wrap}

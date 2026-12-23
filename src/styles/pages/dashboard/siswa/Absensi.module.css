@@ -85,3 +85,7 @@
     padding: 0.5rem 0;
   }
 }
+/* === UIUX rapih 2026-12-23 === */
+.gpsSuccess{color:#166534}.gpsError{color:#b91c1c}.gpsWarning{color:#92400e}.gpsLoading{color:#1d4ed8}
+.gpsBanner{flex-wrap:wrap;font-size:.875rem}
+@media(max-width:768px){.pageHeader p{font-size:.875rem}.pageHeader h1{font-size:1.25rem}}

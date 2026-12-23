@@ -39,3 +39,7 @@
   color: var(--color-ink-muted, #94a3b8);
   text-align: center;
 }
+/* === UIUX rapih 2026-12-23 === */
+.qrPlaceholder{width:min(18rem,100%);height:auto;aspect-ratio:1}
+.qrImage{max-width:100%;height:auto}.qrDisplay{max-width:100%}
+.helperText{font-size:.8125rem;color:var(--color-ink-muted,#475569)}

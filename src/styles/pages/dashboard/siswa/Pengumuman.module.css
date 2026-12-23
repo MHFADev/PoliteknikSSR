@@ -89,3 +89,7 @@
   font-size: 0.75rem;
   color: var(--color-mist-dim, #64748B);
 }
+/* === UIUX rapih 2026-12-23 === */
+.announcementBody,.announcementContent{overflow-wrap:anywhere;min-width:0}
+.announcementDate{font-size:.75rem;color:var(--color-ink-muted,#475569)}
+.emptyState{color:var(--color-ink-muted,#475569)}

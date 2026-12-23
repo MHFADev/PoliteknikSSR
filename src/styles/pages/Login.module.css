@@ -19,7 +19,7 @@
   --hero-mid: #1a3a6b;
   --hero-end: #2563eb;
 
-  min-height: 100vh;
+  min-height: 100dvh;
   min-height: 100dvh;
   display: flex;
   font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
@@ -35,7 +35,7 @@
   flex-direction: column;
   justify-content: space-between;
   width: 45%;
-  min-height: 100vh;
+  min-height: 100dvh;
   color: #ffffff;
   overflow: hidden;
   background: linear-gradient(
@@ -362,7 +362,7 @@
   align-items: center;
   justify-content: center;
   padding: clamp(24px, 5vw, 48px);
-  min-height: 100vh;
+  min-height: 100dvh;
   position: relative;
   overflow: hidden;
 }
@@ -796,7 +796,7 @@
     display: none;
   }
   .formSection {
-    min-height: 100vh;
+    min-height: 100dvh;
     min-height: 100dvh;
     padding: clamp(28px, 6vw, 48px) clamp(20px, 5vw, 32px);
   }
@@ -819,7 +819,7 @@
     display: block;
   }
   .formSection {
-    min-height: 100vh;
+    min-height: 100dvh;
     min-height: 100dvh;
     padding: clamp(32px, 5vw, 64px);
   }
@@ -842,4 +842,31 @@
     padding: clamp(40px, 4vw, 64px);
     padding-bottom: clamp(110px, 10vw, 140px);
   }
+}
+
+/* ── Rombak UI/UX auth ── */
+.formBgGrid, .formBgGlow, .formBgGlow2, .heroOrb { display: none; }
+.formSection { padding: clamp(20px, 5vw, 48px); }
+.formLogoMobile img { height: 64px; max-width: 220px; object-fit: contain; }
+@media (min-width: 1024px) {
+  /* Logo sudah ada di hero kiri; jangan dobel di form */
+  .formLogoMobile { display: none; }
+  .formHeader { margin-bottom: 28px; }
+}
+.label { font-size: 14px; }
+.input { height: 52px; font-size: 16px; border-radius: var(--radius-lg, 14px); }
+.input::placeholder { color: #64748b; opacity: 1; }
+.input:focus { transform: none; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25); }
+.toggleBtn { width: 44px; height: 44px; right: 4px; }
+.forgotLink { min-height: 44px; padding: 0 4px; font-size: 14px; }
+.submitBtn { height: 52px; border-radius: var(--radius-lg, 14px); background: var(--primary, #2563eb); }
+.submitBtn::before { display: none; }
+.heroCarouselBtn { width: 44px; height: 44px; }
+.heroDot { min-width: 24px; min-height: 24px; background-clip: content-box; padding: 8px 4px; box-sizing: border-box; }
+.errorBox, .successBox, .gpsInfo { font-size: 14px; line-height: 1.55; }
+.successBox { color: #166534; }
+@media (max-width: 480px) {
+  .formSection { align-items: flex-start; padding: 20px 16px calc(28px + env(safe-area-inset-bottom, 0px)); }
+  .formHeader { margin-bottom: 24px; }
+  .formLogoMobile { margin-bottom: 20px; }
 }

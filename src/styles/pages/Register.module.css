@@ -19,7 +19,7 @@
   --hero-mid: #2563eb;
   --hero-end: #3b82f6;
 
-  min-height: 100vh;
+  min-height: 100dvh;
   min-height: 100dvh;
   display: flex;
   font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
@@ -35,7 +35,7 @@
   flex-direction: column;
   justify-content: space-between;
   width: 45%;
-  min-height: 100vh;
+  min-height: 100dvh;
   color: #ffffff;
   overflow: hidden;
   background: linear-gradient(160deg, var(--hero-start) 0%, var(--hero-mid) 55%, var(--hero-end) 100%);
@@ -251,7 +251,7 @@
   align-items: center;
   justify-content: center;
   padding: clamp(24px, 5vw, 48px);
-  min-height: 100vh;
+  min-height: 100dvh;
   overflow-y: auto;
 }
 
@@ -755,7 +755,7 @@
     display: none;
   }
   .formSection {
-    min-height: 100vh;
+    min-height: 100dvh;
     min-height: 100dvh;
     padding: clamp(24px, 6vw, 40px) clamp(20px, 5vw, 32px);
   }
@@ -776,7 +776,7 @@
     display: block;
   }
   .formSection {
-    min-height: 100vh;
+    min-height: 100dvh;
     min-height: 100dvh;
     padding: clamp(32px, 5vw, 60px);
   }
@@ -799,3 +799,31 @@
     padding: clamp(40px, 4vw, 64px);
   }
 }
+
+/* ── Rombak UI/UX auth ── */
+.formLogoMobile img { height: 56px; max-width: 200px; object-fit: contain; }
+@media (min-width: 1024px) {
+  .formLogoMobile { display: none; }
+}
+.label { font-size: 14px; }
+.input { min-height: 52px; font-size: 16px; border-radius: var(--radius-lg, 14px); }
+.input::placeholder { color: #64748b; opacity: 1; }
+.toggleBtn { width: 44px; height: 44px; }
+.heroCarouselBtn { width: 44px; height: 44px; }
+.heroDot { min-width: 24px; min-height: 24px; background-clip: content-box; padding: 8px 4px; box-sizing: border-box; }
+@media (max-width: 640px) {
+  .fieldRow { flex-direction: column; }
+  .formSection { padding: 20px 16px calc(28px + env(safe-area-inset-bottom, 0px)); }
+}
+.roleOption { min-height: 88px; justify-content: center; border-radius: var(--radius-lg, 14px); }
+.roleOption:has(.roleInput:focus-visible) { outline: 3px solid var(--ring, #2563eb); outline-offset: 2px; }
+.roleDesc { font-size: 12.5px; line-height: 1.45; }
+.checkboxWrapper { min-height: 44px; align-items: flex-start; padding-top: 4px; }
+.checkbox { width: 22px; height: 22px; margin-top: 1px; }
+.checkboxLabel { font-size: 14px; line-height: 1.55; }
+.fieldError, .emailWarning { font-size: 13px; line-height: 1.5; }
+.emailWarning { color: #92400e; }
+.submitBtn { height: 52px; background: var(--primary, #2563eb); box-shadow: none; border-radius: var(--radius-lg, 14px); }
+.submitBtn::after { display: none; }
+.submitBtn:hover:not(:disabled) { transform: none; box-shadow: var(--shadow-sm); filter: none; background: var(--primary-hover, #1d4ed8); }
+.select { min-height: 52px; font-size: 16px; border-radius: var(--radius-lg, 14px); }

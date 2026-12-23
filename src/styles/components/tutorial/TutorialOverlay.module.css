@@ -1,337 +1,442 @@
+/* Tutorial quest ala game — tokens hasil rombak UI (shadcn-style),
+   identitas SSR dipertahankan, tanpa gradient generik. */
+
 .overlay {
   position: fixed;
   inset: 0;
-  z-index: 9999;
+  z-index: var(--z-tutorial, 70);
   pointer-events: none;
+  font-variant-numeric: tabular-nums;
 }
 
-/* ── Backdrop ── */
+/* ── Backdrop: 4 potong mengelilingi lubang spotlight ── */
 .backdrop {
   position: fixed;
-  background: rgba(2, 6, 23, 0.6);
-  backdrop-filter: blur(3px);
+  background: rgba(2, 6, 23, 0.62);
   pointer-events: auto;
+  z-index: 0;
 }
 
-/* ── Spotlight glow ── */
-.spotlight {
-  position: fixed;
-  border-radius: 14px;
-  pointer-events: none;
-  background: radial-gradient(ellipse, rgba(59, 130, 246, 0.12) 0%, transparent 70%);
-  animation: spotlightPulse 2.5s ease-in-out infinite;
-}
-
-@keyframes spotlightPulse {
-  0%, 100% { opacity: 0.7; filter: blur(8px); }
-  50% { opacity: 1; filter: blur(12px); }
-}
-
-/* ── Highlight ring ── */
+/* ── Ring spotlight ── */
 .highlight {
   position: fixed;
-  border: 2.5px solid rgba(255, 255, 255, 0.9);
-  border-radius: 12px;
+  border: 2.5px solid #fff;
+  border-radius: 14px;
   pointer-events: none;
-  z-index: 10;
+  z-index: 1;
   box-shadow:
-    0 0 0 1px rgba(59, 130, 246, 0.4),
-    0 0 20px rgba(59, 130, 246, 0.25),
-    inset 0 0 12px rgba(59, 130, 246, 0.08);
-  animation: ringPulse 2s ease-in-out infinite;
+    0 0 0 2px var(--primary, #2563eb),
+    0 0 0 6px rgba(37, 99, 235, 0.25),
+    0 10px 28px rgba(2, 6, 23, 0.35);
+  animation: ringPulse 1.8s ease-in-out infinite;
+}
+
+.highlightSuccess {
+  border-color: #fff;
+  box-shadow:
+    0 0 0 2px var(--color-success, #047857),
+    0 0 0 7px rgba(4, 120, 87, 0.3),
+    0 10px 28px rgba(2, 6, 23, 0.35);
+  animation: none;
 }
 
 @keyframes ringPulse {
   0%, 100% {
     box-shadow:
-      0 0 0 1px rgba(59, 130, 246, 0.4),
-      0 0 20px rgba(59, 130, 246, 0.25),
-      inset 0 0 12px rgba(59, 130, 246, 0.08);
+      0 0 0 2px var(--primary, #2563eb),
+      0 0 0 5px rgba(37, 99, 235, 0.22),
+      0 10px 28px rgba(2, 6, 23, 0.35);
   }
   50% {
     box-shadow:
-      0 0 0 2px rgba(59, 130, 246, 0.5),
-      0 0 32px rgba(59, 130, 246, 0.35),
-      inset 0 0 16px rgba(59, 130, 246, 0.12);
+      0 0 0 2px var(--primary, #2563eb),
+      0 0 0 9px rgba(37, 99, 235, 0.32),
+      0 10px 28px rgba(2, 6, 23, 0.35);
   }
 }
 
-/* ── Tooltip card ── */
-.tooltipCard {
-  width: 360px;
-  max-width: 88vw;
-  background: #fff;
-  border-radius: 16px;
-  box-shadow:
-    0 20px 60px rgba(0, 0, 0, 0.18),
-    0 4px 12px rgba(0, 0, 0, 0.06),
-    0 0 0 1px rgba(0, 0, 0, 0.04);
-  overflow: hidden;
+/* ── Ikon tangan menunjuk target ── */
+.pointerHint {
+  position: fixed;
+  z-index: 1;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--primary, #2563eb);
+  color: #fff;
+  pointer-events: none;
+  box-shadow: 0 8px 20px rgba(2, 6, 23, 0.35);
+  animation: pointerBob 1.15s ease-in-out infinite;
 }
 
-/* ── Arrow ── */
+@keyframes pointerBob {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(-4px, -5px); }
+}
+
+/* ── Kartu quest ── */
+.tooltipCard {
+  width: 360px;
+  max-width: calc(100vw - 24px);
+  background: var(--card, #fff);
+  color: var(--foreground, #0f172a);
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: var(--radius-xl, 18px);
+  box-shadow:
+    0 24px 60px rgba(2, 6, 23, 0.32),
+    0 4px 14px rgba(2, 6, 23, 0.12);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  outline: none;
+}
+
+.tooltipCard:focus-visible {
+  /* Fokus programatik ke kartu: indikator cukup bayangan kartu,
+     ring tebal hanya untuk tombol di dalamnya. */
+  outline: none;
+}
+
 .arrow {
   position: absolute;
   width: 14px;
   height: 14px;
-  background: #fff;
-  box-shadow: 2px -2px 4px rgba(0, 0, 0, 0.04);
+  background: var(--card, #fff);
+  border-right: 1px solid var(--border, #e2e8f0);
+  border-bottom: 1px solid var(--border, #e2e8f0);
   z-index: 1;
+  pointer-events: none;
 }
 
-.arrow_left {
-  border-left: none;
-  border-bottom: none;
-  box-shadow: 3px 3px 6px rgba(0, 0, 0, 0.06);
-}
-
-.arrow_right {
-  border-right: none;
-  border-top: none;
-  box-shadow: -3px -3px 6px rgba(0, 0, 0, 0.06);
-}
-
-.arrow_top {
-  border-top: none;
-  border-left: none;
-  box-shadow: 3px 3px 6px rgba(0, 0, 0, 0.06);
-}
-
-.arrow_bottom {
-  border-bottom: none;
-  border-right: none;
-  box-shadow: -3px -3px 6px rgba(0, 0, 0, 0.06);
-}
-
-/* ── Progress bar ── */
+/* ── Progress misi ── */
 .progressBar {
-  height: 3px;
-  background: #e2e8f0;
+  height: 5px;
+  background: var(--muted, #f4f6fb);
   width: 100%;
 }
 
 .progressFill {
   height: 100%;
-  background: linear-gradient(90deg, #2563eb, #7c3aed);
-  border-radius: 0 2px 2px 0;
+  background: var(--primary, #2563eb);
+  border-radius: 0 3px 3px 0;
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* ── Header ── */
 .header {
-  padding: 16px 20px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px 0 20px;
 }
 
 .dots {
   display: flex;
   gap: 5px;
   align-items: center;
+  flex-wrap: wrap;
 }
 
 .dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
   transition: all 0.3s ease;
 }
 
 .dotActive {
-  background: #2563eb;
-  transform: scale(1.3);
-  box-shadow: 0 0 8px rgba(37, 99, 235, 0.5);
+  background: var(--primary, #2563eb);
+  width: 18px;
 }
 
-.dotDone {
-  background: #93c5fd;
-}
-
-.dotInactive {
-  background: #e2e8f0;
-}
+.dotDone { background: var(--color-sky-bright, #60a5fa); }
+.dotInactive { background: var(--border, #e2e8f0); }
 
 .closeBtn {
+  width: var(--touch-min, 44px);
+  height: var(--touch-min, 44px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: none;
   border: none;
   cursor: pointer;
-  padding: 6px;
-  color: #94a3b8;
-  border-radius: 8px;
-  transition: all 0.15s;
-  line-height: 1;
+  color: var(--muted-foreground, #475569);
+  border-radius: var(--radius, 10px);
+  flex-shrink: 0;
 }
 
-.closeBtn:hover {
-  background: #f1f5f9;
-  color: #475569;
-}
+.closeBtn:hover { background: var(--secondary, #f1f5f9); }
 
-/* ── Body ── */
-.body {
-  padding: 0 20px;
-}
+/* ── Isi kartu ── */
+.body { padding: 2px 20px 0; }
 
 .pageLabel {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-size: 0.625rem;
-  font-weight: 700;
-  color: #2563eb;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  font-size: 11.5px;
+  font-weight: 750;
+  color: var(--accent-foreground, #1d4ed8);
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  margin-bottom: 6px;
-  background: rgba(37, 99, 235, 0.06);
-  padding: 3px 8px;
-  border-radius: 6px;
+  letter-spacing: 0.06em;
+  margin-bottom: 8px;
+  background: var(--accent, #dbeafe);
+  padding: 5px 9px;
+  border-radius: 999px;
 }
 
 .pageLabelSub {
   font-weight: 600;
-  color: #64748b;
+  color: var(--muted-foreground, #475569);
   text-transform: none;
   letter-spacing: 0;
 }
 
 .title {
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: #0f172a;
-  margin-bottom: 6px;
-  line-height: 1.35;
+  font-size: 17.5px;
+  font-weight: 750;
+  letter-spacing: -0.012em;
+  color: var(--foreground, #0f172a);
+  margin: 0 0 6px;
+  line-height: 1.3;
 }
 
 .desc {
-  font-size: 0.8125rem;
-  color: #475569;
-  line-height: 1.65;
-  margin-bottom: 10px;
+  font-size: 14px;
+  color: var(--muted-foreground, #475569);
+  line-height: 1.62;
+  margin: 0 0 12px;
+}
+
+/* ── Petunjuk aksi: bagian paling menonjol di langkah quest ── */
+.actionHint {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border: 1.5px solid var(--primary, #2563eb);
+  border-radius: var(--radius-lg, 14px);
+  background: var(--accent, #dbeafe);
+  color: var(--foreground, #0f172a);
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.actionHintIcon {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  color: var(--primary, #2563eb);
+  animation: pointerBob 1.15s ease-in-out infinite;
+}
+
+.actionHintSub {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--muted-foreground, #475569);
 }
 
 .counter {
-  font-size: 0.6875rem;
-  color: #94a3b8;
-  margin-bottom: 6px;
-  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-foreground, #475569);
+  margin-bottom: 4px;
 }
 
-/* ── Actions ── */
+/* ── Tombol ── */
 .actions {
   display: flex;
   gap: 8px;
-  padding: 4px 20px 16px;
+  padding: 10px 16px calc(14px + env(safe-area-inset-bottom, 0px)) 20px;
   align-items: center;
+  flex-wrap: wrap;
+}
+
+.actionsRight {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.skipBtn,
+.prevBtn,
+.nextBtn,
+.dangerBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--touch-min, 44px);
+  padding: 0 16px;
+  border-radius: var(--radius, 10px);
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+  white-space: nowrap;
 }
 
 .skipBtn {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 7px 12px;
-  border-radius: 8px;
-  border: 1px solid #e2e8f0;
-  background: #fff;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #94a3b8;
-  cursor: pointer;
-  transition: all 0.15s;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted-foreground, #475569);
+  padding: 0 10px;
 }
 
-.skipBtn:hover {
-  background: #f8fafc;
-  color: #64748b;
-  border-color: #cbd5e1;
-}
+.skipBtn:hover { background: var(--secondary, #f1f5f9); }
 
 .prevBtn {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 7px 12px;
-  border-radius: 8px;
-  border: 1px solid #e2e8f0;
-  background: #fff;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #475569;
-  cursor: pointer;
-  transition: all 0.15s;
+  border: 1px solid var(--border, #e2e8f0);
+  background: var(--card, #fff);
+  color: var(--foreground, #0f172a);
 }
 
-.prevBtn:hover {
-  background: #f8fafc;
-  border-color: #cbd5e1;
-}
+.prevBtn:hover:not(:disabled) { background: var(--secondary, #f1f5f9); }
 
 .nextBtn {
+  border: 1px solid var(--primary, #2563eb);
+  background: var(--primary, #2563eb);
+  color: var(--primary-foreground, #fff);
+}
+
+.nextBtn:hover:not(:disabled) { background: var(--primary-hover, #1d4ed8); }
+
+.dangerBtn {
+  border: 1px solid var(--color-danger, #be123c);
+  background: var(--color-danger, #be123c);
+  color: #fff;
+}
+
+.skipBtn:focus-visible,
+.prevBtn:focus-visible,
+.nextBtn:focus-visible,
+.dangerBtn:focus-visible,
+.closeBtn:focus-visible,
+.skipLink:focus-visible {
+  outline: 3px solid var(--ring, #2563eb);
+  outline-offset: 2px;
+}
+
+.prevBtn:disabled,
+.nextBtn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.skipLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min, 44px);
+  padding: 0 8px;
+  margin-top: 4px;
+  background: none;
+  border: none;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--muted-foreground, #475569);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ── Sukses / konfirmasi / fallback ── */
+.successBox {
   display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 7px 16px;
-  border-radius: 8px;
-  border: none;
-  background: linear-gradient(135deg, #2563eb, #4f46e5);
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #fff;
-  cursor: pointer;
-  transition: all 0.2s;
-  margin-left: auto;
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+  gap: 14px;
+  padding: 20px;
 }
 
-.nextBtn:hover {
-  background: linear-gradient(135deg, #1d4ed8, #4338ca);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 16px rgba(37, 99, 235, 0.35);
+.successIcon {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  color: var(--color-success, #047857);
 }
 
-.nextBtn:active {
-  transform: translateY(0);
+.confirmBox { padding: 20px; }
+
+.confirmActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
 }
 
-/* ── Loading ── */
-.loadingOverlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(2, 6, 23, 0.65);
-  backdrop-filter: blur(4px);
-  z-index: 9999;
+.missingIcon {
+  width: 48px;
+  height: 48px;
   display: flex;
   align-items: center;
   justify-content: center;
-  pointer-events: auto;
+  border-radius: 999px;
+  background: var(--muted, #f4f6fb);
+  color: var(--muted-foreground, #475569);
+  margin-bottom: 12px;
 }
 
-.loadingContent {
-  display: flex;
-  flex-direction: column;
+/* ── Pill seeking ── */
+.seekingPill {
+  position: fixed;
+  left: 50%;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 3;
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  padding: 11px 18px;
+  border-radius: 999px;
+  background: var(--card, #fff);
+  color: var(--foreground, #0f172a);
+  border: 1px solid var(--border, #e2e8f0);
+  box-shadow: 0 14px 36px rgba(2, 6, 23, 0.3);
+  font-size: 14px;
+  font-weight: 650;
+  pointer-events: none;
+  white-space: nowrap;
 }
 
 .spinner {
-  width: 32px;
-  height: 32px;
-  border: 3px solid rgba(255, 255, 255, 0.12);
-  border-top-color: #fff;
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid var(--border, #e2e8f0);
+  border-top-color: var(--primary, #2563eb);
   border-radius: 50%;
   animation: spin 0.65s linear infinite;
-}
-
-.loadingText {
-  font-size: 0.8rem;
-  color: rgba(255, 255, 255, 0.7);
-  font-weight: 500;
+  flex-shrink: 0;
 }
 
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
 
-/* ── Mobile responsive ── */
+/* ── HP: kartu bottom-sheet, tidak menutup bottom nav ── */
 @media (max-width: 640px) {
   .tooltipCard {
     width: auto;
-    margin: 0 16px;
+    border-radius: var(--radius-xl, 18px);
   }
+  .body { padding: 2px 18px 0; }
+  .header { padding: 10px 12px 0 18px; }
+  .actions { padding: 8px 14px calc(12px + env(safe-area-inset-bottom, 0px)) 16px; }
+  .title { font-size: 17px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .highlight,
+  .pointerHint,
+  .actionHintIcon,
+  .spinner {
+    animation: none;
+  }
+  .progressFill { transition: none; }
 }

@@ -10,8 +10,10 @@ interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
   error?: string;
 }
 
-export function Select({ label, error, className, ...props }: SelectProps) {
-  const id = useId();
+export function Select({ label, error, className, id: idProp, ...props }: SelectProps) {
+  const autoId = useId();
+  const id = idProp ?? autoId;
+  const errorId = `${id}-error`;
 
   return (
     <div className={styles.selectWrapper}>
@@ -22,13 +24,15 @@ export function Select({ label, error, className, ...props }: SelectProps) {
       )}
       <div className={styles.selectContainer}>
         <select
-          id={id}
-          className={cn(styles.select, className)}
           {...props}
+          id={id}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
+          className={cn(styles.select, error && styles.selectBorderError, className)}
         />
         <ChevronDown className={styles.selectIcon} />
       </div>
-      {error && <p className={styles.selectError}>{error}</p>}
+      {error && <p id={errorId} role="alert" className={styles.selectError}>{error}</p>}
     </div>
   );
 }

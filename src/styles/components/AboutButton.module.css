@@ -5,7 +5,7 @@
 .overlay {
   position: fixed;
   inset: 0;
-  z-index: 9999;
+  z-index: var(--z-tutorial, 70);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -75,7 +75,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.625rem;
+  font-size: 0.6875rem;
   font-weight: 700;
   color: #2563eb;
   text-transform: uppercase;

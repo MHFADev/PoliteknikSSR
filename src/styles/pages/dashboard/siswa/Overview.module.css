@@ -93,7 +93,7 @@
 }
 
 .announcementDate {
-  font-size: 0.625rem;
+  font-size: 0.6875rem;
   color: var(--color-ink-subtle, #94A3B8);
   white-space: nowrap;
   flex-shrink: 0;
@@ -205,3 +205,8 @@
     font-size: 0.75rem;
   }
 }
+/* === UIUX rapih 2026-12-23 === */
+.reminderCta{display:inline-flex;align-items:center;min-height:44px;padding:.625rem 1rem;font-size:.8125rem;background:var(--color-sky,#2563eb);color:#fff}
+.linkAll{display:inline-flex;align-items:center;min-height:44px;color:var(--color-teal,#177e78);font-weight:600}
+.announcementDate{font-size:.75rem;color:var(--color-ink-muted,#475569)}
+.activityDate{font-size:.75rem}.announcementItem,.activityRow{min-width:0;overflow-wrap:anywhere}

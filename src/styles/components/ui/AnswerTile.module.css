@@ -67,3 +67,13 @@
 .answerTileContent {
   flex: 1;
 }
+/* Rombak: permukaan ikut token (aman dark mode), status tidak cuma warna */
+.answerTile { border-radius: var(--radius-lg, 14px); }
+.answerTileIdle { background: var(--card, #fff); border-color: var(--border, #e2e8f0); }
+.answerTileIdle:hover { border-color: var(--primary, #2563eb); box-shadow: var(--shadow-sm); }
+.answerTileCorrect { background: #dcfce7; border-color: #15803d; box-shadow: none; }
+.answerTileIncorrect { background: #fee2e2; border-color: #b91c1c; }
+.answerTileSelected { border-color: var(--primary, #2563eb); background: var(--accent, #dbeafe); }
+.answerTileCorrect .answerTileText, .answerTileIncorrect .answerTileText { color: #0f172a; }
+.answerTileIconCorrect { color: #15803d; }
+.answerTileIconIncorrect { color: #b91c1c; }

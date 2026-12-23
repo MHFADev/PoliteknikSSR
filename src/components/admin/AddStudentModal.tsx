@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Loader2, Plus, ChevronDown, X, User, Mail, Lock, CreditCard, Building2, GraduationCap, Phone, MapPin, Calendar, Users } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
+import { toast } from "@/components/ui/Toast";
 import { addStudent, ensureStudyProgram } from "@/actions/admin";
 import { getStudyPrograms } from "@/actions/broadcast";
 import { getClasses } from "@/actions/classes";
@@ -20,6 +22,7 @@ const STEPS: { key: Step; label: string; icon: React.ReactNode }[] = [
 ];
 
 export function AddStudentModal() {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<Step>("account");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -161,6 +164,8 @@ export function AddStudentModal() {
     }
 
     setSuccess("Akun siswa berhasil dibuat!");
+    toast(`Akun siswa ${formData.fullName} berhasil dibuat.`);
+    router.refresh();
     setTimeout(() => {
       setOpen(false);
       resetForm();
@@ -169,7 +174,7 @@ export function AddStudentModal() {
 
   return (
     <>
-      <Button onClick={() => setOpen(true)}>
+      <Button size="sm" onClick={() => setOpen(true)}>
         <Plus className="h-4 w-4" />
         Tambah Siswa
       </Button>

@@ -126,8 +126,8 @@ export default function AdminAttendancePage() {
 
       <Card variant="flip7">
         <CardHeader title="Tabel Absensi" />
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+        <div className="table-scroll">
+          <table className="w-full min-w-[720px] text-sm">
             <thead>
               <tr className="border-b border-outline">
                 <th className="text-left py-3 px-4 font-semibold text-ink">
@@ -139,19 +139,19 @@ export default function AdminAttendancePage() {
                 <th className="text-left py-3 px-4 font-semibold text-ink">
                   Jurusan
                 </th>
-                <th className="text-center py-3 px-4 font-semibold text-leaf">
+                <th className="text-center py-3 px-4 font-semibold text-[#15803D]">
                   Hadir
                 </th>
                 <th className="text-center py-3 px-4 font-semibold text-ink-muted">
                   Telat
                 </th>
-                <th className="text-center py-3 px-4 font-semibold text-sun">
+                <th className="text-center py-3 px-4 font-semibold text-[#B45309]">
                   Izin
                 </th>
-                <th className="text-center py-3 px-4 font-semibold text-[#A855F7]">
+                <th className="text-center py-3 px-4 font-semibold text-[#7E22CE]">
                   Sakit
                 </th>
-                <th className="text-center py-3 px-4 font-semibold text-coral1">
+                <th className="text-center py-3 px-4 font-semibold text-[#B91C1C]">
                   Alfa
                 </th>
                 <th className="text-center py-3 px-4 font-semibold text-ink">
@@ -169,7 +169,7 @@ export default function AdminAttendancePage() {
               ) : stats.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="text-center py-10 text-ink-muted">
-                    Tidak ada data absensi
+                    Tidak ada data absensi untuk filter ini. Coba ubah filter atau tekan Reset Filter.
                   </td>
                 </tr>
               ) : (

@@ -133,3 +133,9 @@
     flex-wrap: wrap;
   }
 }
+/* === UIUX rapih 2026-12-23 === */
+.typeBtn{min-height:44px;flex:1}.typeBtnActive{border-width:2px}
+.inputBase,.textArea{min-height:48px;font-size:16px;border:1px solid var(--input-border,#8fa3ba);border-radius:10px;background:var(--bg-card,#fff);color:var(--color-ink,#0f172a)}
+.fileUploadLabel{min-height:48px;display:flex;align-items:center}
+.successMsg{color:#166534}
+@media(max-width:480px){.dateGrid{grid-template-columns:1fr}}

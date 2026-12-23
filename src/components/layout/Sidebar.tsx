@@ -89,12 +89,12 @@ export function Sidebar({ role, fullName, avatarUrl }: SidebarProps) {
           {rendered}
           {collapsed && (
             <button onClick={() => setShowAll(true)} className={styles.showAllBtn} data-tour="expand-sidebar">
-              Show all <ChevronDown className="h-4 w-4" />
+              Menu lainnya <ChevronDown className="h-4 w-4" />
             </button>
           )}
           {showAll && items.length > MAX_VISIBLE && (
             <button onClick={() => setShowAll(false)} className={styles.showAllBtn} data-tour="expand-sidebar">
-              Show less <ChevronDown className="h-4 w-4 rotate-180" />
+              Sembunyikan <ChevronDown className="h-4 w-4 rotate-180" />
             </button>
           )}
         </nav>

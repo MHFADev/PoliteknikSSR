@@ -167,3 +167,10 @@
   font-size: 0.75rem;
   color: rgba(255, 255, 255, 0.7);
 }
+/* Rombak: target sentuh, safe-area, affordance sentuh */
+.thumbOverlay { opacity: 1; align-items: flex-end; justify-content: flex-start; padding: 8px; background: linear-gradient(transparent 55%, rgba(15,23,42,0.55)); }
+.fileLink { min-height: 44px; color: #0f766e; font-weight: 600; }
+.overlay { z-index: var(--z-modal, 50); }
+.closeBtn { top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px; }
+.image { max-height: 85dvh; }
+.toolbar button, .zoomBtn { min-width: 44px; min-height: 44px; }

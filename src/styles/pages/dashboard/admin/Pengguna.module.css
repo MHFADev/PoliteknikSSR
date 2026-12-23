@@ -137,16 +137,116 @@
 
   .table th {
     padding: 0.375rem 0.375rem;
-    font-size: 0.625rem;
+    font-size: 0.6875rem;
   }
 
   .table td {
     padding: 0.375rem 0.375rem;
-    font-size: 0.625rem;
+    font-size: 0.6875rem;
   }
 
   .emptyState {
     padding: 1rem 0;
     font-size: 0.6875rem;
+  }
+}
+
+/* ── Rombak tabel: teks tetap terbaca, scroll-x terkontrol ── */
+.pageHeader p { font-size: 0.875rem; line-height: 1.55; }
+.tableWrapper {
+  overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%;
+  border: 1px solid var(--border, #e2e8f0); border-radius: var(--radius-lg, 14px);
+  background: var(--card, #fff);
+}
+.table { min-width: 680px; border-collapse: collapse; font-size: 0.875rem; }
+.table th {
+  position: sticky; top: 0; background: var(--secondary, #f1f5f9);
+  font-size: 0.8125rem; font-weight: 600; white-space: nowrap;
+}
+.table td { font-size: 0.875rem; vertical-align: middle; }
+.table tbody tr + tr td { border-top: 1px solid var(--border, #e2e8f0); }
+.statusActive { color: #166534; }
+.statusBlocked { color: #92400e; }
+.emptyState { font-size: 0.875rem; line-height: 1.6; padding: 2.5rem 1rem; }
+@media (max-width: 768px) {
+  .pageHeader h1 { font-size: 1.25rem; }
+  .pageHeader p { font-size: 0.875rem; }
+  .table, .table th, .table td { font-size: 0.875rem; }
+  .table th, .table td { padding: 0.75rem; }
+  .table td { white-space: normal; }
+}
+
+/* ── Rombak Daftar Pengguna: tabel pas + kartu HP ── */
+.srOnly {
+  position: absolute; width: 1px; height: 1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+.table { min-width: 0; width: 100%; }
+.table th, .table td { padding: 12px 14px; }
+.table th {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.05em;
+  text-transform: uppercase; color: var(--muted-foreground, #475569);
+  background: var(--secondary, #f1f5f9); text-align: left;
+}
+.table tbody tr { transition: background 0.12s; }
+.table tbody tr:hover { background: var(--secondary, #f1f5f9); }
+.actionHead, .actionCell { width: 56px; text-align: right; }
+.actionCell > div { display: inline-flex; }
+.nameCell { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.avatar {
+  width: 36px; height: 36px; border-radius: 999px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  overflow: hidden; background: #dbeafe; color: #1d4ed8;
+  font-size: 13px; font-weight: 750;
+}
+.avatarImg { width: 100%; height: 100%; object-fit: cover; }
+.nameText { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.nameMain {
+  font-size: 14.5px; font-weight: 650; line-height: 1.35;
+  color: var(--foreground, #0f172a);
+  display: inline-flex; align-items: center; gap: 7px; flex-wrap: wrap;
+}
+.nameSub {
+  font-size: 12.5px; line-height: 1.4;
+  color: var(--muted-foreground, #475569);
+  font-variant-numeric: tabular-nums;
+}
+.selfTag {
+  font-size: 11px; font-weight: 700; line-height: 1;
+  padding: 4px 7px; border-radius: 999px;
+  background: var(--primary, #2563eb); color: #fff;
+}
+.roleBadge, .statusBadge {
+  font-size: 12px; font-weight: 700; line-height: 1;
+  padding: 5px 9px; border: 1px solid transparent;
+}
+.roleSiswa { background: #dbeafe; color: #1d4ed8; border-color: #bfdbfe; }
+.rolePembimbing { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+.roleAdmin { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
+.roleOwner { background: #fff7ed; color: #9a3412; border-color: #fed7aa; }
+.roleRoot { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+.statusActive { background: #dcfce7; color: #166534; }
+.statusPending { background: #fef3c7; color: #92400e; }
+.statusBlocked { background: #fee2e2; color: #b91c1c; }
+.emptyHint { font-size: 13.5px; margin-top: 4px; }
+
+.cardList { display: none; }
+@media (max-width: 820px) {
+  .tableWrapper { display: none; }
+  .cardList {
+    display: flex; flex-direction: column;
+    list-style: none; margin: 0; padding: 0;
+  }
+  .userCard {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 14px 4px;
+  }
+  .userCard + .userCard { border-top: 1px solid var(--border, #e2e8f0); }
+  .userCardMain {
+    display: flex; align-items: flex-start; gap: 11px;
+    flex: 1; min-width: 0;
+  }
+  .cardBadges {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px;
   }
 }

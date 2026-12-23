@@ -13,7 +13,7 @@ export function TutorialWrapper({ role }: TutorialWrapperProps) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (role !== "siswa" && role !== "pembimbing" && role !== "admin") {
+    if (!["siswa", "pembimbing", "admin", "owner", "root"].includes(role)) {
       setLoading(false)
       return
     }

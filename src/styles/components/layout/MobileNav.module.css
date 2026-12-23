@@ -14,8 +14,6 @@
   padding: 0 16px;
   align-items: center;
   justify-content: space-between;
-  backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
 }
 @media (max-width: 1023px) {
   .topHeader { display: flex; }
@@ -153,8 +151,6 @@
   align-items: center;
   justify-content: space-around;
   padding-bottom: env(safe-area-inset-bottom, 0);
-  backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
 }
 @media (max-width: 1023px) {
   .bottomNav { display: flex; }
@@ -201,7 +197,7 @@
   border-radius: 9999px;
   background: #EF4444;
   color: #fff;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1;
   border: 1px solid var(--bg-mobile-header, #FFF);
@@ -284,3 +280,20 @@
   cursor: pointer;
 }
 .moreClose:hover { background: var(--bg-muted, #F8FAFC); }
+/* ── Rombak UI/UX: target sentuh >=44px, label terbaca, safe-area ── */
+.topHeader { height: calc(var(--mobile-header-h, 56px) + var(--safe-top, 0px)); padding-top: var(--safe-top, 0px); z-index: var(--z-nav, 30); }
+.headerTitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.headerLeft { min-width: 0; }
+.aboutBtn, .avatarBtn { width: var(--touch-min, 44px); height: var(--touch-min, 44px); box-shadow: none; }
+.dropdown { width: min(240px, calc(100vw - 32px)); z-index: var(--z-sheet, 40); box-shadow: var(--shadow-md); border-radius: var(--radius-lg, 14px); background: var(--card, #fff); }
+.dropdownRole { color: var(--color-ink-muted, #475569); }
+.dropdownItem, .logoutItem { min-height: var(--touch-min, 44px); display: flex; align-items: center; }
+.bottomNav { height: calc(var(--mobile-nav-h, 64px) + var(--safe-bottom, 0px)); z-index: var(--z-nav, 30); }
+.navItem { min-height: 52px; justify-content: center; border-radius: var(--radius, 10px); color: var(--color-ink-muted, #475569); }
+.navItemActive { color: var(--color-sky-deep, #1d4ed8); background: var(--accent, #dbeafe); }
+.navLabel { font-size: 11px; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.badge { min-width: 16px; height: 16px; font-size: 10px; background: #be123c; }
+.moreSheet { bottom: calc(var(--mobile-nav-h, 64px) + var(--safe-bottom, 0px) + 8px); z-index: var(--z-sheet, 40); box-shadow: var(--shadow-md); border-radius: var(--radius-lg, 14px); background: var(--card, #fff); }
+.moreSheetInner { max-height: min(60dvh, 480px); overscroll-behavior: contain; }
+.moreItem { min-height: 48px; border-radius: var(--radius, 10px); }
+.moreClose { min-height: var(--touch-min, 44px); color: var(--color-ink-muted, #475569); }

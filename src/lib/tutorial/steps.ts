@@ -8,6 +8,18 @@ export type TutorialStep = {
   expandSidebar?: boolean
   expandMobileMore?: boolean
   waitFor?: string
+  /**
+   * "action" = langkah quest ala game: sistem menyuruh user mengetuk
+   * target sendiri, lalu otomatis membaca klik + perubahan halaman.
+   * "info" = langkah penjelasan, maju pakai tombol Lanjut.
+   * Diisi otomatis oleh withQuestKind() untuk langkah menu tiap grup;
+   * boleh ditulis eksplisit di langkah mana pun untuk menimpa.
+   */
+  kind?: "info" | "action"
+  /** Petunjuk aksi yang ditampilkan menonjol, mis. "Ketuk menu Absensi QR". */
+  actionLabel?: string
+  /** Pathname yang diharapkan sesudah aksi berhasil (untuk deteksi). */
+  expectPath?: string
 }
 
 export type PageGroup = {
@@ -30,7 +42,7 @@ const SISWA_GROUPS: PageGroup[] = [
     steps: [
       {
         title: "Selamat Datang di PKL Dashboard!",
-        description: "Panduan singkat ini akan mengajak kamu berkeliling semua fitur, halaman per halaman. Tiap bagian penting akan disorot langsung di layar. Klik Lanjut untuk memulai, atau Lewati kapan saja.",
+        description: "Panduan singkat ini akan mengajak kamu berkeliling semua fitur, halaman per halaman. Tiap bagian penting akan disorot langsung di layar. Ketuk Lanjut untuk memulai — nanti kamu sendiri yang mengetuk menu-nya, sistem yang membaca, atau Lewati kapan saja.",
       },
     ],
   },
@@ -303,7 +315,7 @@ const PEMBIMBING_GROUPS: PageGroup[] = [
     steps: [
       {
         title: "Selamat Datang, Pembimbing!",
-        description: "Panduan ini akan mengajak kamu berkeliling semua halaman bimbingan PKL. Setiap bagian penting akan disorot langsung di layar. Klik Lanjut untuk memulai.",
+        description: "Panduan ini akan mengajak kamu berkeliling semua halaman bimbingan PKL. Setiap bagian penting akan disorot langsung di layar. Ketuk Lanjut untuk memulai — nanti kamu sendiri yang mengetuk menu-nya, sistem yang membaca.",
       },
     ],
   },
@@ -360,7 +372,7 @@ const PEMBIMBING_GROUPS: PageGroup[] = [
         target: "[data-tour='pizin-list']",
         pageLabel: "Persetujuan Izin",
         title: "Tinjau & Putuskan",
-        description: "Semua pengajuan yang masih pending tampil berurutan. Klik untuk lihat detail lengkap dan bukti pendukung, lalu Setujui atau Tolak.",
+        description: "Semua pengajuan yang masih pending tampil berurutan. Ketuk untuk lihat detail lengkap dan bukti pendukung, lalu Setujui atau Tolak.",
         placement: "bottom",
       },
     ],
@@ -464,7 +476,7 @@ const PEMBIMBING_GROUPS: PageGroup[] = [
         target: "[data-tour='pembimbing-jam-presensi']",
         pageLabel: "Pengaturan",
         title: "Jam Presensi",
-        description: "Atur Jam Masuk (default 07:00) dan Jam Batas Telat (default 08:00). Siswa yang memilihmu sebagai pembimbing akan otomatis mengikuti jam ini saat presensi. Klik Simpan Jam Presensi untuk menyimpan.",
+        description: "Atur Jam Masuk (default 07:00) dan Jam Batas Telat (default 08:00). Siswa yang memilihmu sebagai pembimbing akan otomatis mengikuti jam ini saat presensi. Ketuk Simpan Jam Presensi untuk menyimpan.",
         placement: "bottom",
       },
     ],
@@ -520,7 +532,7 @@ const ADMIN_GROUPS: PageGroup[] = [
     steps: [
       {
         title: "Selamat Datang, Admin!",
-        description: "Panduan ini akan mengajak kamu berkeliling semua halaman admin PKL. Setiap bagian penting akan disorot langsung di layar. Klik Lanjut untuk memulai.",
+        description: "Panduan ini akan mengajak kamu berkeliling semua halaman admin PKL. Setiap bagian penting akan disorot langsung di layar. Ketuk Lanjut untuk memulai — nanti kamu sendiri yang mengetuk menu-nya, sistem yang membaca.",
       },
     ],
   },
@@ -570,18 +582,54 @@ const ADMIN_GROUPS: PageGroup[] = [
   },
 ]
 
+/**
+ * Langkah pertama tiap grup halaman yang menunjuk link menu
+ * (target a[href=...]) adalah langkah AKSI: user mengetuk menu itu
+ * sendiri seperti quest di game, sistem mendeteksi klik + pathname
+ * baru lalu lanjut otomatis. Langkah lain adalah info (tombol Lanjut).
+ * Tidak ada router.push / auto-click dari sistem.
+ */
+function withQuestKind(groups: PageGroup[]): PageGroup[] {
+  return groups.map((g) => ({
+    ...g,
+    steps: g.steps.map((step, i) => {
+      if (step.kind) return step
+      const isMenuStep =
+        i === 0 &&
+        g.label !== "Selamat Datang" &&
+        !!step.target?.startsWith("a[href=")
+      if (!isMenuStep) return { ...step, kind: "info" as const }
+      return {
+        ...step,
+        kind: "action" as const,
+        actionLabel: step.actionLabel ?? `Ketuk menu ${step.pageLabel ?? g.label}`,
+        expectPath: step.expectPath ?? step.navigateTo,
+      }
+    }),
+  }))
+}
+
 function flatten(groups: PageGroup[]): TutorialStep[] {
   return groups.flatMap((g) => g.steps)
 }
 
+const SISWA_QUEST = withQuestKind(SISWA_GROUPS)
+const PEMBIMBING_QUEST = withQuestKind(PEMBIMBING_GROUPS)
+const ADMIN_QUEST = withQuestKind(ADMIN_GROUPS)
+
 export const TUTORIAL_STEPS: Record<string, TutorialStep[]> = {
-  siswa: flatten(SISWA_GROUPS),
-  pembimbing: flatten(PEMBIMBING_GROUPS),
-  admin: flatten(ADMIN_GROUPS),
+  siswa: flatten(SISWA_QUEST),
+  pembimbing: flatten(PEMBIMBING_QUEST),
+  admin: flatten(ADMIN_QUEST),
+  // Owner/root memakai dashboard admin, jadi tutorialnya ikut admin.
+  owner: flatten(ADMIN_QUEST),
+  root: flatten(ADMIN_QUEST),
 }
 
 export const TUTORIAL_GROUPS: Record<string, PageGroup[]> = {
-  siswa: SISWA_GROUPS,
-  pembimbing: PEMBIMBING_GROUPS,
-  admin: ADMIN_GROUPS,
+  siswa: SISWA_QUEST,
+  pembimbing: PEMBIMBING_QUEST,
+  admin: ADMIN_QUEST,
+  owner: ADMIN_QUEST,
+  root: ADMIN_QUEST,
 }

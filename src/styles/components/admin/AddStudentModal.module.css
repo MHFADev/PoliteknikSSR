@@ -45,7 +45,7 @@
   align-items: center;
   justify-content: center;
   background: #F1F5F9;
-  color: #94A3B8;
+  color: #64748b;
   border: 2px solid #E2E8F0;
   transition: all 0.3s;
   position: relative;
@@ -72,7 +72,7 @@
 .stepLabel {
   font-size: 0.6875rem;
   font-weight: 500;
-  color: #94A3B8;
+  color: #64748b;
 }
 
 .stepActive .stepLabel {
@@ -136,7 +136,7 @@
   transform: translateY(-50%);
   width: 16px;
   height: 16px;
-  color: #94A3B8;
+  color: #64748b;
   pointer-events: none;
   z-index: 1;
 }
@@ -147,7 +147,7 @@
   top: 0.75rem;
   width: 16px;
   height: 16px;
-  color: #94A3B8;
+  color: #64748b;
   pointer-events: none;
   z-index: 1;
 }
@@ -234,7 +234,7 @@
   background: none;
   border: none;
   padding: 0.25rem;
-  color: #94A3B8;
+  color: #64748b;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -384,3 +384,11 @@
     text-align: left;
   }
 }
+/* === UIUX rapih 2026-12-23 === */
+.inputBase,.textareaBase{min-height:48px;font-size:16px;border:1px solid var(--input-border,#8fa3ba);border-radius:10px;background:var(--bg-card,#fff);color:var(--color-ink,#0f172a)}
+.radioItem{min-height:44px}.radioItem:has(.radioInput:focus-visible){outline:3px solid var(--ring,#2563eb);outline-offset:2px}
+.dropdownToggle{min-width:44px;min-height:44px}.dropdownItem{min-height:44px;display:flex;align-items:center}
+.dropdown{z-index:var(--z-sheet,40);background:var(--bg-card,#fff);color:var(--color-ink,#0f172a)}
+.stepLabel{font-size:.75rem;color:var(--color-ink-muted,#475569)}.stepActive .stepLabel{color:#177e78}
+.errorText{color:#b91c1c}.successText{color:#166534}.label{font-size:.875rem}
+@media(max-width:640px){.inputHalfGrid{grid-template-columns:1fr}.stepLabel{font-size:.6875rem}}

@@ -180,10 +180,10 @@ export default function AdminLokasiPage() {
                   </div>
                 </div>
                 <div className={styles.locationActions}>
-                  <Button variant="ghost" onClick={() => openEdit(loc)}>
+                  <Button variant="ghost" aria-label="Edit lokasi" onClick={() => openEdit(loc)}>
                     <Edit className="h-4 w-4" />
                   </Button>
-                  <Button variant="ghost" onClick={() => handleDelete(loc.id)}>
+                  <Button variant="ghost" aria-label="Hapus lokasi" onClick={() => handleDelete(loc.id)}>
                     <Trash2 className="h-4 w-4 text-danger" />
                   </Button>
                 </div>

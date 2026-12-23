@@ -196,3 +196,7 @@
     flex-wrap: wrap;
   }
 }
+/* === UIUX rapih 2026-12-23 === */
+.studentKelas{font-size:.75rem;color:var(--color-ink-muted,#475569)}
+.studentName{overflow-wrap:anywhere}.studentRow{min-width:0}
+@media(max-width:1023px){.studentList{max-height:none;overflow:visible}}

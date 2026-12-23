@@ -224,3 +224,7 @@
     width: 16rem;
   }
 }
+/* === UIUX rapih 2026-12-23 === */
+.viewport{width:min(18rem,100%);height:auto;aspect-ratio:1}
+.overlay{overflow-y:auto;padding:16px}.overlayText{max-width:100%;overflow-wrap:anywhere}
+.cameraToggle{min-height:44px}.btnGroup{flex-wrap:wrap;gap:.5rem}.btnGroup button{min-height:44px}

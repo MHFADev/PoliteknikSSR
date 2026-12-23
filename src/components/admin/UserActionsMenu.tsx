@@ -1,303 +1,494 @@
 "use client";
 
-import { useState, useTransition, useRef, useEffect, useCallback } from "react";
+/*
+ * UserActionsMenu — menu aksi per pengguna (halaman Kelola Pengguna).
+ * Semua aksi langsung terlihat (tanpa Show more/less), terkonfirmasi
+ * untuk yang mengubah keadaan, feedback lewat toast, tabel refresh
+ * via router.refresh() saja. Guard keamanan ada di server action.
+ */
+
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  MoreVertical, Shield, UserX, Ban, CheckCircle, KeyRound,
-  LogOut, Activity, Crown, Lock, Check,
+  MoreVertical, Ban, CheckCircle2, KeyRound, LogOut, UserX,
+  Check, Eye, EyeOff,
 } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
 import {
   updateUserRole, deleteUser, blockUser, unblockUser,
   resetUserPassword, forceLogoutUser,
 } from "@/actions/admin";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { toast } from "@/components/ui/Toast";
+import styles from "@/styles/components/admin/UserActionsMenu.module.css";
 
 interface UserActionsMenuProps {
   userId: string;
   userName: string;
   currentRole: string;
   isApproved: boolean;
+  /** ID + role pemanggil dari server (bukan fetch client). */
+  currentUserId?: string;
+  callerRole?: string;
 }
 
-const ALL_ROLES = [
-  { key: "siswa", label: "Siswa", color: "#2563EB", hoverBg: "#EFF6FF", icon: "🔵" },
-  { key: "pembimbing", label: "Pembimbing", color: "#16A34A", hoverBg: "#DCFCE7", icon: "🟢" },
-  { key: "admin", label: "Admin", color: "#DC2626", hoverBg: "#FEE2E2", icon: "🔴" },
-  { key: "owner", label: "Owner", color: "#D97706", hoverBg: "#FFF7ED", icon: "👑" },
-];
+const ROLE_LABEL: Record<string, string> = {
+  siswa: "Siswa",
+  pembimbing: "Pembimbing",
+  admin: "Admin",
+  owner: "Owner",
+  root: "Root",
+};
+const ROLE_DOT: Record<string, string> = {
+  siswa: "#2563eb",
+  pembimbing: "#15803d",
+  admin: "#dc2626",
+  owner: "#ea580c",
+};
 
-export function UserActionsMenu({ userId, userName, currentRole, isApproved }: UserActionsMenuProps) {
+type ActionResult = { success: boolean; message?: string };
+interface PendingConfirm {
+  title: string;
+  message: string;
+  confirmLabel: string;
+  variant: "danger" | "warning" | "info";
+  successText: string;
+  run: () => Promise<ActionResult>;
+}
+
+const MIN_PASSWORD = 6; // samakan aturan app (register/profil)
+
+export function UserActionsMenu({
+  userId,
+  userName,
+  currentRole,
+  isApproved,
+  currentUserId,
+  callerRole = "admin",
+}: UserActionsMenuProps) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [showAll, setShowAll] = useState(false);
-  const [isPending, startTransition] = useTransition();
-  const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({});
-  const [showResetPw, setShowResetPw] = useState(false);
+  const [flip, setFlip] = useState(false);
+  const [menuPos, setMenuPos] = useState<{ top?: number; bottom?: number; right: number }>({ right: 8 });
+  const [busy, setBusy] = useState(false);
+  const [confirm, setConfirm] = useState<PendingConfirm | null>(null);
+  const [showReset, setShowReset] = useState(false);
   const [newPassword, setNewPassword] = useState("");
-  const [actionMsg, setActionMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [myRole, setMyRole] = useState<"admin" | "root">("admin");
+  const [showPassword, setShowPassword] = useState(false);
+  const [resetError, setResetError] = useState<string | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const router = useRouter();
-  const isRoot = myRole === "root";
 
-  useEffect(() => {
-    const supabase = createClient();
-    (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      const { data } = await supabase.from("profiles").select("role").eq("id", user.id).single();
-      if (data?.role === "root" || data?.role === "owner") setMyRole("root");
-    })();
+  const isSelf = !!currentUserId && currentUserId === userId;
+  const callerOwnerTier = callerRole === "owner" || callerRole === "root";
+  const roles = ["siswa", "pembimbing", "admin", ...(callerOwnerTier ? ["owner"] : [])];
+
+  const closeMenu = useCallback((refocus = false) => {
+    setOpen(false);
+    if (refocus) btnRef.current?.focus();
   }, []);
 
-  const updatePosition = useCallback(() => {
-    if (!btnRef.current) return;
-    const rect = btnRef.current.getBoundingClientRect();
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const spaceAbove = rect.top;
-    const menuH = 320;
-    if (spaceBelow < menuH && spaceAbove > menuH) {
-      setMenuStyle({ bottom: window.innerHeight - rect.top + 4, right: window.innerWidth - rect.right });
+  const placeMenu = useCallback(() => {
+    const btn = btnRef.current;
+    if (!btn) return;
+    const rect = btn.getBoundingClientRect();
+    const menuW = 240;
+    const right = Math.max(8, Math.min(window.innerWidth - rect.right, window.innerWidth - menuW - 8));
+    // Ukur menu asli bila sudah ter-render; perkiraan awal 420px.
+    const menuH = menuRef.current?.offsetHeight || 420;
+    const spaceBelow = window.innerHeight - rect.bottom - 12;
+    const spaceAbove = rect.top - 12;
+    if (spaceBelow < menuH && spaceAbove > spaceBelow) {
+      setFlip(true);
+      setMenuPos({ bottom: window.innerHeight - rect.top + 6, right });
     } else {
-      setMenuStyle({ top: rect.bottom + 4, right: window.innerWidth - rect.right });
+      setFlip(false);
+      setMenuPos({ top: rect.bottom + 6, right });
     }
   }, []);
-
-  useEffect(() => { if (open) { updatePosition(); window.addEventListener("scroll", updatePosition, true); } return () => window.removeEventListener("scroll", updatePosition, true); }, [open, updatePosition]);
 
   useEffect(() => {
     if (!open) return;
-    function handle(e: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node) && !btnRef.current?.contains(e.target as Node)) {
-        setOpen(false);
-        setShowAll(false);
-      }
-    }
-    document.addEventListener("mousedown", handle);
-    return () => document.removeEventListener("mousedown", handle);
+    placeMenu();
+    const raf = requestAnimationFrame(placeMenu);
+    window.addEventListener("resize", placeMenu);
+    window.addEventListener("scroll", placeMenu, true);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", placeMenu);
+      window.removeEventListener("scroll", placeMenu, true);
+    };
+  }, [open, placeMenu]);
+
+  // Fokus item pertama saat menu dibuka (keyboard langsung bisa jalan).
+  useEffect(() => {
+    if (!open) return;
+    const t = setTimeout(() => {
+      menuRef.current
+        ?.querySelector<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')
+        ?.focus();
+    }, 30);
+    return () => clearTimeout(t);
   }, [open]);
 
-  function showMsg(type: "success" | "error", text: string) {
-    setActionMsg({ type, text });
-    setTimeout(() => setActionMsg(null), 3000);
-  }
-
-  function doAction(action: () => Promise<any>) {
-    startTransition(async () => {
-      const result = await action();
-      if (result && !result.success) {
-        showMsg("error", result.message);
-      } else {
-        setOpen(false);
-        setShowAll(false);
-        router.refresh();
-        setTimeout(() => window.location.reload(), 300);
-      }
-    });
-  }
-
-  const handleResetPassword = () => {
-    if (newPassword.length < 6) {
-      showMsg("error", "Password minimal 6 karakter");
+  function onMenuKeyDown(e: React.KeyboardEvent) {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      closeMenu(true);
       return;
     }
-    doAction(() => resetUserPassword(userId, newPassword));
-    setShowResetPw(false);
-    setNewPassword("");
-  };
-
-  // ── Build flat action list ──
-  const actionItems: React.ReactNode[] = [];
-  const roles = ALL_ROLES.filter((r) => r.key !== "owner" || isRoot);
-
-  roles.forEach((r) => {
-    const isCurrent = r.key === currentRole;
-    actionItems.push(
-      <button key={r.key}
-        onClick={() => { if (!isCurrent) doAction(() => updateUserRole(userId, r.key as any)); }}
-        className="w-full text-left px-3 py-2 text-sm flex items-center gap-2.5 transition-colors disabled:opacity-50"
-        disabled={isPending || isCurrent}
-        style={{ color: isCurrent ? "#94A3B8" : r.color }}
-        onMouseEnter={(e) => { if (!isCurrent) e.currentTarget.style.background = r.hoverBg; }}
-        onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-      >
-        <span className="text-base flex-shrink-0">{r.icon}</span>
-        <span className={`font-medium ${isCurrent ? "line-through" : ""}`}>{r.label}</span>
-        {isCurrent && <Check className="h-3.5 w-3.5 ml-auto text-green-500" />}
-      </button>
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+    e.preventDefault();
+    const items = Array.from(
+      menuRef.current?.querySelectorAll<HTMLButtonElement>(
+        '[role="menuitem"]:not(:disabled)',
+      ) ?? [],
     );
-  });
-
-  actionItems.push(
-    <button key="resetpw" onClick={() => { setShowResetPw(true); setOpen(false); }}
-      className="w-full text-left px-3 py-2 text-sm text-violet-700 hover:bg-violet-50 flex items-center gap-2.5 transition-colors disabled:opacity-50"
-      disabled={isPending}
-    >
-      <KeyRound className="h-4 w-4 text-violet-500" />
-      <span className="font-medium">Reset Password</span>
-    </button>
-  );
-
-  if (isRoot) {
-    actionItems.push(
-      <button key="paksa" onClick={() => doAction(() => forceLogoutUser(userId))}
-        className="w-full text-left px-3 py-2 text-sm text-amber-700 hover:bg-amber-50 flex items-center gap-2.5 transition-colors disabled:opacity-50"
-        disabled={isPending}
-      >
-        <LogOut className="h-4 w-4 text-amber-500" />
-        <span className="font-medium">Paksa Logout</span>
-      </button>
-    );
+    if (items.length === 0) return;
+    const idx = items.indexOf(document.activeElement as HTMLButtonElement);
+    let next = 0;
+    if (e.key === "ArrowDown") next = idx < 0 ? 0 : (idx + 1) % items.length;
+    if (e.key === "ArrowUp") next = idx <= 0 ? items.length - 1 : idx - 1;
+    if (e.key === "Home") next = 0;
+    if (e.key === "End") next = items.length - 1;
+    items[next].focus();
   }
 
-  actionItems.push(
-    isApproved ? (
-      <button key="blokir" onClick={() => doAction(() => blockUser(userId))}
-        className="w-full text-left px-3 py-2 text-sm text-orange-700 hover:bg-orange-50 flex items-center gap-2.5 transition-colors disabled:opacity-50"
-        disabled={isPending}
-      >
-        <Ban className="h-4 w-4 text-orange-500" />
-        <span className="font-medium">Blokir Akun</span>
-      </button>
-    ) : (
-      <button key="blokir" onClick={() => doAction(() => unblockUser(userId))}
-        className="w-full text-left px-3 py-2 text-sm text-emerald-700 hover:bg-emerald-50 flex items-center gap-2.5 transition-colors disabled:opacity-50"
-        disabled={isPending}
-      >
-        <CheckCircle className="h-4 w-4 text-emerald-500" />
-        <span className="font-medium">Buka Blokir</span>
-      </button>
-    )
-  );
+  async function runAction(run: () => Promise<ActionResult>, successText: string) {
+    if (busy) return false;
+    setBusy(true);
+    try {
+      const result = await run();
+      if (!result.success) {
+        toast(result.message || "Aksi gagal. Coba lagi.", "error");
+        return false;
+      }
+      toast(successText);
+      router.refresh();
+      return true;
+    } catch {
+      toast("Aksi gagal. Periksa koneksi lalu coba lagi.", "error");
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
 
-  actionItems.push(
-    <button key="hapus" onClick={() => setConfirmDelete(true)}
-      className="w-full text-left px-3 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2.5 transition-colors disabled:opacity-50 font-medium"
-      disabled={isPending}
-    >
-      <UserX className="h-4 w-4" />
-      <span>Hapus Akun</span>
-    </button>
-  );
+  function askConfirm(c: PendingConfirm) {
+    closeMenu();
+    setConfirm(c);
+  }
 
-  const MAX_VISIBLE = 5;
-  const isCollapsed = !showAll && actionItems.length > MAX_VISIBLE;
-  const visibleItems = isCollapsed ? actionItems.slice(0, MAX_VISIBLE) : actionItems;
+  async function handleConfirm() {
+    if (!confirm || busy) return;
+    const ok = await runAction(confirm.run, confirm.successText);
+    if (ok) setConfirm(null);
+  }
 
-  const roleItems = visibleItems.slice(0, roles.length);
-  const securityStart = roles.length;
-  const securityCount = 1 + (isRoot ? 1 : 0);
-  const securityItems = visibleItems.slice(securityStart, securityStart + securityCount);
-  const statusItems = visibleItems.slice(securityStart + securityCount);
+  async function handleResetPassword() {
+    if (newPassword.length < MIN_PASSWORD) {
+      setResetError(`Password minimal ${MIN_PASSWORD} karakter.`);
+      return;
+    }
+    setResetError(null);
+    const ok = await runAction(
+      () => resetUserPassword(userId, newPassword),
+      `Password ${userName} berhasil direset.`,
+    );
+    if (ok) {
+      setShowReset(false);
+      setNewPassword("");
+      setShowPassword(false);
+    } else {
+      setResetError("Reset gagal. Lihat notifikasi untuk alasannya, lalu coba lagi.");
+    }
+  }
+
+  const roleLabel = ROLE_LABEL[currentRole] ?? currentRole;
 
   return (
-    <div className="relative" ref={menuRef}>
+    <div>
       <button
         ref={btnRef}
-        onClick={() => setOpen(!open)}
-        className="p-1.5 rounded-lg hover:bg-gray-100 active:bg-gray-200 transition-colors"
-        disabled={isPending}
-        aria-label="Aksi pengguna"
+        type="button"
+        className={styles.trigger}
+        aria-label={`Aksi untuk ${userName}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        disabled={busy}
+        onClick={() => (open ? closeMenu() : setOpen(true))}
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && open) closeMenu(true);
+        }}
       >
-        <MoreVertical className="h-4 w-4 text-gray-500" />
+        <MoreVertical className={styles.triggerIcon} aria-hidden="true" />
       </button>
-
-      {actionMsg && (
-        <div style={{ position: "fixed", top: btnRef.current?.getBoundingClientRect().bottom ? btnRef.current.getBoundingClientRect().bottom - 30 : 0, right: 16, zIndex: 60 }}
-          className={`text-xs px-3 py-1.5 rounded-lg shadow-sm whitespace-nowrap ${
-          actionMsg.type === "success" ? "bg-green-100 text-green-700 border border-green-200" : "bg-red-100 text-red-700 border border-red-200"
-        }`}>
-          {actionMsg.text}
-        </div>
-      )}
 
       {open && (
         <>
-          <div className="fixed inset-0 z-40" onClick={() => { setOpen(false); setShowAll(false); }} />
+          <div className={styles.backdrop} onClick={() => closeMenu()} aria-hidden="true" />
           <div
-            style={{ position: "fixed", ...menuStyle, zIndex: 50, maxHeight: "calc(100vh - 16px)", overflowY: "auto" }}
-            className="min-w-[12rem] bg-white rounded-xl border border-gray-200 shadow-xl py-1.5"
+            ref={menuRef}
+            role="menu"
+            aria-label={`Aksi untuk ${userName}`}
+            className={`${styles.menu} ${flip ? styles.menuFlip : ""}`}
+            style={menuPos}
+            onKeyDown={onMenuKeyDown}
           >
-            <div>
-              <div className="px-3 py-1.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wider flex items-center gap-1.5">
-                <Shield className="h-3 w-3" />
-                Ubah Role
-              </div>
-              {roleItems}
-
-              {securityItems.length > 0 && <div className="h-px bg-gray-100 my-1" />}
-              {securityItems.length > 0 && (
-                <div className="px-3 py-1.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wider flex items-center gap-1.5">
-                  <Lock className="h-3 w-3" />
-                  Keamanan
-                </div>
-              )}
-              {securityItems}
-
-              {statusItems.length > 0 && <div className="h-px bg-gray-100 my-1" />}
-              {statusItems.length > 0 && (
-                <div className="px-3 py-1.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wider flex items-center gap-1.5">
-                  <Activity className="h-3 w-3" />
-                  Status Akun
-                </div>
-              )}
-              {statusItems}
-
-              {isCollapsed && (
-                <button onClick={() => setShowAll(true)}
-                  className="w-full py-2.5 text-xs font-semibold text-center text-blue-600 hover:bg-blue-50 border-t border-gray-100 transition-colors">
-                  Show all +{actionItems.length - MAX_VISIBLE}
-                </button>
-              )}
-              {showAll && (
-                <button onClick={() => setShowAll(false)}
-                  className="w-full py-2.5 text-xs font-semibold text-center text-slate-500 hover:bg-slate-50 border-t border-gray-100 transition-colors">
-                  Show less
-                </button>
-              )}
+            <div className={styles.sheetHeader}>
+              <span className={styles.sheetAvatar} aria-hidden="true">
+                {userName?.charAt(0).toUpperCase() || "?"}
+              </span>
+              <span>
+                <span className={styles.sheetName}>{userName}</span>
+                <br />
+                <span className={styles.sheetRole}>
+                  {roleLabel} · {isApproved ? "Aktif" : "Tidak aktif"}
+                </span>
+              </span>
             </div>
+
+            <div className={styles.sectionLabel}>Ubah Role</div>
+            {roles.map((role) => {
+              const isCurrent = role === currentRole;
+              return (
+                <button
+                  key={role}
+                  type="button"
+                  role="menuitem"
+                  disabled={busy || isCurrent || isSelf}
+                  className={`${styles.item} ${isCurrent ? styles.itemCurrent : ""}`}
+                  aria-current={isCurrent ? "true" : undefined}
+                  onClick={() =>
+                    askConfirm({
+                      title: "Ubah Role Pengguna",
+                      message: `Ubah role ${userName} dari ${roleLabel} menjadi ${ROLE_LABEL[role]}? Hak aksesnya langsung berubah.`,
+                      confirmLabel: `Ya, jadikan ${ROLE_LABEL[role]}`,
+                      variant: "info",
+                      successText: `Role ${userName} sekarang ${ROLE_LABEL[role]}.`,
+                      run: () => updateUserRole(userId, role as never),
+                    })
+                  }
+                >
+                  <span
+                    className={styles.roleDot}
+                    style={{ background: ROLE_DOT[role] }}
+                    aria-hidden="true"
+                  />
+                  <span className={styles.itemLabel}>{ROLE_LABEL[role]}</span>
+                  {isCurrent && (
+                    <span className={styles.currentChip}>
+                      <Check aria-hidden="true" /> Saat ini
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+
+            <div className={styles.divider} />
+            <div className={styles.sectionLabel}>Keamanan</div>
+            <button
+              type="button"
+              role="menuitem"
+              disabled={busy}
+              className={styles.item}
+              onClick={() => {
+                closeMenu();
+                setResetError(null);
+                setShowReset(true);
+              }}
+            >
+              <KeyRound className={styles.itemIcon} aria-hidden="true" />
+              <span className={styles.itemLabel}>Reset Password</span>
+            </button>
+            {callerOwnerTier && !isSelf && (
+              <button
+                type="button"
+                role="menuitem"
+                disabled={busy}
+                className={styles.item}
+                onClick={() =>
+                  askConfirm({
+                    title: "Paksa Logout",
+                    message: `Keluarkan ${userName} dari semua sesi aktif? Dia harus login lagi untuk masuk.`,
+                    confirmLabel: "Ya, paksa logout",
+                    variant: "warning",
+                    successText: `${userName} sudah dikeluarkan dari semua sesi.`,
+                    run: () => forceLogoutUser(userId),
+                  })
+                }
+              >
+                <LogOut className={styles.itemIcon} aria-hidden="true" />
+                <span className={styles.itemLabel}>Paksa Logout</span>
+              </button>
+            )}
+
+            <div className={styles.divider} />
+            <div className={styles.sectionLabel}>Status Akun</div>
+            {isApproved ? (
+              <button
+                type="button"
+                role="menuitem"
+                disabled={busy || isSelf}
+                className={styles.item}
+                onClick={() =>
+                  askConfirm({
+                    title: "Blokir Akun",
+                    message: `Blokir akun ${userName}? Dia langsung dikeluarkan dan tidak bisa login sampai blokir dibuka.`,
+                    confirmLabel: "Ya, blokir",
+                    variant: "warning",
+                    successText: `Akun ${userName} diblokir.`,
+                    run: () => blockUser(userId),
+                  })
+                }
+              >
+                <Ban className={styles.itemIcon} aria-hidden="true" />
+                <span className={styles.itemLabel}>Blokir Akun</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                role="menuitem"
+                disabled={busy}
+                className={styles.item}
+                onClick={() =>
+                  askConfirm({
+                    title: "Buka Blokir / Aktifkan",
+                    message: `Aktifkan kembali akun ${userName}? Dia bisa login lagi seperti biasa.`,
+                    confirmLabel: "Ya, aktifkan",
+                    variant: "info",
+                    successText: `Akun ${userName} aktif kembali.`,
+                    run: () => unblockUser(userId),
+                  })
+                }
+              >
+                <CheckCircle2 className={styles.itemIcon} aria-hidden="true" />
+                <span className={styles.itemLabel}>Buka Blokir</span>
+              </button>
+            )}
+            <button
+              type="button"
+              role="menuitem"
+              disabled={busy || isSelf}
+              className={`${styles.item} ${styles.itemDanger}`}
+              onClick={() =>
+                askConfirm({
+                  title: "Hapus Akun",
+                  message: `Yakin ingin menghapus akun ${userName} (${roleLabel})? Akun dan aksesnya hilang permanen dan tidak dapat dibatalkan.`,
+                  confirmLabel: "Ya, hapus permanen",
+                  variant: "danger",
+                  successText: `Akun ${userName} sudah dihapus.`,
+                  run: () => deleteUser(userId),
+                })
+              }
+            >
+              <UserX className={styles.itemIcon} aria-hidden="true" />
+              <span className={styles.itemLabel}>Hapus Akun</span>
+            </button>
+
+            {isSelf && (
+              <p className={styles.selfNote}>
+                Ini akun kamu sendiri — role, blokir, dan hapus dikunci demi keamanan.
+              </p>
+            )}
           </div>
         </>
       )}
 
-      {showResetPw && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40" onClick={() => setShowResetPw(false)}>
-          <div className="bg-white rounded-xl shadow-xl max-w-sm w-full mx-4 p-6" onClick={(e) => e.stopPropagation()}>
-            <h3 className="font-semibold text-slate-800 mb-1">Reset Password</h3>
-            <p className="text-sm text-slate-500 mb-4">Masukkan password baru untuk <strong>{userName}</strong></p>
-            <input
-              type="password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="Password baru (min. 6 karakter)"
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100 transition-all mb-4"
-              autoFocus
-            />
-            <div className="flex gap-2 justify-end">
-              <button onClick={() => setShowResetPw(false)}
-                className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition-colors">
+      <ConfirmDialog
+        open={!!confirm}
+        onClose={() => !busy && setConfirm(null)}
+        onConfirm={handleConfirm}
+        title={confirm?.title ?? ""}
+        message={confirm?.message ?? ""}
+        confirmLabel={confirm?.confirmLabel ?? "Ya"}
+        variant={confirm?.variant ?? "info"}
+        loading={busy}
+      />
+
+      {showReset && (
+        <div
+          className={styles.dialogBackdrop}
+          onClick={() => !busy && setShowReset(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Reset password ${userName}`}
+            className={styles.dialog}
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && !busy) setShowReset(false);
+              if (e.key === "Enter" && !busy) handleResetPassword();
+            }}
+          >
+            <h3 className={styles.dialogTitle}>
+              <KeyRound aria-hidden="true" /> Reset Password
+            </h3>
+            <p className={styles.dialogDesc}>
+              Buat password baru untuk <strong>{userName}</strong>. Sampaikan
+              password barunya lewat jalur aman, lalu minta dia menggantinya
+              setelah login.
+            </p>
+            <label className={styles.fieldLabel} htmlFor={`reset-pw-${userId}`}>
+              Password baru
+            </label>
+            <div className={styles.passwordWrap}>
+              <input
+                id={`reset-pw-${userId}`}
+                type={showPassword ? "text" : "password"}
+                value={newPassword}
+                onChange={(e) => {
+                  setNewPassword(e.target.value);
+                  if (resetError) setResetError(null);
+                }}
+                autoComplete="new-password"
+                placeholder={`Minimal ${MIN_PASSWORD} karakter`}
+                aria-invalid={!!resetError}
+                aria-describedby={resetError ? `reset-pw-err-${userId}` : undefined}
+                className={styles.passwordInput}
+                autoFocus
+                disabled={busy}
+              />
+              <button
+                type="button"
+                className={styles.eyeBtn}
+                aria-label={showPassword ? "Sembunyikan password" : "Lihat password"}
+                onClick={() => setShowPassword((v) => !v)}
+              >
+                {showPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+              </button>
+            </div>
+            {resetError ? (
+              <p id={`reset-pw-err-${userId}`} role="alert" className={styles.fieldError}>
+                {resetError}
+              </p>
+            ) : (
+              <p className={styles.fieldHint}>
+                Minimal {MIN_PASSWORD} karakter, sama seperti aturan password aplikasi.
+              </p>
+            )}
+            <div className={styles.dialogActions}>
+              <button
+                type="button"
+                className={styles.btnCancel}
+                disabled={busy}
+                onClick={() => setShowReset(false)}
+              >
                 Batal
               </button>
-              <button onClick={handleResetPassword}
-                className="px-4 py-2 text-sm font-semibold text-white bg-violet-600 hover:bg-violet-700 rounded-lg transition-colors">
-                Simpan
+              <button
+                type="button"
+                className={styles.btnPrimary}
+                disabled={busy}
+                onClick={handleResetPassword}
+              >
+                {busy && <span className={styles.spinner} aria-hidden="true" />}
+                {busy ? "Menyimpan..." : "Simpan Password"}
               </button>
             </div>
           </div>
         </div>
       )}
-
-      <ConfirmDialog
-        open={confirmDelete}
-        onClose={() => setConfirmDelete(false)}
-        onConfirm={() => doAction(() => deleteUser(userId))}
-        title="Hapus Akun"
-        message={`Yakin ingin menghapus akun ${userName}? Tindakan ini tidak dapat dibatalkan.`}
-        confirmLabel="Hapus"
-        variant="danger"
-      />
     </div>
   );
 }

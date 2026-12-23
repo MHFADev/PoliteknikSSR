@@ -82,7 +82,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #94A3B8;
+  color: #64748b;
 }
 
 .dateInput {
@@ -242,7 +242,7 @@
 
 .cardInfo p {
   font-size: 0.75rem;
-  color: #94A3B8;
+  color: #64748b;
   line-height: 1.4;
   margin: 0;
 }
@@ -293,7 +293,15 @@
 
 .footerNote p {
   font-size: 0.75rem;
-  color: #94A3B8;
+  color: #64748b;
   line-height: 1.5;
   margin: 0;
 }
+/* === UIUX rapih 2026-12-23 === */
+.controlsBar,.exportCard{background:var(--bg-card,#fff)!important;color:var(--color-ink,#0f172a);border:1px solid var(--color-outline,#e2e8f0)}
+.dateRange{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:.5rem}
+.dateInput{width:100%;min-width:0;min-height:48px;font-size:16px}
+.formatBtn{min-height:44px}.exportBtn{min-height:48px;font-size:.9375rem!important}
+.cardInfo p,.footerNote p{color:var(--color-ink-muted,#475569);font-size:.8125rem}
+.controlLabel,.controlLabel span{font-size:.8125rem;color:var(--color-ink-muted,#475569)}
+@media(max-width:480px){.dateRange{grid-template-columns:1fr}.dateSeparator{display:none}}

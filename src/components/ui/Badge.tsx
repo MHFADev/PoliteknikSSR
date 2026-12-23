@@ -28,22 +28,22 @@ type Flip7Tone = "teal" | "gold" | "coral" | "cream";
 type Tone = SkylearnTone | Flip7Tone;
 
 const skylearnToneClasses: Record<SkylearnTone, string> = {
-  neutral: "bg-ink-subtle/10 text-ink-muted",
-  success: "bg-leaf-soft text-leaf-deep",
-  warning: "bg-sun-soft text-sun-deep",
-  danger: "bg-coral-soft text-coral",
-  sky: "bg-sky-soft text-sky-deep",
-  leaf: "bg-emerald-100 text-emerald-700",
-  sun: "bg-amber-100 text-amber-700",
-  berry: "bg-purple-100 text-purple-700",
-  ink: "bg-ink-muted/10 text-ink-muted",
+  neutral: "bg-slate-100 text-slate-700",
+  success: "bg-green-100 text-green-800",
+  warning: "bg-amber-100 text-amber-800",
+  danger: "bg-red-100 text-red-800",
+  sky: "bg-blue-100 text-blue-800",
+  leaf: "bg-emerald-100 text-emerald-800",
+  sun: "bg-amber-100 text-amber-800",
+  berry: "bg-purple-100 text-purple-800",
+  ink: "bg-slate-200 text-slate-800",
 };
 
 const flip7ToneClasses: Record<Flip7Tone, string> = {
-  teal: "bg-teal-bg text-teal-dark",
-  gold: "bg-gold-light/30 text-gold-dark",
-  coral: "bg-flip7-coral-light/20 text-flip7-coral-dark",
-  cream: "bg-flip7-cream text-teal-dark",
+  teal: "bg-teal-50 text-teal-900",
+  gold: "bg-amber-100 text-amber-900",
+  coral: "bg-orange-100 text-orange-900",
+  cream: "bg-amber-50 text-teal-900",
 };
 
 interface BadgeProps {
@@ -71,8 +71,8 @@ export function Badge({
   const sizeClasses =
     size === "sm" ? "px-2 py-0.5 text-xs" : "px-3 py-1 text-sm";
   const borderRadius = isFlip7Tone
-    ? "rounded-flip7-pill"
-    : "rounded-skylearn-pill";
+    ? "rounded-full"
+    : "rounded-full";
 
   return (
     <span

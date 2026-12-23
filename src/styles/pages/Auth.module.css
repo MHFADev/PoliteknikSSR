@@ -6,7 +6,7 @@
 
 /* ─── Base / Page (Mobile-First, Light) ─────────────────────────────────── */
 .main {
-  min-height: 100vh;
+  min-height: 100dvh;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -312,7 +312,7 @@
   min-height: 50px;
 }
 .input::placeholder {
-  color: #94a3b8;
+  color: #64748b;
   font-weight: 400;
 }
 
@@ -352,7 +352,7 @@
   display: flex;
   align-items: center;
   padding-right: clamp(12px, 3vw, 18px);
-  color: #94a3b8;
+  color: #64748b;
   transition: color 150ms ease;
   background: none;
   border: none;
@@ -402,7 +402,7 @@
   box-shadow: 0 0 0 4px rgba(248, 113, 113, 0.1);
 }
 .selectPlaceholder {
-  color: #94a3b8;
+  color: #64748b;
 }
 
 /* ─── Field Error / Email Warning ───────────────────────────────────────── */
@@ -458,7 +458,7 @@
 .roleIcon {
   width: clamp(24px, 5vw, 32px);
   height: clamp(24px, 5vw, 32px);
-  color: #94a3b8;
+  color: #64748b;
   transition: color 200ms ease;
 }
 .roleOptionActive .roleIcon {
@@ -554,7 +554,7 @@
   margin-top: clamp(6px, 1.5vw, 8px);
   text-align: center;
   font-size: clamp(11px, 2.4vw, 13px);
-  color: #94a3b8;
+  color: #64748b;
 }
 
 /* ─── Success State ─────────────────────────────────────────────────────── */
@@ -676,7 +676,7 @@
 
   .heroSection {
     flex: 1 1 50%;
-    min-height: 100vh;
+    min-height: 100dvh;
     min-height: 100dvh;
     padding: 64px;
     justify-content: center;
@@ -760,4 +760,15 @@
   .heroContent {
     max-width: 540px;
   }
+}
+
+/* ── Rombak UI/UX auth ── */
+.heroBlob { display: none; }
+.label { font-size: 14px; }
+.input, .select { min-height: 52px; font-size: 16px; border-radius: var(--radius-lg, 14px); }
+.input::placeholder { color: #64748b; opacity: 1; }
+.toggleBtn { width: 44px; height: 44px; }
+@media (max-width: 640px) {
+  .fieldRow { flex-direction: column; }
+  .formSection { padding: 20px 16px calc(28px + env(safe-area-inset-bottom, 0px)); }
 }

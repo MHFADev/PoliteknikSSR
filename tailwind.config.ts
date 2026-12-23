@@ -63,12 +63,13 @@ const config: Config = {
         sun: {
           DEFAULT: "var(--color-sun, #FBBF24)",
           bright: "var(--color-sun-bright, #FCD34D)",
-          deep: "var(--color-sun-deep, #D97706)",
+          deep: "var(--color-sun-deep, #B45309)",
+          soft: "#FEF3C7",
         },
         leaf: {
           DEFAULT: "var(--color-leaf, #22C55E)",
           soft: "var(--color-leaf-soft, #DCFCE7)",
-          deep: "var(--color-leaf-deep, #16A34A)",
+          deep: "var(--color-leaf-deep, #15803D)",
         },
         coral1: {
           DEFAULT: "var(--color-coral1, #F87171)",
@@ -90,8 +91,11 @@ const config: Config = {
           DEFAULT: "var(--color-outline, #E2E8F0)",
           strong: "var(--color-outline-strong, #94A3B8)",
         },
-        success: "var(--color-success, #10B981)",
-        danger: "var(--color-danger, #F43F5E)",
+        card: "var(--bg-card, #FFFFFF)",
+        muted: "var(--bg-muted, #F1F5F9)",
+        coral: { DEFAULT: "var(--color-flip7-coral, #C2410C)", soft: "var(--color-flip7-coral-light, #FFEDD5)" },
+        success: "var(--color-success, #15803D)",
+        danger: "var(--color-danger, #B91C1C)",
       },
       fontFamily: {
         display: ["var(--font-jakarta)", "sans-serif"],

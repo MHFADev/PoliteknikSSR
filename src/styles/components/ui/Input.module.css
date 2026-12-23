@@ -29,9 +29,9 @@
   width: 100%;
   height: 3rem;            /* h-12 = 48px */
   padding: 0 1rem;         /* px-4 */
-  border-radius: var(--radius-flip7-lg, 0.75rem); /* rounded-flip7-lg, fallback */
+  border-radius: var(--radius, 10px); /* rounded-flip7-lg, fallback */
   background-color: var(--color-surface, #ffffff);
-  border: 1px solid var(--color-outline, #d1d5db);
+  border: 1px solid var(--input-border, #c3cedd);
   color: var(--color-ink, #1a1a2e);
   outline: none;
   transition: all 0.15s ease-in-out;
@@ -39,8 +39,8 @@
 
 /* State fokus: border berubah warna teal dan muncul ring */
 .inputBase:focus {
-  border-color: var(--color-teal, #2BA8A2);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-teal, #2BA8A2) 20%, transparent);
+  border-color: var(--ring, #2563eb);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring, #2563eb) 25%, transparent);
 }
 
 /* State disabled */
@@ -52,20 +52,20 @@
 /* State error untuk input — border merah */
 /* Digunakan bersama cn() saat props error ada */
 .inputError {
-  border-color: var(--color-coral, #e74c3c);
+  border-color: #b91c1c;
 }
 
 .inputError:focus {
-  border-color: var(--color-coral, #e74c3c);
+  border-color: #b91c1c;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-coral, #e74c3c) 20%, transparent);
 }
 
 /* Teks pesan error di bawah input */
 /* Menggantikan className="text-xs text-coral" */
 .errorText {
-  font-size: 0.75rem;      /* text-xs */
+  font-size: 0.8125rem;
   line-height: 1rem;
-  color: var(--color-coral, #e74c3c);
+  color: #b91c1c;
 }
 
 /* ========== RESPONSIVE ========== */

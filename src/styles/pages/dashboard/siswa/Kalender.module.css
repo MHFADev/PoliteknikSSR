@@ -397,7 +397,7 @@
 /* 🔥 Label status (Alfa, Masuk, Sakit, Izin) — pake ocean biru biar kontras & gampang dibaca */
 /* 🔧 TROUBLESHOOT: Ganti value color kalo mau warna lain, misal var(--color-gold) buat gold */
 .calendarStatusLabel {
-  font-size: 0.5rem;
+  font-size: 0.6875rem;
   color: inherit;
   white-space: nowrap;
   overflow: hidden;
@@ -408,7 +408,7 @@
 
 @media (min-width: 640px) {
   .calendarStatusLabel {
-    font-size: 0.625rem;
+    font-size: 0.6875rem;
   }
 }
 
@@ -486,7 +486,7 @@
 
 .eventDate {
   font-size: 0.6875rem;
-  color: #94A3B8;
+  color: #64748b;
 }
 
 .emptyState {
@@ -500,7 +500,7 @@
 
 .emptyState p {
   font-size: 0.8125rem;
-  color: #94A3B8;
+  color: #64748b;
   margin: 0;
 }
 
@@ -575,7 +575,7 @@
   .calendarDayNumber {
     height: 1rem;
     width: 1rem;
-    font-size: 0.5rem;
+    font-size: 0.6875rem;
   }
 
   .calendarStatusLabel {
@@ -611,7 +611,7 @@
   }
 
   .dayHeader {
-    font-size: 0.5rem;
+    font-size: 0.6875rem;
   }
 
   .calendarCell {
@@ -624,3 +624,62 @@
     font-size: 0.4375rem;
   }
 }
+
+/* ── Rombak kalender siswa (pola FullCalendar/ReUI) ── */
+.pageHeader p { font-size: 0.875rem; line-height: 1.55; }
+.calendarNav { flex-wrap: wrap; gap: 10px; }
+.calendarNavGroup { display: flex; align-items: center; gap: 6px; }
+.calendarNavBtn { width: 44px; height: 44px; border-radius: var(--radius, 10px); }
+.todayBtn {
+  min-height: 44px; padding: 0 14px; border-radius: var(--radius, 10px);
+  border: 1px solid var(--border, #e2e8f0); background: var(--card, #fff);
+  color: var(--foreground, #0f172a); font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.todayBtn:hover { background: var(--secondary, #f1f5f9); }
+.dayHeader { font-size: 0.75rem; color: var(--muted-foreground, #475569); }
+.calendarCell { min-height: 56px; min-width: 0; border-radius: var(--radius, 10px); cursor: pointer; }
+@media (min-width: 640px) { .calendarCell { min-height: 80px; } }
+.calendarCellSelected { outline: 2px solid var(--primary, #2563eb); outline-offset: 1px; }
+.calendarDayNumber { width: 26px; height: 26px; font-size: 0.8125rem; }
+.calendarStatusDot { width: 8px; height: 8px; flex-shrink: 0; }
+.calendarStatusLabel { font-size: 0.6875rem; font-weight: 600; line-height: 1.3; }
+@media (max-width: 560px) {
+  .calendarStatusLabel { display: none; }
+  .calendarCell { min-height: 52px; }
+}
+.agenda { margin-top: 16px; border-top: 1px solid var(--border, #e2e8f0); padding-top: 14px; }
+.agendaTitle { font-size: 15px; font-weight: 700; margin: 0 0 8px; color: var(--foreground, #0f172a); }
+.agendaEmpty { font-size: 14px; line-height: 1.6; color: var(--muted-foreground, #475569); margin: 0; }
+.agendaList { list-style: none; margin: 0; padding: 0; }
+.agendaItem {
+  display: flex; align-items: center; gap: 10px; padding: 10px 4px;
+  border-top: 1px solid var(--border, #e2e8f0); font-size: 14px;
+}
+.agendaItem:first-child { border-top: none; }
+.agendaItemText { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.agendaItemMeta { font-size: 13px; color: var(--muted-foreground, #475569); }
+.legendContainer { flex-wrap: wrap; gap: 8px 14px; font-size: 13px; }
+.emptyState p { font-size: 14px; line-height: 1.6; color: var(--muted-foreground, #475569); text-align: center; }
+.statLabel { font-size: 0.8125rem; }
+
+/* ── Polish font + posisi kalender siswa (samakan kalender bersama) ── */
+.calendarNav { align-items: center; }
+.dayHeader {
+  font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em;
+  text-transform: uppercase; text-align: center;
+}
+.calendarCell { min-height: 58px; padding: 6px 4px 7px; }
+@media (min-width: 640px) { .calendarCell { min-height: 84px; padding: 7px 8px; } }
+.calendarCellSelected { outline: none; box-shadow: inset 0 0 0 2px var(--primary, #2563eb); }
+.calendarDayNumber {
+  width: 28px; height: 28px; font-size: 14px; font-weight: 650;
+  line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
+}
+.calendarStatusLabel { font-size: 11.5px; }
+@media (max-width: 560px) {
+  .calendarCell { align-items: center; text-align: center; }
+}
+.agendaTitle { font-size: 15.5px; font-weight: 750; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.agendaItem { font-size: 14.5px; line-height: 1.45; padding: 11px 2px; }
+.agendaItemMeta { font-variant-numeric: tabular-nums; }
+.legendContainer { font-weight: 550; }

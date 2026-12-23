@@ -127,3 +127,7 @@
     height: 10rem;
   }
 }
+/* === UIUX rapih 2026-12-23 === */
+.photoRemoveBtn{width:44px;height:44px}
+.textArea{min-height:48px;font-size:16px;border:1px solid var(--input-border,#8fa3ba);border-radius:10px;background:var(--bg-card,#fff);color:var(--color-ink,#0f172a)}
+.successMsg{color:#166534}.uploadSubtext{font-size:.8125rem;color:var(--color-ink-muted,#475569)}
