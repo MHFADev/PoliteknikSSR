@@ -36,10 +36,10 @@ const base = { todayStr: TODAY, joinDate: "2026-12-01", workDays: [1, 2, 3, 4, 5
 check("warna status resmi kalender", () => {
   assert.equal(s.ATTENDANCE_STATUS_META.hadir.dot, "#0F766E"); // teal
   assert.equal(s.ATTENDANCE_STATUS_META.izin.dot, "#D97706"); // amber
-  assert.equal(s.ATTENDANCE_STATUS_META.sakit.dot, "#EA580C"); // oranye
+  assert.equal(s.ATTENDANCE_STATUS_META.sakit.dot, "#DB2777"); // pink/rose
   assert.equal(s.ATTENDANCE_STATUS_META.alfa.dot, "#DC2626"); // merah
   assert.equal(s.ATTENDANCE_STATUS_META.telat.dot, "#6B7280"); // abu
-  assert.equal(s.ATTENDANCE_STATUS_META.libur.dot, "#15803D"); // hijau
+  assert.equal(s.ATTENDANCE_STATUS_META.libur.dot, "#7C3AED"); // ungu/violet
 });
 
 check("tanggal record WIB bukan UTC", () => {

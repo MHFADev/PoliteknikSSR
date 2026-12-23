@@ -2,8 +2,8 @@
  * attendance-status.ts — Warna + aturan status presensi kalender.
  * ===============================================================
  * Satu sumber kebenaran warna status di kalender siswa/admin
- * (INSTRUKSI-EDIT: hadir/masuk = teal, izin = amber, sakit = oranye,
- * alfa = merah, libur = hijau, event = biru; terlambat = abu,
+ * (INSTRUKSI-EDIT: hadir/masuk = teal, izin = amber, sakit = pink/rose,
+ * alfa = merah, libur = ungu/violet, event = biru; terlambat = abu,
  * sama dengan badge Telat dashboard admin + StudentCalendar lama).
  * Status TIDAK boleh hanya dibedakan warna: pemakai wajib
  * menampilkan label teks (chip/agenda/legenda).
@@ -70,10 +70,10 @@ export const ATTENDANCE_STATUS_META: Record<
   sakit: {
     key: "sakit",
     label: "Sakit",
-    dot: "#EA580C",
-    bg: "#FFF7ED",
-    text: "#C2410C",
-    border: "#EA580C",
+    dot: "#DB2777",
+    bg: "#FDF2F8",
+    text: "#BE185D",
+    border: "#DB2777",
   },
   cuti: {
     key: "cuti",
@@ -94,10 +94,10 @@ export const ATTENDANCE_STATUS_META: Record<
   libur: {
     key: "libur",
     label: "Libur PKL",
-    dot: "#15803D",
-    bg: "#DCFCE7",
-    text: "#166534",
-    border: "#15803D",
+    dot: "#7C3AED",
+    bg: "#F5F3FF",
+    text: "#6D28D9",
+    border: "#7C3AED",
   },
 };
 

@@ -61,10 +61,10 @@ const DEFAULT_EVENT_TYPES: EventTypeConfig[] = [
   {
     id: "libur",
     label: "Libur PKL",
-    color: "#15803D",
-    bgColor: "#DCFCE7",
-    textColor: "#166534",
-    dotColor: "#15803D",
+    color: "#7C3AED",
+    bgColor: "#F5F3FF",
+    textColor: "#6D28D9",
+    dotColor: "#7C3AED",
   },
   {
     id: "event",

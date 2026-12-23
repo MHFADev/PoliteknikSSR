@@ -279,3 +279,6 @@
 - Cari lokasi Nominatim + hasil klik, pin draggable, klik peta, flyTo,
   lingkaran radius+akurasi, lat/lng manual terlipat, nama lokasi terisi
   dari hasil cari/saran reverse. Leaflet dipin 1.9.4.
+
+## 2026-12-23 — Warna Libur + Sakit kalender
+- Libur hijau -> ungu/violet #7C3AED (tidak mirip Masuk teal), Sakit oranye -> pink/rose #DB2777 (tidak mirip Izin amber, beda dari Alfa merah). Satu sumber attendance-status.ts + kalender admin/siswa + CSS chip + breakdown admin disamakan.
