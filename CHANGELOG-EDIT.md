@@ -1,5 +1,24 @@
 # CHANGELOG-EDIT
 
+## 2026-12-23 — Format embed Discord fitur Lapor dirapikan (lokal, belum deploy)
+
+- Embed baru src/lib/report.ts: pengirim "Laporan PKL" + ikon situs,
+  judul+ikon+warna per kategori (Bug 🐞 merah, Saran 💡 amber,
+  Masalah Akun ⚠️ oranye — warna dialog disamakan, Lainnya 💬 abu),
+  author nama pelapor (+avatar http(s) saja), isi laporan blockquote
+  di description, field inline Kategori/Role/Pelapor (email code),
+  footer Sistem Laporan PKL + timestamp ISO Discord.
+- Batas Discord dipatuhi (judul 256, field 1024, description 4096,
+  total 6000), pesan kepanjangan dipotong berpenanda, mention tetap
+  dinetralkan + allowed_mentions eksplisit, @DEV dari env tetap.
+- File: src/lib/report.ts, src/components/ReportDialog.tsx (warna
+  Masalah Akun), INSTRUKSI-EDIT.md, CHANGELOG-EDIT.md.
+- Verifikasi: assert payload mock 4 kategori + pesan panjang +
+  avatar data URI dibuang lulus; pratinjau visual mirip Discord
+  dark 375/1280 nol overflow (lapor-embed-preview*.png); tsc bersih,
+  build hijau, guard 9/9.
+- Belum teruji: tampilan embed asli di Discord sesudah deploy.
+
 ## 2026-12-23 — Perbaikan lubang keamanan audit (lokal, belum deploy)
 
 - Approve/reject duplikat tanpa auth di register dihapus; register

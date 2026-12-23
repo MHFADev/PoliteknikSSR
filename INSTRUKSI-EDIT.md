@@ -194,3 +194,9 @@ Zip yang dikembalikan ke Hilmi harus berisi source terbaru + `INSTRUKSI-EDIT.md`
   tidak pernah dilog/ditampilkan/dikirim ke client. Error user harus
   spesifik tanpa membocorkan konfigurasi.
 - Guard login+approved tetap; rate limit per user tetap.
+- Format embed: judul+ikon+warna per kategori konsisten dialog
+  (Bug 🐞 merah, Saran 💡 amber, Masalah Akun ⚠️ oranye, Lainnya
+  💬 abu), isi laporan blockquote di description, field inline
+  Kategori/Role/Pelapor, footer + timestamp ISO Discord, username
+  webhook "Laporan PKL" + ikon situs. Batas Discord dipatuhi
+  (judul 256, field 1024, total 6000), potong rapi berpenanda.

@@ -17,7 +17,7 @@ import { sendReport } from "@/actions/report"
 const REPORT_TYPES = [
   { value: "Bug", label: "Bug / Error", icon: Bug, color: "#EF4444" },
   { value: "Saran", label: "Saran", icon: Lightbulb, color: "#F59E0B" },
-  { value: "Masalah Akun", label: "Masalah Akun", icon: AlertTriangle, color: "#8B5CF6" },
+  { value: "Masalah Akun", label: "Masalah Akun", icon: AlertTriangle, color: "#F97316" },
   { value: "Lainnya", label: "Lainnya", icon: AlertCircle, color: "#64748B" },
 ]
 

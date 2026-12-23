@@ -6,12 +6,40 @@
 
 export const REPORT_TYPES = ["Bug", "Saran", "Masalah Akun", "Lainnya"] as const;
 
-const TYPE_COLORS: Record<string, number> = {
-  Bug: 0xef4444,
-  Saran: 0xf59e0b,
-  "Masalah Akun": 0x8b5cf6,
-  Lainnya: 0x64748b,
+/* Warna + ikon kategori konsisten dengan dialog Lapor di aplikasi. */
+const TYPE_META: Record<string, { color: number; icon: string; title: string }> = {
+  Bug: { color: 0xef4444, icon: "🐞", title: "Laporan Bug / Error" },
+  Saran: { color: 0xf59e0b, icon: "💡", title: "Saran Baru" },
+  "Masalah Akun": { color: 0xf97316, icon: "⚠️", title: "Masalah Akun" },
+  Lainnya: { color: 0x64748b, icon: "💬", title: "Laporan Lainnya" },
 };
+
+const ROLE_LABELS: Record<string, string> = {
+  siswa: "Siswa",
+  pembimbing: "Pembimbing",
+  admin: "Admin",
+  owner: "Owner",
+  root: "Root",
+};
+
+/* Ikon situs live (persegi) untuk avatar webhook + footer embed. */
+const SITE_ICON_URL = "https://pkl.politeknikssr.web.id/favicon.png";
+
+/** Potong teks ke batas Discord dengan penanda, tidak memotong di tengah kata bila bisa. */
+function truncate(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max - 14);
+  const lastSpace = cut.lastIndexOf(" ");
+  return `${(lastSpace > max * 0.6 ? cut.slice(0, lastSpace) : cut).trimEnd()}… (dipotong)`;
+}
+
+/** Isi laporan sebagai blockquote agar terbaca sebagai kutipan pelapor. */
+function quoteMessage(message: string): string {
+  return truncate(sanitizeReportMessage(message.trim()), 3500)
+    .split("\n")
+    .map((line) => `> ${line}`)
+    .join("\n");
+}
 
 export function isReportType(value: unknown): value is (typeof REPORT_TYPES)[number] {
   return typeof value === "string" && (REPORT_TYPES as readonly string[]).includes(value);
@@ -48,28 +76,33 @@ export interface ReportPayloadInput {
 export function buildDiscordReportPayload(input: ReportPayloadInput) {
   const avatar = validAvatarUrl(input.avatarUrl);
   const mention = input.devRoleId ? `<@&${input.devRoleId}>` : "@here";
+  const meta = TYPE_META[input.type] ?? { color: 0x6366f1, icon: "📬", title: "Laporan Baru" };
+  const reporterName = truncate(input.fullName?.trim() || "Tidak dikenal", 256);
+  const roleLabel = input.role ? ROLE_LABELS[input.role] ?? input.role : "-";
   const embed: Record<string, unknown> = {
-    title: `Laporan Baru: ${input.type}`,
-    color: TYPE_COLORS[input.type] ?? 0x6366f1,
-    author: avatar
-      ? { name: input.fullName || "Tidak dikenal", icon_url: avatar }
-      : { name: input.fullName || "Tidak dikenal" },
+    author: avatar ? { name: reporterName, icon_url: avatar } : { name: reporterName },
+    title: truncate(`${meta.icon} ${meta.title}`, 256),
+    description: quoteMessage(input.message),
+    color: meta.color,
     fields: [
-      { name: "Kategori", value: input.type, inline: true },
-      { name: "Role", value: input.role || "-", inline: true },
+      { name: "Kategori", value: `${meta.icon} ${input.type}`, inline: true },
+      { name: "Role", value: roleLabel, inline: true },
       {
-        name: "Informasi Pelapor",
-        value: `Nama: ${input.fullName || "Tidak dikenal"}\nEmail: ${input.email || "-"}`,
-        inline: false,
+        name: "Pelapor",
+        value: truncate(
+          input.email ? `**${reporterName}**\n\`${input.email}\`` : `**${reporterName}**`,
+          1024
+        ),
+        inline: true,
       },
-      { name: "Pesan / Deskripsi", value: sanitizeReportMessage(input.message).slice(0, 1024) },
     ],
+    footer: { text: "Sistem Laporan PKL • Politeknik SSR", icon_url: SITE_ICON_URL },
     timestamp: new Date().toISOString(),
-    footer: { text: "Sistem Laporan PKL" },
   };
-  if (avatar) embed.thumbnail = { url: avatar };
   return {
-    content: `${mention} Laporan Baru Masuk!`,
+    username: "Laporan PKL",
+    avatar_url: SITE_ICON_URL,
+    content: `${mention} **Laporan baru masuk**`,
     embeds: [embed],
     allowed_mentions: input.devRoleId
       ? { parse: [], roles: [input.devRoleId] }
