@@ -42,8 +42,14 @@ export async function POST(req: NextRequest) {
     if (file.size > MAX_FILE_BYTES) {
       return NextResponse.json({ error: "Ukuran file maksimal 20MB" }, { status: 400 });
     }
-    const ext = "." + file.name.split(".").pop()?.toLowerCase();
-    if (!ALLOWED_EXTS.includes(ext) || (file.type && !ALLOWED_TYPES.includes(file.type))) {
+    const bytes = Buffer.from(await file.arrayBuffer());
+    const sniff = bytes.subarray(0, 12);
+    const isJpeg = sniff[0] === 0xff && sniff[1] === 0xd8;
+    const isPng = sniff.subarray(0, 8).equals(Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]));
+    const isGif = sniff.subarray(0, 4).toString() === "GIF8";
+    const isWebp = sniff.subarray(0, 4).toString() === "RIFF" && sniff.subarray(8, 12).toString() === "WEBP";
+    const ext = isJpeg ? ".jpg" : isPng ? ".png" : isGif ? ".gif" : isWebp ? ".webp" : "";
+    if (!ext) {
       return NextResponse.json(
         { error: "Tipe file tidak diizinkan. Gunakan gambar (JPG, PNG, GIF, WEBP)." },
         { status: 400 }
@@ -59,8 +65,7 @@ export async function POST(req: NextRequest) {
       .slice(0, 100) || "upload";
     const safeName = `${baseName}${ext}`;
 
-    const arrayBuffer = await file.arrayBuffer();
-    const result = await uploadFile(Buffer.from(arrayBuffer), safeName, bucket, userId);
+    const result = await uploadFile(bytes, safeName, bucket, userId);
 
     if (result.error) {
       return NextResponse.json({ error: result.error }, { status: 400 });
