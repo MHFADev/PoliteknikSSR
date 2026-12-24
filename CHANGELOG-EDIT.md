@@ -377,3 +377,5 @@
 - `docs/SMOKE-TEST-NEON.md`: checklist login/register/Google, role,
   presensi GPS/QR, upload GitHub, kalender, Lapor, syarat cutover.
 - Verifikasi: test migrasi 7/7 masuk npm test, tsc bersih.
+
+- Preview: Google Client ID env + origin preview (redeploy).
