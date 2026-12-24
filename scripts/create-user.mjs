@@ -1,56 +1,75 @@
 /**
- * Script bantuan untuk membuat akun (admin, pembimbing, atau siswa) karena
- * registrasi publik sengaja dimatikan di aplikasi ini.
- *
- * Cara pakai:
- *   1. Pastikan .env.local sudah berisi NEXT_PUBLIC_SUPABASE_URL & SUPABASE_SERVICE_ROLE_KEY
- *   2. Jalankan: node scripts/create-user.mjs "Nama Lengkap" email@contoh.com password123 admin
- *
- *      Argumen ke-4 (role) opsional, salah satu: siswa | pembimbing | admin (default: siswa)
+ * Buat akun langsung di Neon (bootstrap owner/admin pertama).
+ * Pemakaian:
+ *   DATABASE_URL=postgresql://... node scripts/create-user.mjs \
+ *     "Nama Lengkap" email@contoh.com password123 owner
+ * Role: siswa | pembimbing | admin | owner | root (default siswa).
+ * Akun lahir approved + profile_completed (jalur admin resmi).
+ * Skema kanonis: users (email+password_hash) + profiles (role PKL)
+ * ditulis dalam SATU transaksi; email yang sudah ada diperbarui.
  */
-
-import { createClient } from "@supabase/supabase-js";
+import pg from "pg";
+import bcrypt from "bcryptjs";
 import { config } from "dotenv";
-import ws from "ws";
 import { fileURLToPath } from "url";
 import { dirname, resolve } from "path";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
+const __dirname = dirname(fileURLToPath(import.meta.url));
 config({ path: resolve(__dirname, "../.env.local") });
 
 const [, , fullName, email, password, role = "siswa"] = process.argv;
-
 if (!fullName || !email || !password) {
-  console.error("Pemakaian: node scripts/create-user.mjs \"Nama Lengkap\" email@contoh.com password123 [role]");
+  console.error('Pemakaian: node scripts/create-user.mjs "Nama Lengkap" email@contoh.com password123 [role]');
   process.exit(1);
 }
-
 if (!["siswa", "pembimbing", "admin", "owner", "root"].includes(role)) {
-  console.error("Role tidak valid. Gunakan salah satu: siswa | pembimbing | admin | owner | root");
+  console.error("Role tidak valid. Gunakan: siswa | pembimbing | admin | owner | root");
+  process.exit(1);
+}
+if (!process.env.DATABASE_URL) {
+  console.error("DATABASE_URL belum diisi (connection string Neon).");
+  process.exit(1);
+}
+if (password.length < 6) {
+  console.error("Password minimal 6 karakter.");
   process.exit(1);
 }
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY,
-  { auth: { autoRefreshToken: false, persistSession: false }, realtime: { transport: ws } }
-);
-
-const { data, error } = await supabase.auth.admin.createUser({
-  email,
-  password,
-  email_confirm: true,
-  user_metadata: { full_name: fullName, role },
-});
-
-if (error) {
-  console.error("Gagal membuat user:", error.message);
-  process.exit(1);
+const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+await client.connect();
+try {
+  const hash = await bcrypt.hash(password, 12);
+  await client.query("BEGIN");
+  const { rows } = await client.query(
+    `INSERT INTO public.users
+       (email, password_hash, password_algo, must_reset_password, is_active)
+     VALUES ($1, $2, 'bcrypt', false, true)
+     ON CONFLICT (lower(email)) DO UPDATE
+       SET password_hash = EXCLUDED.password_hash,
+           password_algo = 'bcrypt',
+           must_reset_password = false,
+           is_active = true,
+           failed_login_count = 0,
+           locked_until = NULL
+     RETURNING id`,
+    [email.trim().toLowerCase(), hash]
+  );
+  await client.query(
+    `INSERT INTO public.profiles
+       (id, full_name, role, approved, profile_completed)
+     VALUES ($1, $2, $3, true, true)
+     ON CONFLICT (id) DO UPDATE
+       SET full_name = EXCLUDED.full_name,
+           role = EXCLUDED.role,
+           approved = true,
+           profile_completed = true`,
+    [rows[0].id, fullName, role]
+  );
+  await client.query("COMMIT");
+  console.log(`Berhasil membuat/memperbarui akun ${role}: ${email} (id: ${rows[0].id})`);
+} catch (err) {
+  await client.query("ROLLBACK").catch(() => {});
+  throw err;
+} finally {
+  await client.end();
 }
-
-// Trigger handle_new_user() di schema.sql sudah otomatis mengisi tabel profiles,
-// tapi kita pastikan lagi role-nya benar (mis. jika trigger belum sempat jalan).
-await supabase.from("profiles").update({ role, full_name: fullName }).eq("id", data.user.id);
-
-console.log(`Berhasil membuat akun ${role}: ${email} (id: ${data.user.id})`);

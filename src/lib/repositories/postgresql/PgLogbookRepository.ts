@@ -1,16 +1,28 @@
 // ============================================================
 // PgLogbookRepository — Implementasi ILogbookRepository
 // ============================================================
-// Menangani catatan kegiatan harian siswa (logbook PKL)
-// dengan raw PostgreSQL queries.
+// Menangani catatan kegiatan harian siswa (logbook PKL).
+//
+// Aturan bisnis:
+// - 1 entri per siswa per tanggal (upsert)
+// - Hanya pembimbing/admin yang bisa memberi nilai
+// - Siswa tidak bisa mengubah entri yang sudah dinilai
+//
+// Mapping Pg (snake_case) → Domain (camelCase):
+// - student_id → studentId
+// - entry_date → entryDate
+// - photo_url → photoUrl
+// - graded_by → gradedBy
+// - created_at → createdAt
+// - updated_at → updatedAt
 // ============================================================
 
-import { query } from "@/lib/postgres";
+import { createDbClient } from "@/lib/db/table";
 import type { LogbookEntry } from "../types";
 import type { ILogbookRepository } from "../interfaces/ILogbookRepository";
 
-/** Mapping snake_case → camelCase */
-function mapEntry(row: any): LogbookEntry {
+/** Mapping baris Pg ke tipe domain LogbookEntry */
+function mapLogbookEntry(row: any): LogbookEntry {
   return {
     id: row.id,
     studentId: row.student_id,
@@ -25,9 +37,18 @@ function mapEntry(row: any): LogbookEntry {
   };
 }
 
+// Kolom yang benar-benar dipetakan mapLogbookEntry (graded_at tidak dipakai UI).
+const LOGBOOK_COLUMNS =
+  "id, student_id, entry_date, content, photo_url, grade, feedback, graded_by, created_at, updated_at";
+
 export class PgLogbookRepository implements ILogbookRepository {
   /**
    * upsertEntry — Buat atau update entri logbook untuk hari tertentu
+   * @param studentId — UUID siswa
+   * @param entryDate — Tanggal entri (YYYY-MM-DD)
+   * @param activity — Deskripsi kegiatan
+   * @param photoUrl — URL foto pendukung (opsional)
+   * @returns ID entri atau error
    */
   async upsertEntry(
     studentId: string,
@@ -35,27 +56,33 @@ export class PgLogbookRepository implements ILogbookRepository {
     activity: string,
     photoUrl?: string
   ): Promise<{ id?: string; error?: string }> {
-    try {
-      const result = await query(
-        `INSERT INTO logbook_entries
-           (id, student_id, entry_date, content, photo_url, updated_at)
-         VALUES (gen_random_uuid(), $1, $2, $3, $4, NOW()::text)
-         ON CONFLICT (student_id, entry_date) DO UPDATE
-         SET content = EXCLUDED.content,
-             photo_url = EXCLUDED.photo_url,
-             updated_at = NOW()::text
-         RETURNING id`,
-        [studentId, entryDate, activity, photoUrl || null]
-      );
+    const db = createDbClient();
 
-      return { id: result.rows[0].id };
-    } catch (err: any) {
-      return { error: "Gagal menyimpan logbook: " + err.message };
-    }
+    const { data, error } = await db
+      .from("logbook_entries")
+      .upsert(
+        {
+          student_id: studentId,
+          entry_date: entryDate,
+          content: activity,
+          photo_url: photoUrl ?? null,
+          updated_at: new Date().toISOString(),
+        } as any,
+        { onConflict: "student_id,entry_date" }
+      )
+      .select("id")
+      .single();
+
+    if (error) return { error: "Gagal menyimpan logbook: " + error.message };
+    return { id: data.id };
   }
 
   /**
-   * gradeEntry — Beri nilai pada entri logbook
+   * gradeEntry — Beri nilai pada entri logbook siswa
+   * @param id — UUID entri
+   * @param grade — Nilai (0-100)
+   * @param feedback — Catatan/feedback (opsional)
+   * @param gradedBy — UUID pembimbing yang menilai
    */
   async gradeEntry(
     id: string,
@@ -63,151 +90,162 @@ export class PgLogbookRepository implements ILogbookRepository {
     feedback?: string,
     gradedBy?: string
   ): Promise<{ error?: string }> {
-    try {
-      await query(
-        `UPDATE logbook_entries
-         SET grade = $1,
-             feedback = $2,
-             graded_by = $3,
-             graded_at = NOW()::text
-         WHERE id = $4`,
-        [grade, feedback || null, gradedBy || null, id]
-      );
+    const db = createDbClient();
 
-      return {};
-    } catch (err: any) {
-      return { error: "Gagal menyimpan nilai: " + err.message };
-    }
+    const { error } = await db
+      .from("logbook_entries")
+      .update({
+        grade,
+        feedback: feedback ?? null,
+        graded_by: gradedBy ?? null,
+        graded_at: new Date().toISOString(),
+      })
+      .eq("id", id);
+
+    if (error) return { error: "Gagal menyimpan nilai: " + error.message };
+    return {};
   }
 
   /**
-   * getEntriesByStudent — Ambil entri milik siswa
+   * getEntriesByStudent — Ambil entri milik siswa (opsional filter tanggal)
+   * @param studentId — UUID siswa
+   * @param start — Tanggal awal filter (opsional, YYYY-MM-DD)
+   * @param end — Tanggal akhir filter (opsional, YYYY-MM-DD)
+   * @returns Array entri logbook
    */
   async getEntriesByStudent(
     studentId: string,
     start?: string,
     end?: string
   ): Promise<LogbookEntry[]> {
-    try {
-      const conditions: string[] = ["student_id = $1"];
-      const params: any[] = [studentId];
-      let idx = 2;
+    const db = createDbClient();
 
-      if (start) {
-        conditions.push(`entry_date >= $${idx++}`);
-        params.push(start);
-      }
-      if (end) {
-        conditions.push(`entry_date <= $${idx++}`);
-        params.push(end);
-      }
+    let query = db
+      .from("logbook_entries")
+      .select(LOGBOOK_COLUMNS)
+      .eq("student_id", studentId)
+      .order("entry_date", { ascending: false })
+      .limit(500);
 
-      const result = await query(
-        `SELECT id, student_id, entry_date, content, photo_url,
-                grade, feedback, graded_by, graded_at, created_at, updated_at
-         FROM logbook_entries
-         WHERE ${conditions.join(" AND ")}
-         ORDER BY entry_date DESC`,
-        params
-      );
-
-      return result.rows.map(mapEntry);
-    } catch {
-      return [];
+    if (start) {
+      query = query.gte("entry_date", start);
     }
+    if (end) {
+      query = query.lte("entry_date", end);
+    }
+
+    const { data } = await query;
+    if (!data) return [];
+    return data.map(mapLogbookEntry);
   }
 
   /**
    * getEntriesByMentor — Ambil entri dari semua siswa bimbingan
+   * @param mentorId — UUID pembimbing
+   * @returns Array entri siswa bimbingan
    */
   async getEntriesByMentor(mentorId: string): Promise<LogbookEntry[]> {
-    try {
-      const result = await query(
-        `SELECT le.id, le.student_id, le.entry_date, le.content, le.photo_url,
-                le.grade, le.feedback, le.graded_by, le.graded_at,
-                le.created_at, le.updated_at
-         FROM logbook_entries le
-         INNER JOIN student_mentors sm ON le.student_id = sm.student_id
-         WHERE sm.mentor_id = $1
-         ORDER BY le.entry_date DESC`,
-        [mentorId]
-      );
+    const db = createDbClient();
 
-      return result.rows.map(mapEntry);
-    } catch {
-      return [];
-    }
+    // --- Ambil daftar student_id yang dibimbing oleh mentor ini ---
+    const { data: mentorships } = await db
+      .from("student_mentors")
+      .select("student_id")
+      .eq("mentor_id", mentorId);
+
+    if (!mentorships || mentorships.length === 0) return [];
+
+    const studentIds = mentorships.map((m) => m.student_id);
+
+    const { data } = await db
+      .from("logbook_entries")
+      .select(LOGBOOK_COLUMNS)
+      .in("student_id", studentIds)
+      .order("entry_date", { ascending: false })
+      .limit(1000);
+
+    if (!data) return [];
+    return data.map(mapLogbookEntry);
   }
 
   /**
-   * getPendingGrading — Ambil entri yang belum dinilai
+   * getPendingGrading — Ambil entri yang belum dinilai (untuk pembimbing)
+   * @param mentorId — UUID pembimbing
+   * @returns Array entri tanpa nilai
    */
   async getPendingGrading(mentorId: string): Promise<LogbookEntry[]> {
-    try {
-      const result = await query(
-        `SELECT le.id, le.student_id, le.entry_date, le.content, le.photo_url,
-                le.grade, le.feedback, le.graded_by, le.graded_at,
-                le.created_at, le.updated_at
-         FROM logbook_entries le
-         INNER JOIN student_mentors sm ON le.student_id = sm.student_id
-         WHERE sm.mentor_id = $1 AND le.grade IS NULL
-         ORDER BY le.entry_date DESC`,
-        [mentorId]
-      );
+    const db = createDbClient();
 
-      return result.rows.map(mapEntry);
-    } catch {
-      return [];
-    }
+    // --- Ambil daftar student_id yang dibimbing oleh mentor ini ---
+    const { data: mentorships } = await db
+      .from("student_mentors")
+      .select("student_id")
+      .eq("mentor_id", mentorId);
+
+    if (!mentorships || mentorships.length === 0) return [];
+
+    const studentIds = mentorships.map((m) => m.student_id);
+
+    const { data } = await db
+      .from("logbook_entries")
+      .select(LOGBOOK_COLUMNS)
+      .in("student_id", studentIds)
+      .is("grade", null)
+      .order("entry_date", { ascending: false })
+      .limit(1000);
+
+    if (!data) return [];
+    return data.map(mapLogbookEntry);
   }
 
   /**
-   * getAllEntries — Ambil semua entri dengan filter opsional
+   * getAllEntries — Ambil semua entri (admin) dengan filter opsional
+   * @param filters — Filter studentId dan/atau status penilaian
+   * @returns Array entri logbook
    */
   async getAllEntries(
     filters?: { studentId?: string; graded?: boolean }
   ): Promise<LogbookEntry[]> {
-    try {
-      const conditions: string[] = [];
-      const params: any[] = [];
-      let idx = 1;
+    const db = createDbClient();
 
-      if (filters?.studentId) {
-        conditions.push(`student_id = $${idx++}`);
-        params.push(filters.studentId);
-      }
-      if (filters?.graded === true) {
-        conditions.push(`grade IS NOT NULL`);
-      } else if (filters?.graded === false) {
-        conditions.push(`grade IS NULL`);
-      }
+    let query = db
+      .from("logbook_entries")
+      .select(LOGBOOK_COLUMNS);
 
-      const whereClause =
-        conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
-
-      const result = await query(
-        `SELECT id, student_id, entry_date, content, photo_url,
-                grade, feedback, graded_by, graded_at, created_at, updated_at
-         FROM logbook_entries
-         ${whereClause}
-         ORDER BY entry_date DESC`,
-        params
-      );
-
-      return result.rows.map(mapEntry);
-    } catch {
-      return [];
+    if (filters?.studentId) {
+      query = query.eq("student_id", filters.studentId);
     }
+    if (filters?.graded === true) {
+      query = query.not("grade", "is", null);
+    } else if (filters?.graded === false) {
+      query = query.is("grade", null);
+    }
+
+    const { data } = await query
+      .order("entry_date", { ascending: false })
+      .limit(1000);
+    if (!data) return [];
+    return data.map(mapLogbookEntry);
   }
 
   /**
-   * getUploadUrl — Dapatkan URL untuk upload foto logbook
-   * Untuk PostgreSQL/local storage, return path statis
+   * getUploadUrl — Dapatkan signed URL untuk upload foto logbook
+   * Menggunakan createDbClient() (service_role) agar dapat membuat signed URL
+   * tanpa terhalang RLS. Signed URL yang dihasilkan bisa dipakai dari browser
+   * tanpa perlu auth token.
+   *
+   * @param studentId — UUID siswa
+   * @param entryDate — Tanggal entri
+   * @returns Signed URL untuk upload, atau null jika gagal
    */
-  async getUploadUrl(
-    studentId: string,
-    entryDate: string
-  ): Promise<string | null> {
-    return `/uploads/logbook_photos/${studentId}/${entryDate}/proof.jpg`;
+  async getUploadUrl(studentId: string, entryDate: string): Promise<string | null> {
+    // Upload foto sekarang lewat POST /api/upload (bucket logbook_photos,
+    // auth sesi server). Method ini dipertahankan untuk kompatibilitas
+    // interface: mengembalikan signed URL baca untuk path bukti tanggal tsb.
+    const { getStorage } = await import("@/lib/storage");
+    const { url, error } = await getStorage().getSignedUrl(
+      "logbook_photos", `${studentId}/${entryDate}/proof.jpg`, 3600
+    );
+    return error ? null : url;
   }
 }

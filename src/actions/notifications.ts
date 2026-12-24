@@ -1,6 +1,6 @@
 "use server";
 
-import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { createDbClient } from "@/lib/db/table";
 import { requireCaller, STAFF_ROLES } from "@/lib/auth/guard";
 
 type Notif = { user_id: string; title: string; message?: string; link?: string };
@@ -44,7 +44,7 @@ export async function createNotifications(items: Notif[]): Promise<void> {
 
     let allowed = clean;
     if (!STAFF_ROLES.includes(caller.role)) {
-      const db = createAdminClient();
+      const db = createDbClient();
       const { data: mentorRows } = await db
         .from("student_mentors")
         .select("mentor_id")
@@ -57,7 +57,7 @@ export async function createNotifications(items: Notif[]): Promise<void> {
       if (!allowed.length) return;
     }
 
-    const db = createAdminClient();
+    const db = createDbClient();
     await db.from("notifications").insert(allowed);
   } catch {
     // notif jangan sampai menggagalkan aksi utama
@@ -72,7 +72,7 @@ export async function getUnreadNotificationCounts(): Promise<Record<string, numb
   const caller = await requireCaller();
   if (!caller) return {};
 
-  const db = createClient();
+  const db = createDbClient();
   const { data } = await db
     .from("notifications")
     .select("link")
@@ -98,7 +98,7 @@ export async function markNotificationsRead(link: string): Promise<void> {
   if (!caller) return;
   if (typeof link !== "string" || !link.startsWith("/") || link.length > 200) return;
 
-  const db = createClient();
+  const db = createDbClient();
   await db
     .from("notifications")
     .update({ is_read: true })

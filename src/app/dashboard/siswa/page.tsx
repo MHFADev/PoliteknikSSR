@@ -1,3 +1,5 @@
+export const dynamic = "force-dynamic";
+
 // ============================================================
 // SiswaOverviewPage — Dashboard utama untuk role Siswa
 // ============================================================
@@ -9,7 +11,7 @@
 // 5. Kalender bulanan
 // ============================================================
 
-import { createClient } from "@/lib/supabase/server";
+import { createDbClient } from "@/lib/db/table";
 import { StatCard } from "@/components/dashboard/StatCard";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -17,7 +19,7 @@ import StudentCalendar from "@/components/StudentCalendar";
 import { MentorSelector } from "@/components/siswa/MentorSelector";
 import { formatDate, todayISODate } from "@/lib/utils";
 import { wibDateString } from "@/lib/attendance-status";
-import { getResolvedAttendanceSettings } from "@/lib/repositories/supabase/AttendanceRepository";
+import { getResolvedAttendanceSettings } from "@/lib/repositories/postgresql/PgAttendanceRepository";
 import {
   CalendarCheck,
   FileClockCorner as FileClock,
@@ -34,15 +36,14 @@ import {
 import Link from "next/link";
 import { getAnnouncementsForStudent } from "@/actions/broadcast";
 import styles from "@/styles/pages/dashboard/siswa/Overview.module.css";
+import { getSessionUser } from "@/lib/auth/session";
 
 export default async function SiswaOverviewPage() {
-  const supabase = createClient();
+  const db = createDbClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
-  const { data: profile } = await supabase
+  const { data: profile } = await db
     .from("profiles")
     .select("full_name, jurusan_id, created_at")
     .eq("id", user!.id)
@@ -68,49 +69,49 @@ export default async function SiswaOverviewPage() {
     announcements,
     { data: todayRecord },
   ] = await Promise.all([
-    supabase
+    db
       .from("attendance_records")
       .select("id", { count: "exact", head: true })
       .eq("student_id", user!.id)
       .eq("status", "hadir")
       .gte("scanned_at", startOfMonth.toISOString()),
-    supabase
+    db
       .from("leave_requests")
       .select("id", { count: "exact", head: true })
       .eq("student_id", user!.id)
       .eq("status", "pending"),
-    supabase
+    db
       .from("logbook_entries")
       .select("entry_date, content, grade")
       .eq("student_id", user!.id)
       .order("entry_date", { ascending: false })
       .limit(5),
-    supabase
+    db
       .from("calendar_events")
       .select("id, title, event_date, tipe")
       .or(`student_id.eq.${user!.id},student_id.is.null`)
       .gte("event_date", today)
       .order("event_date", { ascending: true })
       .limit(4),
-    supabase
+    db
       .from("calendar_events")
       .select("id, title, event_date, tipe")
       .or(`student_id.eq.${user!.id},student_id.is.null`)
       .gte("event_date", yearAgo.toISOString().slice(0, 10))
       .lte("event_date", yearAhead.toISOString().slice(0, 10))
       .order("event_date", { ascending: true }),
-    supabase
+    db
       .from("attendance_records")
       .select("status, scanned_at")
       .eq("student_id", user!.id)
       .gte("scanned_at", yearAgo.toISOString()),
-    supabase
+    db
       .from("leave_requests")
       .select("type, start_date, end_date, status")
       .eq("student_id", user!.id)
       .eq("status", "disetujui"),
     getAnnouncementsForStudent(user!.id, profile?.jurusan_id ?? null),
-    supabase
+    db
       .from("attendance_records")
       .select("status, scanned_at")
       .eq("student_id", user!.id)

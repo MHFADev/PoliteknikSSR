@@ -2,7 +2,7 @@
 
 import { Repositories } from "@/lib/repositories";
 import { validateEmail } from "@/lib/email-validation";
-import { createAdminClient } from "@/lib/supabase/server";
+import { createDbClient } from "@/lib/db/table";
 import { isRegisterRole } from "@/lib/auth/guard-rules";
 import { revalidatePath } from "next/cache";
 
@@ -91,8 +91,8 @@ export async function register(
  */
 export async function getStudyPrograms(): Promise<{ id: string; nama: string; kode: string }[]> {
   try {
-    const supabase = createAdminClient();
-    const { data } = await supabase
+    const db = createDbClient();
+    const { data } = await db
       .from("study_programs")
       .select("id, nama, kode")
       .order("nama", { ascending: true });

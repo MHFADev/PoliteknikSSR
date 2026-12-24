@@ -1,16 +1,17 @@
+export const dynamic = "force-dynamic";
+
 import Image from "next/image";
-import { createClient } from "@/lib/supabase/server";
+import { createDbClient } from "@/lib/db/table";
 import { LogbookForm } from "@/components/logbook/LogbookForm";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { formatDate, todayISODate } from "@/lib/utils";
 import styles from "@/styles/pages/dashboard/siswa/Logbook.module.css";
+import { getSessionUser } from "@/lib/auth/session";
 
 export default async function SiswaLogbookPage() {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const db = createDbClient();
+  const user = await getSessionUser();
 
   type LogbookEntry = {
     id: string;
@@ -26,7 +27,7 @@ export default async function SiswaLogbookPage() {
     updated_at: string;
   };
 
-  const { data: history } = await supabase
+  const { data: history } = await db
     .from("logbook_entries")
     .select("*")
     .eq("student_id", user!.id)

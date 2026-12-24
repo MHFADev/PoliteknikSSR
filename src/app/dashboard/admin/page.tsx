@@ -1,3 +1,5 @@
+export const dynamic = "force-dynamic";
+
 // ============================================================
 // AdminOverviewPage — Dashboard utama untuk role Admin
 // ============================================================
@@ -11,7 +13,7 @@
 // ============================================================
 // ============================================================
 
-import { createClient } from "@/lib/supabase/server";
+import { createDbClient } from "@/lib/db/table";
 import { StatCard } from "@/components/dashboard/StatCard";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -41,14 +43,13 @@ import {
 import { formatDate } from "@/lib/utils";
 import Link from "next/link";
 import styles from "@/styles/pages/dashboard/admin/Overview.module.css";
+import { getSessionUser } from "@/lib/auth/session";
 
 export default async function AdminOverviewPage() {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const db = createDbClient();
+  const user = await getSessionUser();
 
-  const { data: profile } = await supabase
+  const { data: profile } = await db
     .from("profiles")
     .select("full_name, avatar_url")
     .eq("id", user!.id)
@@ -77,54 +78,54 @@ export default async function AdminOverviewPage() {
     { data: todayLeaves },
     { data: allStudents },
   ] = await Promise.all([
-    supabase
+    db
       .from("profiles")
       .select("id", { count: "exact", head: true })
       .eq("role", "siswa"),
-    supabase
+    db
       .from("profiles")
       .select("id", { count: "exact", head: true })
       .eq("role", "pembimbing"),
-    supabase
+    db
       .from("attendance_records")
       .select("status, student_id, scanned_at")
       .gte("scanned_at", `${today}T00:00:00`),
-    supabase
+    db
       .from("leave_requests")
       .select("id", { count: "exact", head: true })
       .eq("status", "pending"),
-    supabase
+    db
       .from("attendance_records")
       .select("status, scanned_at, student_id")
       .gte("scanned_at", sevenDaysAgo.toISOString()),
-    supabase
+    db
       .from("calendar_events")
       .select("id, title, event_date, tipe")
       .gte("event_date", today)
       .order("event_date", { ascending: true })
       .limit(5),
-    supabase
+    db
       .from("calendar_events")
       .select("id, title, event_date, tipe")
       .gte("event_date", yearAgo.toISOString().slice(0, 10))
       .lte("event_date", yearAhead.toISOString().slice(0, 10))
       .order("event_date", { ascending: true }),
-    supabase
+    db
       .from("calendar_events")
       .select("id", { count: "exact", head: true })
       .gte("event_date", yearAgo.toISOString().slice(0, 10)),
-    supabase
+    db
       .from("leave_requests")
       .select("type, start_date, end_date, status, student_id")
       .gte("start_date", sevenDaysAgoStr)
       .lte("start_date", today),
-    supabase
+    db
       .from("leave_requests")
       .select("student_id, type, status")
       .lte("start_date", today)
       .gte("end_date", today)
       .in("status", ["disetujui", "pending"]),
-    supabase
+    db
       .from("profiles")
       .select("id, full_name, avatar_url, kelas")
       .eq("role", "siswa")

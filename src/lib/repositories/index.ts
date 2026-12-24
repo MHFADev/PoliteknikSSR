@@ -1,51 +1,22 @@
 // ============================================================
-// Repository Layer — Barrel & Registry
+// Repository Layer — Barrel & Registry (Neon)
 // ============================================================
-// Database Abstraction Layer untuk Politeknik SSR.
-//
-// Filosofi:
-// - Semua akses database HARUS melalui repository layer ini
-// - Components tidak pernah mengimpor Supabase/PostgreSQL langsung
-// - Switching database cukup dengan mengganti DATABASE_PROVIDER env var
-//
-// Cara pakai:
-//   import { Repositories } from "@/lib/repositories";
-//   const users = await Repositories.users().getAllStudents();
-//
-// Untuk mengganti provider:
-//   Set env var DATABASE_PROVIDER="supabase" atau "postgresql"
-//   Registry akan otomatis memilih implementasi yang sesuai.
+// Semua akses database melalui repository ini atau query builder
+// server (lib/db/table). Provider tunggal: Neon Postgres via pg,
+// atau store demo in-memory bila PKL_DEMO_MODE=1 (builder yang sama).
+// Tidak ada lagi Supabase / DATABASE_PROVIDER switching.
 // ============================================================
 
-// Re-export semua tipe domain
 export type {
-  User,
-  UserRole,
-  StudyProgram,
-  StudentMentor,
-  AttendanceSession,
-  AttendanceRecord,
-  AttendanceStatus,
-  LeaveRequest,
-  LeaveType,
-  LeaveStatus,
-  LogbookEntry,
-  CalendarEvent,
-  EventType,
-  AllowedLocation,
-  Announcement,
-  AttendanceStatsQuery,
-  AttendanceStats,
-  MonthlyAttendance,
-  CreateUserInput,
-  CreateEventInput,
-  CreateLeaveInput,
-  CreateAnnouncementInput,
-  CreateLocationInput,
-  PendingUser,
+  User, UserRole, StudyProgram, StudentMentor, AttendanceSession,
+  AttendanceRecord, AttendanceStatus, LeaveRequest, LeaveType,
+  LeaveStatus, LogbookEntry, CalendarEvent, EventType,
+  AllowedLocation, Announcement, AttendanceStatsQuery,
+  AttendanceStats, MonthlyAttendance, CreateUserInput,
+  CreateEventInput, CreateLeaveInput, CreateAnnouncementInput,
+  CreateLocationInput, PendingUser,
 } from "./types";
 
-// Re-export semua interface repository
 export type { IUserRepository } from "./interfaces/IUserRepository";
 export type { IAttendanceRepository } from "./interfaces/IAttendanceRepository";
 export type { ICalendarRepository } from "./interfaces/ICalendarRepository";
@@ -54,17 +25,8 @@ export type { ILogbookRepository } from "./interfaces/ILogbookRepository";
 export type { IAnnouncementRepository } from "./interfaces/IAnnouncementRepository";
 export type { ILocationRepository } from "./interfaces/ILocationRepository";
 export type { IStudyProgramRepository } from "./interfaces/IStudyProgramRepository";
-
-// -----------------------------------------------------------
-// RepositoryRegistry — Factory pattern dengan dynamic provider
-// -----------------------------------------------------------
-// Provider dipilih otomatis berdasarkan DATABASE_PROVIDER env var:
-//   - "supabase" (default) → Supabase repositories
-//   - "postgresql"         → PostgreSQL repositories (via pg)
-//
-// Untuk testing, bisa inject mock:
-//   RepositoryRegistry.setUserRepository(mockRepo)
-// -----------------------------------------------------------
+export type { IAuthProvider, AuthUser } from "./interfaces/IAuthProvider";
+export type { IStorageProvider, StorageFile } from "./interfaces/IStorageProvider";
 
 import type { IUserRepository } from "./interfaces/IUserRepository";
 import type { IAttendanceRepository } from "./interfaces/IAttendanceRepository";
@@ -74,41 +36,15 @@ import type { ILogbookRepository } from "./interfaces/ILogbookRepository";
 import type { IAnnouncementRepository } from "./interfaces/IAnnouncementRepository";
 import type { ILocationRepository } from "./interfaces/ILocationRepository";
 import type { IStudyProgramRepository } from "./interfaces/IStudyProgramRepository";
-import type { DatabaseProvider } from "@/lib/database";
-
-// Supabase implementations
 import {
-  SupabaseUserRepository,
-  SupabaseAttendanceRepository,
-  SupabaseCalendarRepository,
-  SupabaseLeaveRepository,
-  SupabaseLogbookRepository,
-  SupabaseAnnouncementRepository,
-  SupabaseLocationRepository,
-  SupabaseStudyProgramRepository,
-} from "./supabase";
-
-// PostgreSQL implementations — static import (server-side only)
-import {
-  PgUserRepository,
-  PgAttendanceRepository,
-  PgCalendarRepository,
-  PgLeaveRepository,
-  PgLogbookRepository,
-  PgAnnouncementRepository,
-  PgLocationRepository,
-  PgStudyProgramRepository,
-  PgAuthProvider,
+  PgUserRepository, PgAttendanceRepository, PgCalendarRepository,
+  PgLeaveRepository, PgLogbookRepository, PgAnnouncementRepository,
+  PgLocationRepository, PgStudyProgramRepository,
 } from "./postgresql";
+import { PgStorageProvider } from "./postgresql/PgStorageProvider";
+import type { IStorageProvider } from "./interfaces/IStorageProvider";
 
-/**
- * RepositoryRegistry — Menyimpan instance repository secara global (singleton).
- * Bisa di-set dari luar untuk keperluan testing (dependency injection).
- */
 class RepositoryRegistry {
-  // -----------------------------------------------------------
-  // Singleton instances — diinisialisasi lazy (on-demand)
-  // -----------------------------------------------------------
   private static _user: IUserRepository | null = null;
   private static _attendance: IAttendanceRepository | null = null;
   private static _calendar: ICalendarRepository | null = null;
@@ -117,123 +53,30 @@ class RepositoryRegistry {
   private static _announcement: IAnnouncementRepository | null = null;
   private static _location: ILocationRepository | null = null;
   private static _studyProgram: IStudyProgramRepository | null = null;
+  private static _storage: IStorageProvider | null = null;
 
-  // -----------------------------------------------------------
-  // Setter — untuk dependency injection / testing
-  // -----------------------------------------------------------
-  static setUserRepository(repo: IUserRepository): void {
-    this._user = repo;
-  }
-  static setAttendanceRepository(repo: IAttendanceRepository): void {
-    this._attendance = repo;
-  }
-  static setCalendarRepository(repo: ICalendarRepository): void {
-    this._calendar = repo;
-  }
-  static setLeaveRepository(repo: ILeaveRepository): void {
-    this._leave = repo;
-  }
-  static setLogbookRepository(repo: ILogbookRepository): void {
-    this._logbook = repo;
-  }
-  static setAnnouncementRepository(repo: IAnnouncementRepository): void {
-    this._announcement = repo;
-  }
-  static setLocationRepository(repo: ILocationRepository): void {
-    this._location = repo;
-  }
-  static setStudyProgramRepository(repo: IStudyProgramRepository): void {
-    this._studyProgram = repo;
-  }
+  // Setter untuk dependency injection / testing
+  static setUserRepository(repo: IUserRepository) { this._user = repo; }
+  static setAttendanceRepository(repo: IAttendanceRepository) { this._attendance = repo; }
+  static setCalendarRepository(repo: ICalendarRepository) { this._calendar = repo; }
+  static setLeaveRepository(repo: ILeaveRepository) { this._leave = repo; }
+  static setLogbookRepository(repo: ILogbookRepository) { this._logbook = repo; }
+  static setAnnouncementRepository(repo: IAnnouncementRepository) { this._announcement = repo; }
+  static setLocationRepository(repo: ILocationRepository) { this._location = repo; }
+  static setStudyProgramRepository(repo: IStudyProgramRepository) { this._studyProgram = repo; }
+  static setStorageProvider(repo: IStorageProvider) { this._storage = repo; }
 
-  // -----------------------------------------------------------
-  // Getter — lazy instantiation berdasarkan DATABASE_PROVIDER
-  // -----------------------------------------------------------
-
-  /** Dapatkan provider dari env var (default: "supabase") */
-  private static getProvider(): DatabaseProvider {
-    return (process.env.DATABASE_PROVIDER as DatabaseProvider) || "supabase";
-  }
-
-  static getUserRepository(): IUserRepository {
-    if (!this._user) {
-      this._user = this.getProvider() === "postgresql"
-        ? new PgUserRepository(new PgAuthProvider())
-        : new SupabaseUserRepository();
-    }
-    return this._user;
-  }
-
-  static getAttendanceRepository(): IAttendanceRepository {
-    if (!this._attendance) {
-      this._attendance = this.getProvider() === "postgresql"
-        ? new PgAttendanceRepository()
-        : new SupabaseAttendanceRepository();
-    }
-    return this._attendance;
-  }
-
-  static getCalendarRepository(): ICalendarRepository {
-    if (!this._calendar) {
-      this._calendar = this.getProvider() === "postgresql"
-        ? new PgCalendarRepository()
-        : new SupabaseCalendarRepository();
-    }
-    return this._calendar;
-  }
-
-  static getLeaveRepository(): ILeaveRepository {
-    if (!this._leave) {
-      this._leave = this.getProvider() === "postgresql"
-        ? new PgLeaveRepository()
-        : new SupabaseLeaveRepository();
-    }
-    return this._leave;
-  }
-
-  static getLogbookRepository(): ILogbookRepository {
-    if (!this._logbook) {
-      this._logbook = this.getProvider() === "postgresql"
-        ? new PgLogbookRepository()
-        : new SupabaseLogbookRepository();
-    }
-    return this._logbook;
-  }
-
-  static getAnnouncementRepository(): IAnnouncementRepository {
-    if (!this._announcement) {
-      this._announcement = this.getProvider() === "postgresql"
-        ? new PgAnnouncementRepository()
-        : new SupabaseAnnouncementRepository();
-    }
-    return this._announcement;
-  }
-
-  static getLocationRepository(): ILocationRepository {
-    if (!this._location) {
-      this._location = this.getProvider() === "postgresql"
-        ? new PgLocationRepository()
-        : new SupabaseLocationRepository();
-    }
-    return this._location;
-  }
-
-  static getStudyProgramRepository(): IStudyProgramRepository {
-    if (!this._studyProgram) {
-      this._studyProgram = this.getProvider() === "postgresql"
-        ? new PgStudyProgramRepository()
-        : new SupabaseStudyProgramRepository();
-    }
-    return this._studyProgram;
-  }
+  static getUserRepository() { return (this._user ??= new PgUserRepository()); }
+  static getAttendanceRepository() { return (this._attendance ??= new PgAttendanceRepository()); }
+  static getCalendarRepository() { return (this._calendar ??= new PgCalendarRepository()); }
+  static getLeaveRepository() { return (this._leave ??= new PgLeaveRepository()); }
+  static getLogbookRepository() { return (this._logbook ??= new PgLogbookRepository()); }
+  static getAnnouncementRepository() { return (this._announcement ??= new PgAnnouncementRepository()); }
+  static getLocationRepository() { return (this._location ??= new PgLocationRepository()); }
+  static getStudyProgramRepository() { return (this._studyProgram ??= new PgStudyProgramRepository()); }
+  static getStorageProvider() { return (this._storage ??= new PgStorageProvider()); }
 }
 
-/**
- * Repositories — API publik untuk mengakses semua repository.
- * Contoh: Repositories.users().getAllStudents()
- *
- * Semua method bersifat synchronous — provider dipilih saat first call.
- */
 export const Repositories = {
   users: () => RepositoryRegistry.getUserRepository(),
   attendance: () => RepositoryRegistry.getAttendanceRepository(),
@@ -243,4 +86,5 @@ export const Repositories = {
   announcement: () => RepositoryRegistry.getAnnouncementRepository(),
   location: () => RepositoryRegistry.getLocationRepository(),
   studyProgram: () => RepositoryRegistry.getStudyProgramRepository(),
+  storage: () => RepositoryRegistry.getStorageProvider(),
 };

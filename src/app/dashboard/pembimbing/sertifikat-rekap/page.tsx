@@ -1,9 +1,10 @@
 "use client";
 
+
 import { useState, useEffect, useCallback, useTransition, useMemo } from "react";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
-import { createClient } from "@/lib/supabase/client";
+import { usePolling } from "@/lib/use-polling";
 import {
   Spinner as Loader2,
   FileText,
@@ -203,17 +204,8 @@ export default function PembimbingSertifikatRekapPage() {
     loadData();
   }, [loadData]);
 
-  // Realtime subscription — refresh when document sent/deleted
-  useEffect(() => {
-    const supabase = createClient();
-    const channel = supabase
-      .channel("student_documents_changes_pembimbing")
-      .on("postgres_changes", { event: "*", schema: "public", table: "student_documents" }, () => {
-        loadData();
-      })
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [loadData]);
+  // Polling pengganti realtime dokumen (20 dtk).
+  usePolling(() => loadData());
 
   const showMessage = useCallback((type: "success" | "error", text: string) => {
     setMessage({ type, text });

@@ -1,7 +1,7 @@
 "use server"
 
 import { cache } from "react"
-import { createClient, createAdminClient } from "@/lib/supabase/server"
+import { createDbClient } from "@/lib/db/table";
 import { isRegisterRole } from "@/lib/auth/guard-rules"
 import { getSessionUser } from "@/lib/auth/guard"
 
@@ -11,10 +11,10 @@ const loadCurrentProfile = cache(async () => {
   const user = await getSessionUser()
   if (!user) return null
 
-  const supabase = createClient()
-  const { data: profile } = await supabase
+  const db = createDbClient()
+  const { data: profile } = await db
     .from("profiles")
-    .select("full_name, role, identity_number, jurusan_id, instansi, kelas, approved")
+    .select("full_name, role, identity_number, jurusan_id, instansi, kelas, approved, profile_completed")
     .eq("id", user.id)
     .single()
 
@@ -54,11 +54,11 @@ export async function completeProfile(data: {
     return { error: "Nomor Induk (NISN/NIP) wajib diisi." }
   }
 
-  const adminSupabase = createAdminClient()
+  const db = createDbClient()
 
-  const { data: existing } = await adminSupabase
+  const { data: existing } = await db
     .from("profiles")
-    .select("full_name, identity_number, role, approved")
+    .select("full_name, identity_number, role, approved, profile_completed")
     .eq("id", user.id)
     .maybeSingle()
 
@@ -69,11 +69,7 @@ export async function completeProfile(data: {
     }
   }
 
-  const alreadyComplete = !!(
-    existing?.full_name &&
-    existing.full_name !== "Pengguna Baru" &&
-    existing.identity_number
-  )
+  const alreadyComplete = existing?.profile_completed === true
   if (alreadyComplete) {
     return {
       error:
@@ -91,15 +87,16 @@ export async function completeProfile(data: {
     jurusan_id: data.jurusanId || null,
     instansi: data.instansi || null,
     kelas: data.kelas || null,
+    profile_completed: true,
   }
   const { data: updated, error } = existing
-    ? await adminSupabase
+    ? await db
         .from("profiles")
         .update(profileData)
         .eq("id", user.id)
         .eq("approved", false)
         .select("id")
-    : await adminSupabase
+    : await db
         .from("profiles")
         .insert({ id: user.id, approved: false, ...profileData })
         .select("id")
@@ -112,17 +109,8 @@ export async function completeProfile(data: {
     }
   }
 
-  // Metadata hanya cermin tampilan; otorisasi membaca profiles.
-  // Aman ditulis di sini karena user yang sudah approved sudah ditolak
-  // di atas, jadi role metadata tidak akan menimpa role sesudah approved.
-  await adminSupabase.auth.admin.updateUserById(user.id, {
-    user_metadata: {
-      ...user.user_metadata,
-      role: data.role,
-      full_name: data.fullName.trim(),
-      profile_completed: true,
-    },
-  })
+  const { refreshClaimsCookie } = await import("@/lib/auth/session");
+  await refreshClaimsCookie(user.id);
 
   return { success: true }
 }
@@ -130,9 +118,5 @@ export async function completeProfile(data: {
 export async function isProfileComplete() {
   const profile = await getCurrentProfile()
   if (!profile) return false
-  return !!(
-    profile.full_name &&
-    profile.full_name !== "Pengguna Baru" &&
-    profile.identity_number
-  )
+  return profile.profile_completed === true
 }

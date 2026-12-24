@@ -1,5 +1,6 @@
 "use client";
 
+
 import { useState, useEffect, useCallback } from "react";
 import {
   ChevronLeft,
@@ -17,7 +18,7 @@ import {
 import { Card, CardHeader } from "@/components/ui/Card";
 import { StatCard } from "@/components/dashboard/StatCard";
 import { Badge } from "@/components/ui/Badge";
-import { createClient } from "@/lib/supabase/client";
+import { usePolling } from "@/lib/use-polling";
 import { getEvents, getStudentAttendanceByMonth } from "@/actions/kalender";
 import { getAttendanceSettings } from "@/actions/attendance";
 import {
@@ -132,9 +133,10 @@ export default function SiswaKalenderPage() {
   const loadData = useCallback(
     (silent = false) => {
       if (!silent) setLoading(true);
-      const supabase = createClient();
 
-      supabase.auth.getUser().then(({ data: { user } }) => {
+      fetch("/api/me", { cache: "no-store" })
+        .then((r) => r.json())
+        .then(({ user }) => {
         if (!user) return;
 
         Promise.all([
@@ -199,20 +201,7 @@ export default function SiswaKalenderPage() {
     loadData();
   }, [loadData]);
 
-  useEffect(() => {
-    const supabase = createClient();
-    const channel = supabase
-      .channel("calendar-changes-siswa")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "calendar_events" },
-        () => loadData(true),
-      )
-      .subscribe();
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [loadData]);
+  usePolling(() => loadData(true));
 
   function prevMonth() {
     setCurrentDate(new Date(year, month - 1));

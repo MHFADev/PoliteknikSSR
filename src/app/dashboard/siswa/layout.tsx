@@ -11,7 +11,7 @@
 // ============================================================
 
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createDbClient } from "@/lib/db/table";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { NotificationProvider } from "@/components/layout/NotificationProvider";
@@ -20,16 +20,15 @@ import { StudentDocumentPopup } from "@/components/StudentDocumentPopup";
 import { TutorialWrapper } from "@/components/tutorial/TutorialWrapper";
 import { BlockedWatcher } from "@/components/BlockedWatcher";
 import { dashboardPathForRole } from "@/lib/auth/guard-rules";
+import { getSessionUser } from "@/lib/auth/session";
 
 export default async function SiswaLayout({ children }: { children: React.ReactNode }) {
-  const supabase = createClient();
+  const db = createDbClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) redirect("/login");
 
-  const { data: profile } = await supabase
+  const { data: profile } = await db
     .from("profiles")
     .select("full_name, role, avatar_url, approved")
     .eq("id", user.id)

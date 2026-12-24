@@ -1,3 +1,5 @@
+export const dynamic = "force-dynamic";
+
 import { getTodaySession } from "@/actions/qr";
 import { QRGeneratorCard } from "@/components/qr/QRGeneratorCard";
 import styles from "@/styles/pages/dashboard/admin/QR.module.css";

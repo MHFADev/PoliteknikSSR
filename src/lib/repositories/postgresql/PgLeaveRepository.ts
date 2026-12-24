@@ -1,11 +1,26 @@
 // ============================================================
 // PgLeaveRepository — Implementasi ILeaveRepository
 // ============================================================
-// Menangani pengajuan izin, sakit, dan cuti oleh siswa dengan
-// raw PostgreSQL queries.
+// Menangani pengajuan izin, sakit, dan cuti oleh siswa, serta
+// proses review oleh pembimbing atau admin.
+//
+// Alur:
+// 1. Siswa mengajukan izin (createLeave)
+// 2. Pembimbing/Admin mereview (reviewLeave)
+// 3. Status berubah: pending → disetujui / ditolak
+//
+// Mapping Pg (snake_case) → Domain (camelCase):
+// - student_id → studentId
+// - start_date → startDate
+// - end_date → endDate
+// - proof_url → proofUrl
+// - reviewed_by → reviewedBy
+// - reviewed_at → reviewedAt
+// - review_note → reviewNotes
+// - created_at → createdAt
 // ============================================================
 
-import { query } from "@/lib/postgres";
+import { createDbClient } from "@/lib/db/table";
 import type {
   LeaveRequest,
   LeaveStatus,
@@ -14,8 +29,8 @@ import type {
 } from "../types";
 import type { ILeaveRepository } from "../interfaces/ILeaveRepository";
 
-/** Mapping snake_case → camelCase */
-function mapLeave(row: any): LeaveRequest {
+/** Mapping baris Pg ke tipe domain LeaveRequest */
+function mapLeaveRequest(row: any): LeaveRequest {
   return {
     id: row.id,
     studentId: row.student_id,
@@ -32,41 +47,48 @@ function mapLeave(row: any): LeaveRequest {
   };
 }
 
+// Kolom yang benar-benar dipetakan mapLeaveRequest (proof_path tidak dipakai UI).
+const LEAVE_COLUMNS =
+  "id, student_id, type, reason, proof_url, start_date, end_date, status, reviewed_by, reviewed_at, review_note, created_at";
+
 export class PgLeaveRepository implements ILeaveRepository {
   /**
    * createLeave — Ajukan izin baru
+   * @param input — Data pengajuan (CreateLeaveInput)
+   * @returns ID pengajuan atau error
    */
-  async createLeave(
-    input: CreateLeaveInput
-  ): Promise<{ id?: string; error?: string }> {
+  async createLeave(input: CreateLeaveInput): Promise<{ id?: string; error?: string }> {
+    const db = createDbClient();
+
+    // --- Validasi tanggal: end_date tidak boleh sebelum start_date ---
     if (input.endDate < input.startDate) {
       return { error: "Tanggal selesai tidak boleh sebelum tanggal mulai." };
     }
 
-    try {
-      const result = await query(
-        `INSERT INTO leave_requests
-           (id, student_id, type, reason, proof_url, start_date, end_date, status)
-         VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, 'pending')
-         RETURNING id`,
-        [
-          input.studentId,
-          input.type,
-          input.reason,
-          input.proofUrl || null,
-          input.startDate,
-          input.endDate,
-        ]
-      );
+    const { data, error } = await db
+      .from("leave_requests")
+      .insert({
+        student_id: input.studentId,
+        type: input.type,
+        reason: input.reason,
+        proof_url: input.proofUrl ?? null,
+        start_date: input.startDate,
+        end_date: input.endDate,
+        status: "pending",
+      })
+      .select("id")
+      .single();
 
-      return { id: result.rows[0].id };
-    } catch (err: any) {
-      return { error: "Gagal mengirim pengajuan: " + err.message };
-    }
+    if (error) return { error: "Gagal mengirim pengajuan: " + error.message };
+    return { id: data.id };
   }
 
   /**
-   * reviewLeave — Review pengajuan izin
+   * reviewLeave — Review pengajuan izin (setujui / tolak)
+   * @param id — UUID pengajuan
+   * @param status — Status baru (disetujui / ditolak)
+   * @param reviewedBy — UUID reviewer (pembimbing/admin)
+   * @param notes — Catatan review (opsional)
    */
   async reviewLeave(
     id: string,
@@ -74,126 +96,116 @@ export class PgLeaveRepository implements ILeaveRepository {
     reviewedBy: string,
     notes?: string
   ): Promise<{ error?: string }> {
-    try {
-      const result = await query(
-        `UPDATE leave_requests
-         SET status = $1,
-             reviewed_by = $2,
-             reviewed_at = NOW()::text,
-             review_note = $3
-         WHERE id = $4 AND status = 'pending'`,
-        [status, reviewedBy, notes || null, id]
-      );
+    const db = createDbClient();
 
-      if (result.rowCount === 0) {
-        return { error: "Pengajuan tidak ditemukan atau sudah diproses." };
-      }
+    // --- Update status, dengan guard "status = pending" untuk cegah double-approve ---
+    const { error } = await db
+      .from("leave_requests")
+      .update({
+        status,
+        reviewed_by: reviewedBy,
+        reviewed_at: new Date().toISOString(),
+        review_note: notes ?? null,
+      })
+      .eq("id", id)
+      .eq("status", "pending");
 
-      return {};
-    } catch (err: any) {
-      return { error: "Gagal memproses: " + err.message };
-    }
+    if (error) return { error: "Gagal memproses: " + error.message };
+    return {};
   }
 
   /**
    * getLeavesByStudent — Ambil semua pengajuan milik siswa
+   * @param studentId — UUID siswa
+   * @returns Array pengajuan
    */
   async getLeavesByStudent(studentId: string): Promise<LeaveRequest[]> {
-    try {
-      const result = await query(
-        `SELECT id, student_id, type, reason, proof_url, start_date,
-                end_date, status, reviewed_by, reviewed_at, review_note,
-                created_at
-         FROM leave_requests
-         WHERE student_id = $1
-         ORDER BY created_at DESC`,
-        [studentId]
-      );
+    const db = createDbClient();
 
-      return result.rows.map(mapLeave);
-    } catch {
-      return [];
-    }
+    const { data } = await db
+      .from("leave_requests")
+      .select(LEAVE_COLUMNS)
+      .eq("student_id", studentId)
+      .order("created_at", { ascending: false })
+      .limit(500);
+
+    if (!data) return [];
+    return data.map(mapLeaveRequest);
   }
 
   /**
    * getPendingLeaves — Ambil semua pengajuan yang pending
+   * @returns Array pengajuan pending
    */
   async getPendingLeaves(): Promise<LeaveRequest[]> {
-    try {
-      const result = await query(
-        `SELECT id, student_id, type, reason, proof_url, start_date,
-                end_date, status, reviewed_by, reviewed_at, review_note,
-                created_at
-         FROM leave_requests
-         WHERE status = 'pending'
-         ORDER BY created_at DESC`
-      );
+    const db = createDbClient();
 
-      return result.rows.map(mapLeave);
-    } catch {
-      return [];
-    }
+    const { data } = await db
+      .from("leave_requests")
+      .select(LEAVE_COLUMNS)
+      .eq("status", "pending")
+      .order("created_at", { ascending: false })
+      .limit(1000);
+
+    if (!data) return [];
+    return data.map(mapLeaveRequest);
   }
 
   /**
    * getLeavesByMentor — Ambil pengajuan dari siswa bimbingan
+   * @param mentorId — UUID pembimbing
+   * @returns Array pengajuan siswa bimbingan
    */
   async getLeavesByMentor(mentorId: string): Promise<LeaveRequest[]> {
-    try {
-      const result = await query(
-        `SELECT lr.id, lr.student_id, lr.type, lr.reason, lr.proof_url,
-                lr.start_date, lr.end_date, lr.status, lr.reviewed_by,
-                lr.reviewed_at, lr.review_note, lr.created_at
-         FROM leave_requests lr
-         INNER JOIN student_mentors sm ON lr.student_id = sm.student_id
-         WHERE sm.mentor_id = $1
-         ORDER BY lr.created_at DESC`,
-        [mentorId]
-      );
+    const db = createDbClient();
 
-      return result.rows.map(mapLeave);
-    } catch {
-      return [];
-    }
+    // --- Ambil daftar student_id yang dibimbing oleh mentor ini ---
+    const { data: mentorships } = await db
+      .from("student_mentors")
+      .select("student_id")
+      .eq("mentor_id", mentorId);
+
+    if (!mentorships || mentorships.length === 0) return [];
+
+    const studentIds = mentorships.map((m) => m.student_id);
+
+    const { data } = await db
+      .from("leave_requests")
+      .select(LEAVE_COLUMNS)
+      .in("student_id", studentIds)
+      .order("created_at", { ascending: false })
+      .limit(1000);
+
+    if (!data) return [];
+    return data.map(mapLeaveRequest);
   }
 
   /**
-   * getAllLeaves — Ambil semua pengajuan dengan filter opsional
+   * getAllLeaves — Ambil semua pengajuan (admin) dengan filter opsional
+   * @param filters — Filter status dan/atau tipe izin
+   * @returns Array semua pengajuan
    */
   async getAllLeaves(
     filters?: { status?: LeaveStatus; type?: LeaveType }
   ): Promise<LeaveRequest[]> {
-    try {
-      const conditions: string[] = [];
-      const params: any[] = [];
-      let idx = 1;
+    const db = createDbClient();
 
-      if (filters?.status) {
-        conditions.push(`status = $${idx++}`);
-        params.push(filters.status);
-      }
-      if (filters?.type) {
-        conditions.push(`type = $${idx++}`);
-        params.push(filters.type);
-      }
+    let query = db
+      .from("leave_requests")
+      .select(LEAVE_COLUMNS);
 
-      const whereClause =
-        conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
-
-      const result = await query(
-        `SELECT id, student_id, type, reason, proof_url, start_date,
-                end_date, status, reviewed_by, reviewed_at, review_note,
-                created_at
-         FROM leave_requests
-         ${whereClause}
-         ORDER BY created_at DESC`,
-        params
-      );
-
-      return result.rows.map(mapLeave);
-    } catch {
-      return [];
+    if (filters?.status) {
+      query = query.eq("status", filters.status);
     }
+    if (filters?.type) {
+      query = query.eq("type", filters.type);
+    }
+
+    const { data } = await query
+      .order("created_at", { ascending: false })
+      .limit(1000);
+
+    if (!data) return [];
+    return data.map(mapLeaveRequest);
   }
 }

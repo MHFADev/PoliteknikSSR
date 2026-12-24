@@ -1,12 +1,15 @@
-import { createClient } from "@/lib/supabase/server";
+export const dynamic = "force-dynamic";
+
+import { createDbClient } from "@/lib/db/table";
 import { SettingsForm } from "@/components/profile/SettingsForm";
 import { MentorSelector } from "@/components/siswa/MentorSelector";
+import { getSessionUser } from "@/lib/auth/session";
 
 export default async function SiswaSettingsPage() {
-  const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const db = createDbClient();
+  const user = await getSessionUser();
 
-  const { data: profile } = await supabase
+  const { data: profile } = await db
     .from("profiles")
     .select("jurusan_id")
     .eq("id", user!.id)

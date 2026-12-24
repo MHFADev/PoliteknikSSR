@@ -72,7 +72,7 @@ export async function verifyAttendanceLocation(
       message: "Koordinat GPS tidak valid. Aktifkan GPS lalu coba lagi.",
     };
   const { getResolvedAttendanceSettings } = await import(
-    "@/lib/repositories/supabase/AttendanceRepository"
+    "@/lib/repositories/postgresql/PgAttendanceRepository"
   );
   const { maxGpsAccuracyM } = await getResolvedAttendanceSettings();
   return Repositories.location().verifyLocation(latitude, longitude, accuracy, maxGpsAccuracyM);

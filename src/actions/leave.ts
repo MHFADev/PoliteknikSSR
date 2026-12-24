@@ -1,7 +1,7 @@
 "use server";
 
 import { Repositories } from "@/lib/repositories";
-import { createAdminClient } from "@/lib/supabase/server";
+import { createDbClient } from "@/lib/db/table";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createNotifications } from "./notifications";
@@ -75,7 +75,7 @@ export async function reviewLeaveRequest(input: z.infer<typeof reviewSchema>) {
   const user = caller;
 
   // Scope: pembimbing hanya siswa bimbingannya; admin/owner/root semua.
-  const { data: target } = await createAdminClient()
+  const { data: target } = await createDbClient()
     .from("leave_requests")
     .select("student_id")
     .eq("id", parsed.data.id)

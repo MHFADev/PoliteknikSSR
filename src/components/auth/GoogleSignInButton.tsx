@@ -1,32 +1,17 @@
 "use client";
 
 /**
- * GoogleSignInButton — login Google tanpa domain supabase.co.
- *
- * Jalur utama (gratis): Google Identity Services (GIS) tombol resmi Google
- * dirender di domain sendiri, ID token diserahkan ke Supabase lewat
- * signInWithIdToken. Layar pilih akun Google tampil atas nama domain
- * aplikasi, bukan <ref>.supabase.co. Nonce pola resmi Supabase: hash
- * SHA-256 hex ke Google, nilai raw ke signInWithIdToken.
- *
- * Syarat aktif: env NEXT_PUBLIC_GOOGLE_CLIENT_ID terisi Client ID yang sama
- * dengan Google provider di Supabase Auth, dan origin aplikasi terdaftar di
- * Authorized JavaScript origins OAuth client Google. Bila env kosong atau
- * script GIS gagal dimuat, fallback ke OAuth redirect lama (signInWithGoogle)
- * supaya login tidak pernah rusak.
- *
- * Setelah sesi terbentuk, alur existing yang menentukan tujuan: root page
- * mengarahkan user Google yang datanya belum lengkap ke /complete-profile,
- * layout dashboard menahan akun belum approved di /waiting-approval, trigger
- * database membuat profil approved=false role siswa. Komponen ini tidak
- * menyentuh role/approved sama sekali.
+ * GoogleSignInButton — GIS di domain sendiri; ID token diverifikasi
+ * server (lib/auth/google) lalu sesi cookie sendiri dibuat.
+ * Syarat: NEXT_PUBLIC_GOOGLE_CLIENT_ID + origin terdaftar di OAuth
+ * client Google. Tanpa client ID, tombol menampilkan pesan konfigurasi
+ * (tidak ada fallback redirect OAuth lagi).
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Spinner as Loader2 } from "@coolicons/react";
-import { createClient } from "@/lib/supabase/client";
-import { signInWithGoogle } from "@/actions/auth";
+import { signInWithGoogleCredential } from "@/actions/auth";
 
 type CredentialResponse = { credential?: string };
 
@@ -128,22 +113,18 @@ export function GoogleSignInButton({
       }
       setBusy(true);
       onError(null);
-      const supabase = createClient();
-      const { error } = await supabase.auth.signInWithIdToken({
-        provider: "google",
-        token: response.credential,
-        nonce: rawNonceRef.current,
-      });
-      if (error) {
+      const result = await signInWithGoogleCredential(
+        response.credential,
+        rawNonceRef.current
+      );
+      if (result.error) {
         setBusy(false);
-        onError(friendlyError(error.message));
+        onError(friendlyError(result.error));
         // Nonce sekali pakai: siapkan pasangan baru untuk percobaan berikut.
         setAttempt((a) => a + 1);
         return;
       }
-      // Root page + layout dashboard yang menentukan complete-profile /
-      // waiting-approval / dashboard sesuai profil & approved.
-      router.replace(redirectTo);
+      router.replace(result.redirectTo || redirectTo);
       router.refresh();
     },
     [onError, router, redirectTo],
@@ -197,17 +178,9 @@ export function GoogleSignInButton({
   }, [clientId, mode, attempt, handleCredential, onError]);
 
   async function handleFallback() {
-    setBusy(true);
-    onError(null);
-    const result = await signInWithGoogle(undefined, redirectTo);
-    if (result.error) {
-      onError(result.error);
-      setBusy(false);
-      return;
-    }
-    if (result.url) {
-      window.location.href = result.url;
-    }
+    onError(
+      "Login Google belum dikonfigurasi di server (NEXT_PUBLIC_GOOGLE_CLIENT_ID kosong). Masuk dengan email dan kata sandi, atau hubungi admin."
+    );
   }
 
   if (mode === "fallback") {

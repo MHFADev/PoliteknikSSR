@@ -1,5 +1,6 @@
 "use client";
 
+
 /*
  * /absen?t=TOKEN — tujuan QR presensi yang discan kamera HP.
  * Belum login: middleware mengarahkan ke /login?redirectedFrom=/absen?t=…

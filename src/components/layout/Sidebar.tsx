@@ -5,7 +5,7 @@ import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { createClient } from "@/lib/supabase/client";
+import { signOutAction } from "@/actions/auth";
 import {
   LogOut,
   ChevronDown,
@@ -76,8 +76,7 @@ export function Sidebar({ role, fullName, avatarUrl }: SidebarProps) {
   });
 
   async function handleLogout() {
-    const supabase = createClient();
-    await supabase.auth.signOut();
+    await signOutAction();
     router.replace("/login");
     router.refresh();
   }

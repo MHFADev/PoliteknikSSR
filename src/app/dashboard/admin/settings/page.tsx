@@ -1,3 +1,5 @@
+export const dynamic = "force-dynamic";
+
 // ============================================================
 // AdminSettingsPage — Halaman Pengaturan untuk role Admin
 // ============================================================

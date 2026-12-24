@@ -1,7 +1,7 @@
 "use server";
 
 import { Repositories } from "@/lib/repositories";
-import { createAdminClient } from "@/lib/supabase/server";
+import { createDbClient } from "@/lib/db/table";
 import { revalidatePath } from "next/cache";
 import { createNotifications } from "./notifications";
 import {
@@ -18,7 +18,7 @@ import {
   wibDateString,
   type StaffDayCounts,
 } from "@/lib/attendance-status";
-import { getResolvedAttendanceSettings } from "@/lib/repositories/supabase/AttendanceRepository";
+import { getResolvedAttendanceSettings } from "@/lib/repositories/postgresql/PgAttendanceRepository";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -129,9 +129,9 @@ export async function addEvent(
   if (result.error) return { success: false, message: result.error };
 
   // Notifikasi semua siswa tentang event baru (berpaginasi)
-  const adminSupabase = createAdminClient();
+  const db = createDbClient();
   const students = await fetchAllRows<any>((from, to) =>
-    adminSupabase
+    db
       .from("profiles")
       .select("id")
       .eq("role", "siswa")
@@ -262,13 +262,13 @@ export async function getCalendarAttendanceSummary(
   if (!caller) return empty;
   if (!isValidYearMonth(year, month)) return empty;
 
-  const adminSupabase = createAdminClient();
+  const db = createDbClient();
 
   // 1. Siswa dalam scope pemanggil.
   let studentIds: string[] | null = null; // null = semua (admin)
   if (caller.role === "pembimbing") {
     const mentorRows = await fetchAllRows<any>((from, to) =>
-      adminSupabase
+      db
         .from("student_mentors")
         .select("student_id")
         .eq("mentor_id", caller.id)
@@ -280,7 +280,7 @@ export async function getCalendarAttendanceSummary(
   }
 
   const studentRows = await fetchAllRows<any>((from, to) => {
-    let q = adminSupabase
+    let q = db
       .from("profiles")
       .select("id, created_at")
       .eq("role", "siswa")
@@ -308,7 +308,7 @@ export async function getCalendarAttendanceSummary(
 
   const [records, leaves, liburEvents, resolved] = await Promise.all([
     fetchAllRows<any>((from, to) =>
-      adminSupabase
+      db
         .from("attendance_records")
         .select("student_id, scanned_at, status")
         .in("student_id", scopeIds)
@@ -318,7 +318,7 @@ export async function getCalendarAttendanceSummary(
         .range(from, to)
     ),
     fetchAllRows<any>((from, to) =>
-      adminSupabase
+      db
         .from("leave_requests")
         .select("student_id, start_date, end_date, type")
         .in("student_id", scopeIds)
@@ -329,7 +329,7 @@ export async function getCalendarAttendanceSummary(
         .range(from, to)
     ),
     fetchAllRows<any>((from, to) =>
-      adminSupabase
+      db
         .from("calendar_events")
         .select("event_date, end_date")
         .eq("tipe", "libur")

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { signOutAction } from "@/actions/auth";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   CircleSlash as Ban,
@@ -21,22 +21,16 @@ export function BlockedWatcher() {
   }, []);
 
   useEffect(() => {
-    const supabase = createClient();
     let intervalId: ReturnType<typeof setInterval>;
 
     async function checkApproved() {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("approved")
-        .eq("id", user.id)
-        .single();
-
-      if (profile && profile.approved === false) {
-        handleBlocked();
-      }
+      try {
+        const res = await fetch("/api/me", { cache: "no-store" });
+        const data = await res.json();
+        if (data.user && (data.user.blocked || data.user.approved === false)) {
+          handleBlocked();
+        }
+      } catch { /* jaringan putus: coba lagi interval berikut */ }
     }
 
     checkApproved();
@@ -46,8 +40,7 @@ export function BlockedWatcher() {
   }, [handleBlocked]);
 
   async function handleLogout() {
-    const supabase = createClient();
-    await supabase.auth.signOut();
+    await signOutAction();
     setShowPopup(false);
     router.replace("/login?blocked=true");
     router.refresh();

@@ -1,42 +1,20 @@
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createDbClient } from "@/lib/db/table";
+import { getSessionUser } from "@/lib/auth/session";
+import { dashboardPathForRole } from "@/lib/auth/guard-rules";
 
 export default async function RootPage() {
-  const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
+  const user = await getSessionUser();
   if (!user) redirect("/login");
 
-  const { data: profile } = await supabase
+  const db = createDbClient();
+  const { data: profile } = await db
     .from("profiles")
-    .select("role, full_name, identity_number")
+    .select("role, approved, profile_completed")
     .eq("id", user.id)
     .maybeSingle();
 
-  const meta = user.app_metadata as Record<string, any> | undefined;
-  const isGoogleUser =
-    meta?.provider === "google" ||
-    (Array.isArray(meta?.providers) && meta.providers.includes("google"));
-
-  if (!profile) {
-    redirect("/complete-profile");
-  }
-
-  // Complete-profile hanya untuk user login Google (data belum lengkap).
-  // User register manual sudah mengisi data saat mendaftar.
-  if (
-    isGoogleUser &&
-    (profile.full_name === "Pengguna Baru" || !profile.identity_number)
-  ) {
-    redirect("/complete-profile");
-  }
-
-  switch (profile.role) {
-    case "admin": case "owner": case "root":
-      redirect("/dashboard/admin");
-    case "pembimbing":
-      redirect("/dashboard/pembimbing");
-    default:
-      redirect("/dashboard/siswa");
-  }
+  if (!profile || !profile.profile_completed) redirect("/complete-profile");
+  if (!profile.approved) redirect("/waiting-approval");
+  redirect(dashboardPathForRole(profile.role));
 }

@@ -1,12 +1,12 @@
 "use server";
 
-import { createAdminClient } from "@/lib/supabase/server";
+import { createDbClient } from "@/lib/db/table";
 import { Repositories } from "@/lib/repositories";
 import { generateDailyToken } from "@/lib/qr-token";
 import { revalidatePath } from "next/cache";
 import { randomUUID } from "crypto";
 import { requireCaller, ACCESS_DENIED, STAFF_ROLES } from "@/lib/auth/guard";
-import { getAppSettings } from "@/lib/repositories/supabase/app-settings";
+import { getAppSettings } from "@/lib/repositories/postgresql/app-settings";
 
 async function getQrExpiryHours(): Promise<number> {
   const data = await getAppSettings();
@@ -44,8 +44,8 @@ export async function generateTodaySession() {
   );
 
   // --- Upsert: 1 sesi per hari, sessionId harus cocok dengan yg di token ---
-  const supabase = createAdminClient();
-  const { data, error } = await supabase
+  const db = createDbClient();
+  const { data, error } = await db
     .from("attendance_sessions")
     .upsert(
       {

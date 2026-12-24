@@ -1,17 +1,35 @@
 // ============================================================
 // PgLocationRepository — Implementasi ILocationRepository
 // ============================================================
-// Menangani lokasi yang diizinkan untuk verifikasi GPS
-// dengan raw PostgreSQL queries dan Haversine formula.
+// Menangani lokasi yang diizinkan untuk verifikasi GPS saat
+// presensi atau login. Menggunakan sistem geofence dengan
+// radius meter dari titik koordinat.
+//
+// Pola:
+// - Admin mendaftarkan titik lokasi kampus
+// - Saat siswa login/absensi, sistem cek apakah posisi GPS
+//   siswa berada dalam radius salah satu titik yang diizinkan
+//
+// Mapping Pg (snake_case) → Domain (camelCase):
+// - radius_meters → radiusMeters
 // ============================================================
 
-import { query } from "@/lib/postgres";
+import { unstable_cache, revalidateTag } from "next/cache";
+import { createDbClient } from "@/lib/db/table";
+import { LOCATIONS_TAG } from "../cache-tags";
 import type { AllowedLocation, CreateLocationInput } from "../types";
-import type { ILocationRepository } from "../interfaces/ILocationRepository";
 import { evaluateGeofence, type GeofenceResult } from "@/lib/attendance-rules";
+import type { ILocationRepository } from "../interfaces/ILocationRepository";
 
 /**
- * haversineDistance — Hitung jarak antara dua titik koordinat (meter)
+ * haversineDistance — Hitung jarak antara dua titik koordinat (dalam meter)
+ * Menggunakan rumus Haversine (great-circle distance).
+ *
+ * @param lat1 - Latitude titik 1
+ * @param lon1 - Longitude titik 1
+ * @param lat2 - Latitude titik 2
+ * @param lon2 - Longitude titik 2
+ * @returns Jarak dalam meter
  */
 function haversineDistance(
   lat1: number,
@@ -19,20 +37,19 @@ function haversineDistance(
   lat2: number,
   lon2: number
 ): number {
-  const R = 6371000;
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const R = 6371000; // Radius bumi dalam meter
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
   const a =
     Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
+    Math.cos(lat1 * Math.PI / 180) *
+    Math.cos(lat2 * Math.PI / 180) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return R * c;
 }
 
-/** Mapping snake_case → camelCase */
+/** Mapping baris Pg ke tipe domain AllowedLocation */
 function mapLocation(row: any): AllowedLocation {
   return {
     id: row.id,
@@ -43,101 +60,127 @@ function mapLocation(row: any): AllowedLocation {
   };
 }
 
+/*
+ * Daftar lokasi adalah data bersama yang nyaris tidak berubah, tapi
+ * dibaca di setiap presensi (verifyLocation/hasLocations). Di-cache
+ * lintas request + diinvalidasi revalidateTag pada mutasi di bawah.
+ * Admin client dipakai karena unstable_cache tidak boleh membaca
+ * cookies(); guard pemanggil (requireCaller) tidak berubah — daftar
+ * ini tetap tidak terbuka publik. Revalidate 300 dtk = pengaman bila
+ * lokasi diubah langsung di dashboard Pg.
+ */
+const fetchAllLocations = unstable_cache(
+  async (): Promise<AllowedLocation[]> => {
+    const { data, error } = await createDbClient()
+      .from("allowed_locations")
+      .select("id, nama, latitude, longitude, radius_meters")
+      .order("created_at", { ascending: true });
+    if (error) throw new Error(error.message);
+    return (data ?? []).map(mapLocation);
+  },
+  ["allowed-locations"],
+  { tags: [LOCATIONS_TAG], revalidate: 300 }
+);
+
+async function getCachedLocations(): Promise<AllowedLocation[]> {
+  try {
+    return await fetchAllLocations();
+  } catch {
+    // Sama seperti perilaku lama saat query gagal: daftar kosong
+    // (verifyLocation mengizinkan, hasLocations false).
+    return [];
+  }
+}
+
 export class PgLocationRepository implements ILocationRepository {
   /**
    * getAll — Ambil semua lokasi yang diizinkan
+   * @returns Array lokasi
    */
   async getAll(): Promise<AllowedLocation[]> {
-    try {
-      const result = await query(
-        `SELECT id, nama, latitude, longitude, radius_meters
-         FROM allowed_locations
-         ORDER BY created_at ASC`
-      );
-
-      return result.rows.map(mapLocation);
-    } catch {
-      return [];
-    }
+    return getCachedLocations();
   }
 
   /**
    * create — Tambah lokasi baru
+   * @param input — Data lokasi (CreateLocationInput)
+   * @returns ID lokasi atau error
    */
-  async create(
-    input: CreateLocationInput
-  ): Promise<{ id?: string; error?: string }> {
-    try {
-      const result = await query(
-        `INSERT INTO allowed_locations (id, nama, latitude, longitude, radius_meters)
-         VALUES (gen_random_uuid(), $1, $2, $3, $4)
-         RETURNING id`,
-        [input.nama, input.latitude, input.longitude, input.radiusMeters]
-      );
+  async create(input: CreateLocationInput): Promise<{ id?: string; error?: string }> {
+    const db = createDbClient();
 
-      return { id: result.rows[0].id };
-    } catch (err: any) {
-      return { error: err.message };
-    }
+    const { data, error } = await db
+      .from("allowed_locations")
+      .insert({
+        nama: input.nama,
+        latitude: input.latitude,
+        longitude: input.longitude,
+        radius_meters: input.radiusMeters,
+      })
+      .select("id")
+      .single();
+
+    if (error) return { error: error.message };
+    revalidateTag(LOCATIONS_TAG);
+    return { id: data.id };
   }
 
   /**
    * update — Update data lokasi
+   * @param id — UUID lokasi
+   * @param input — Data partial yang akan diupdate
    */
   async update(
     id: string,
     input: Partial<CreateLocationInput>
   ): Promise<{ error?: string }> {
-    try {
-      const fields: string[] = [];
-      const values: any[] = [];
-      let idx = 1;
+    const db = createDbClient();
 
-      if (input.nama !== undefined) {
-        fields.push(`nama = $${idx++}`);
-        values.push(input.nama);
-      }
-      if (input.latitude !== undefined) {
-        fields.push(`latitude = $${idx++}`);
-        values.push(input.latitude);
-      }
-      if (input.longitude !== undefined) {
-        fields.push(`longitude = $${idx++}`);
-        values.push(input.longitude);
-      }
-      if (input.radiusMeters !== undefined) {
-        fields.push(`radius_meters = $${idx++}`);
-        values.push(input.radiusMeters);
-      }
+    // Mapping partial input → snake_case untuk update
+    const updateData: Record<string, any> = {};
+    if (input.nama !== undefined) updateData.nama = input.nama;
+    if (input.latitude !== undefined) updateData.latitude = input.latitude;
+    if (input.longitude !== undefined) updateData.longitude = input.longitude;
+    if (input.radiusMeters !== undefined) updateData.radius_meters = input.radiusMeters;
 
-      if (fields.length === 0) return {};
+    const { error } = await db
+      .from("allowed_locations")
+      .update(updateData as any)
+      .eq("id", id);
 
-      values.push(id);
-      await query(
-        `UPDATE allowed_locations SET ${fields.join(", ")} WHERE id = $${idx}`,
-        values
-      );
-
-      return {};
-    } catch (err: any) {
-      return { error: err.message };
-    }
+    if (error) return { error: error.message };
+    revalidateTag(LOCATIONS_TAG);
+    return {};
   }
 
   /**
    * delete — Hapus lokasi
+   * @param id — UUID lokasi
    */
   async delete(id: string): Promise<{ error?: string }> {
-    try {
-      await query(`DELETE FROM allowed_locations WHERE id = $1`, [id]);
-      return {};
-    } catch (err: any) {
-      return { error: err.message };
-    }
+    const db = createDbClient();
+
+    const { error } = await db
+      .from("allowed_locations")
+      .delete()
+      .eq("id", id);
+
+    if (error) return { error: error.message };
+    revalidateTag(LOCATIONS_TAG);
+    return {};
   }
 
   /**
-   * verifyLocation — Verifikasi GPS dengan Haversine
+   * verifyLocation — Verifikasi apakah koordinat GPS berada dalam radius yang diizinkan
+   *
+   * Alur:
+   * 1. Ambil semua lokasi yang diizinkan dari database
+   * 2. Jika tidak ada lokasi terdaftar → izinkan (allowed: true)
+   * 3. Cek apakah user berada dalam radius salah satu lokasi
+   *
+   * @param latitude — Latitude posisi user
+   * @param longitude — Longitude posisi user
+   * @returns allowed (boolean) dan nama lokasi jika dalam radius
    */
   async verifyLocation(
     latitude: number,
@@ -145,27 +188,19 @@ export class PgLocationRepository implements ILocationRepository {
     accuracy?: number,
     maxAccuracyM?: number
   ): Promise<GeofenceResult> {
-    try {
-      const result = await query(
-        `SELECT id, nama, latitude, longitude, radius_meters FROM allowed_locations`
-      );
-      return evaluateGeofence(result.rows.map(mapLocation), latitude, longitude, accuracy, maxAccuracyM);
-    } catch {
-      return evaluateGeofence([], latitude, longitude, accuracy, maxAccuracyM);
-    }
+    const locations = await getCachedLocations();
+    // Tanpa titik terdaftar = tidak terverifikasi (bukan izin bebas).
+    // Dulu keadaan ini mengizinkan dari mana saja — sebab GPS terasa
+    // "tidak bisa"/tidak bekerja. Pesan evaluateGeofence menjelaskan
+    // admin harus mengatur titik dulu.
+    return evaluateGeofence(locations, latitude, longitude, accuracy, maxAccuracyM);
   }
 
   /**
    * hasLocations — Cek apakah ada lokasi yang terdaftar
+   * @returns true jika ada minimal 1 lokasi
    */
   async hasLocations(): Promise<boolean> {
-    try {
-      const result = await query(
-        `SELECT COUNT(*)::int AS count FROM allowed_locations`
-      );
-      return (result.rows[0]?.count ?? 0) > 0;
-    } catch {
-      return false;
-    }
+    return (await getCachedLocations()).length > 0;
   }
 }

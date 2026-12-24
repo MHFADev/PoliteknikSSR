@@ -8,11 +8,10 @@ import {
   CloudUpload as UploadCloud,
   X,
 } from "@coolicons/react";
-import { saveLogbookEntry, getUploadSignedUrl } from "@/actions/logbook";
+import { saveLogbookEntry } from "@/actions/logbook";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { todayISODate, formatDate } from "@/lib/utils";
-import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import styles from "@/styles/components/logbook/LogbookForm.module.css";
 
@@ -26,7 +25,6 @@ export function LogbookForm({ userId, existingContent, existingPhotoUrl }: { use
   const [isCompressing, setIsCompressing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const today = todayISODate();
-  const supabase = createClient();
 
   async function handlePhotoChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -77,25 +75,13 @@ export function LogbookForm({ userId, existingContent, existingPhotoUrl }: { use
       let photoUrl = existingPhotoUrl ?? null;
 
       if (photo) {
-        // Dapatkan signed URL dari server (menggunakan service_role key, bypass RLS)
-        const signedResult = await getUploadSignedUrl(userId ?? "", today);
-        if ("error" in signedResult) throw new Error("Gagal mengupload foto: " + signedResult.error);
-
-        const { signedUrl: uploadUrl, path: uploadPath } = signedResult;
-
-        // Upload file langsung ke signed URL (tidak perlu auth — token sudah di encode di URL)
-        const uploadResponse = await fetch(uploadUrl, {
-          method: "PUT",
-          body: photo,
-          headers: { "Content-Type": "image/jpeg" },
-        });
-        if (!uploadResponse.ok) {
-          throw new Error("Gagal mengupload foto: " + uploadResponse.statusText);
-        }
-
-        // Ambil public URL dari path yang sudah ditentukan server
-        const { data } = supabase.storage.from("logbook_photos").getPublicUrl(uploadPath);
-        photoUrl = data.publicUrl;
+        const fd = new FormData();
+        fd.append("file", photo);
+        fd.append("bucket", "logbook_photos");
+        const res = await fetch("/api/upload", { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error("Gagal mengupload foto: " + (data.error || res.statusText));
+        photoUrl = data.url;
       }
 
       const result = await saveLogbookEntry({ entry_date: today, content, photoUrl });

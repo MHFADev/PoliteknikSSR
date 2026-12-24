@@ -1,5 +1,6 @@
 "use client";
 
+
 import { useState } from "react";
 import {
   Download,
@@ -10,7 +11,7 @@ import {
   ClipboardList,
   ChartBarVertical as BarChart3,
 } from "@coolicons/react";
-import { createClient } from "@/lib/supabase/client";
+import { getExportAttendance, getExportLeave, getExportLogbook } from "@/actions/export";
 import {
   exportToCSV,
   exportToExcel,
@@ -67,18 +68,8 @@ export default function AdminExportPage() {
   // ── Export Presensi ──────────────────────────────────────────────────────
   async function exportAttendance() {
     setLoadingKey("attendance");
-    const supabase = createClient();
-
-    let query = supabase
-      .from("attendance_records")
-      .select(
-        "scanned_at, status, student:profiles!attendance_records_student_id_fkey(full_name, identity_number, kelas, study_programs!profiles_jurusan_id_fkey(nama))",
-      )
-      .gte("scanned_at", `${dateFrom}T00:00:00`)
-      .lte("scanned_at", `${dateTo}T23:59:59`)
-      .order("scanned_at", { ascending: false });
-
-    const { data } = await query;
+    const { rows: data, error } = await getExportAttendance(dateFrom, dateTo);
+    if (error) { setExportError(error); setLoadingKey(null); return; }
 
     const rows = (data ?? []).map((r: any) => ({
       tanggal: r.scanned_at,
@@ -122,16 +113,8 @@ export default function AdminExportPage() {
   // ── Export Izin ──────────────────────────────────────────────────────────
   async function exportLeave() {
     setLoadingKey("leave");
-    const supabase = createClient();
-
-    const { data } = await supabase
-      .from("leave_requests")
-      .select(
-        "created_at, type, status, start_date, end_date, reason, student:profiles!leave_requests_student_id_fkey(full_name, identity_number, kelas)",
-      )
-      .gte("created_at", `${dateFrom}T00:00:00`)
-      .lte("created_at", `${dateTo}T23:59:59`)
-      .order("created_at", { ascending: false });
+    const { rows: data, error } = await getExportLeave(dateFrom, dateTo);
+    if (error) { setExportError(error); setLoadingKey(null); return; }
 
     const rows = (data ?? []).map((r: any) => ({
       diajukan: r.created_at,
@@ -196,16 +179,8 @@ export default function AdminExportPage() {
   // ── Export Logbook ───────────────────────────────────────────────────────
   async function exportLogbook() {
     setLoadingKey("logbook");
-    const supabase = createClient();
-
-    const { data } = await supabase
-      .from("logbook_entries")
-      .select(
-        "entry_date, content, grade, feedback, student:profiles!logbook_entries_student_id_fkey(full_name, identity_number, kelas)",
-      )
-      .gte("entry_date", dateFrom)
-      .lte("entry_date", dateTo)
-      .order("entry_date", { ascending: false });
+    const { rows: data, error } = await getExportLogbook(dateFrom, dateTo);
+    if (error) { setExportError(error); setLoadingKey(null); return; }
 
     const rows = (data ?? []).map((r: any) => ({
       tanggal: r.entry_date,

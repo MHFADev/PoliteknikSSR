@@ -1,10 +1,10 @@
 "use server";
 
-import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { createDbClient } from "@/lib/db/table";
 import { revalidatePath } from "next/cache";
 import { requireCaller, ACCESS_DENIED, ADMIN_ROLES } from "@/lib/auth/guard";
 import { fetchAllRows } from "@/lib/repositories/paginate";
-import { getAppSettings } from "@/lib/repositories/supabase/app-settings";
+import { getAppSettings } from "@/lib/repositories/postgresql/app-settings";
 
 export interface MentorInfo {
   id: string;
@@ -37,9 +37,9 @@ export async function getAvailableMentors(_jurusanId?: string): Promise<MentorIn
   const caller = await requireCaller();
   if (!caller) return [];
 
-  const adminSupabase = createAdminClient();
+  const db = createDbClient();
 
-  const { data } = await adminSupabase
+  const { data } = await db
     .from("profiles")
     .select("id, full_name, avatar_url, jurusan_id, study_programs!left(nama)")
     .eq("role", "pembimbing")
@@ -61,10 +61,10 @@ export async function getAvailableMentors(_jurusanId?: string): Promise<MentorIn
 export async function getMyMentor(): Promise<StudentMentorInfo | null> {
   const caller = await requireCaller(["siswa"]);
   if (!caller) return null;
-  const supabase = createClient();
+  const db = createDbClient();
   const user = caller;
 
-  const { data } = await supabase
+  const { data } = await db
     .from("student_mentors")
     .select("student_id, mentor_id, assigned_at, profiles!student_mentors_mentor_id_fkey!inner(full_name, identity_number, instansi, avatar_url, jurusan_id, study_programs!left(nama))")
     .eq("student_id", user.id)
@@ -102,8 +102,8 @@ export async function selectMentor(mentorId: string): Promise<{ success: boolean
     const user = caller;
 
     // Mentor harus benar-benar pembimbing yang sudah disetujui.
-    const adminSupabase = createAdminClient();
-    const { data: mentor } = await adminSupabase
+    const db = createDbClient();
+    const { data: mentor } = await db
       .from("profiles")
       .select("id, role, approved")
       .eq("id", mentorId)
@@ -114,7 +114,7 @@ export async function selectMentor(mentorId: string): Promise<{ success: boolean
     }
 
     // Delete existing mentor first, then insert (one student = one mentor)
-    const { error: delError } = await adminSupabase
+    const { error: delError } = await db
       .from("student_mentors")
       .delete()
       .eq("student_id", user.id);
@@ -123,7 +123,7 @@ export async function selectMentor(mentorId: string): Promise<{ success: boolean
       return { success: false, message: delError.message };
     }
 
-    const { error } = await adminSupabase
+    const { error } = await db
       .from("student_mentors")
       .insert({ student_id: user.id, mentor_id: mentorId });
 
@@ -158,10 +158,10 @@ export async function getMyStudents(): Promise<
   // yang punya pembimbing (query tanpa filter mentor).
   const caller = await requireCaller(["pembimbing", ...ADMIN_ROLES]);
   if (!caller) return [];
-  const supabase = createAdminClient();
+  const db = createDbClient();
 
   const data = await fetchAllRows<any>((from, to) => {
-    let query = supabase
+    let query = db
       .from("student_mentors")
       .select("student_id, assigned_at, profiles!student_mentors_student_id_fkey!inner(id, full_name, kelas, identity_number, avatar_url, instansi, study_programs!left(nama))");
     if (caller.role === "pembimbing") query = query.eq("mentor_id", caller.id);
@@ -190,9 +190,9 @@ export async function removeStudentFromMentor(studentId: string): Promise<{ succ
     const caller = await requireCaller(["pembimbing", ...ADMIN_ROLES]);
     if (!caller) return { success: false, message: ACCESS_DENIED };
 
-    const adminSupabase = createAdminClient();
+    const db = createDbClient();
     // Pembimbing hanya melepas siswa bimbingannya sendiri; admin tier semua.
-    let query = adminSupabase
+    let query = db
       .from("student_mentors")
       .delete()
       .eq("student_id", studentId);
