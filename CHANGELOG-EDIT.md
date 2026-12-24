@@ -282,3 +282,6 @@
 
 ## 2026-12-23 — Warna Libur + Sakit kalender
 - Libur hijau -> ungu/violet #7C3AED (tidak mirip Masuk teal), Sakit oranye -> pink/rose #DB2777 (tidak mirip Izin amber, beda dari Alfa merah). Satu sumber attendance-status.ts + kalender admin/siswa + CSS chip + breakdown admin disamakan.
+
+## 2026-12-24 — Warna Sakit kalender bukan pink
+- Sakit pink/rose -> biru langit/sky #0284C7 (permintaan Hilmi jangan pink); Event biru -> indigo/biru tua #4338CA agar beda jelas dari Sakit sky. Satu sumber attendance-status.ts + breakdown admin + kalender admin/siswa disamakan.

@@ -70,10 +70,10 @@ export const ATTENDANCE_STATUS_META: Record<
   sakit: {
     key: "sakit",
     label: "Sakit",
-    dot: "#DB2777",
-    bg: "#FDF2F8",
-    text: "#BE185D",
-    border: "#DB2777",
+    dot: "#0284C7",
+    bg: "#F0F9FF",
+    text: "#0369A1",
+    border: "#0284C7",
   },
   cuti: {
     key: "cuti",
@@ -104,10 +104,10 @@ export const ATTENDANCE_STATUS_META: Record<
 /** Warna event kalender (bukan status presensi). */
 export const CALENDAR_EVENT_META = {
   label: "Event",
-  dot: "#2563EB",
-  bg: "#DBEAFE",
-  text: "#1E40AF",
-  border: "#2563EB",
+  dot: "#4338CA",
+  bg: "#EEF2FF",
+  text: "#3730A3",
+  border: "#4338CA",
 } as const;
 
 /** Urutan legenda status presensi. */

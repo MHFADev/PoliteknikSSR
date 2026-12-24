@@ -548,7 +548,7 @@ export default function SiswaKalenderPage() {
                           className={styles.legendDot}
                           style={{
                             background:
-                              ev.tipe === "libur" ? "#7C3AED" : "#2563EB",
+                              ev.tipe === "libur" ? "#7C3AED" : "#4338CA",
                           }}
                           aria-hidden="true"
                         />
@@ -619,7 +619,7 @@ export default function SiswaKalenderPage() {
                       <div
                         className={styles.eventDot}
                         style={{
-                          background: ev.tipe === "libur" ? "#7C3AED" : "#2563EB",
+                          background: ev.tipe === "libur" ? "#7C3AED" : "#4338CA",
                         }}
                       />
                       <div className={styles.eventInfo}>

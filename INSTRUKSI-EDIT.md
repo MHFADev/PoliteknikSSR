@@ -27,8 +27,8 @@ Untuk AI editor yang mengedit project ini. Baca file ini dulu sebelum mengubah a
 - Token warna/spacing/radius/shadow/z-index ada di `src/app/globals.css`.
   CSS module halaman harus mengacu token itu, bukan hex baru.
 - Warna status konsisten di semua kalender/halaman:
-  libur = ungu/violet, event = biru, hadir/masuk = teal, izin = amber,
-  sakit = pink/rose, alfa = merah. Status tidak boleh hanya dibedakan warna —
+  libur = ungu/violet, event = indigo/biru tua, hadir/masuk = teal, izin = amber,
+  sakit = biru langit/sky (event indigo/biru tua), alfa = merah. Status tidak boleh hanya dibedakan warna —
   selalu ada label teks/legend.
 - Radius konsisten ±10px, border hairline, shadow hanya elemen melayang.
 - Hindari: gradient biru-ungu generik, glass/blur di mana-mana, semua elemen pill,
@@ -259,7 +259,7 @@ Zip yang dikembalikan ke Hilmi harus berisi source terbaru + `INSTRUKSI-EDIT.md`
 
 ## Aturan kalender presensi berwarna (2026-12-23)
 - Warna + aturan status HANYA dari src/lib/attendance-status.ts
-  (masuk teal, terlambat abu, izin/cuti amber, sakit pink/rose, alfa
+  (masuk teal, terlambat abu, izin/cuti amber, sakit biru langit/sky, alfa
   merah, libur ungu/violet, event biru). Jangan karang palet status baru
   di halaman; status wajib berlabel teks (sel/legenda/agenda),
   tidak hanya warna.

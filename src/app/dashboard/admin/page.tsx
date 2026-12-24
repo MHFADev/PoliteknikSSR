@@ -254,7 +254,7 @@ export default async function AdminOverviewPage() {
     { key: "hadir", label: "Hadir", color: "#16A34A", bg: "#DCFCE7" },
     { key: "telat", label: "Telat", color: "#6B7280", bg: "#F3F4F6" },
     { key: "izin", label: "Izin", color: "#F59E0B", bg: "#FEF3C7" },
-    { key: "sakit", label: "Sakit", color: "#DB2777", bg: "#FDF2F8" },
+    { key: "sakit", label: "Sakit", color: "#0284C7", bg: "#F0F9FF" },
     { key: "alfa", label: "Alfa", color: "#EF4444", bg: "#FEE2E2" },
   ] as const;
 
