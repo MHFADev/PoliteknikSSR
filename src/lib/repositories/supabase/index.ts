@@ -1,15 +1,5 @@
-// ============================================================
-// Barrel — Supabase Repository Implementations
-// ============================================================
-// Ekspor semua kelas implementasi Supabase.
-// Gunakan ini saat registrasi di RepositoryRegistry.
-// ============================================================
-
-export { SupabaseUserRepository } from "./UserRepository";
-export { SupabaseAttendanceRepository } from "./AttendanceRepository";
-export { SupabaseCalendarRepository } from "./CalendarRepository";
-export { SupabaseLeaveRepository } from "./LeaveRepository";
-export { SupabaseLogbookRepository } from "./LogbookRepository";
-export { SupabaseAnnouncementRepository } from "./AnnouncementRepository";
-export { SupabaseLocationRepository } from "./LocationRepository";
-export { SupabaseStudyProgramRepository } from "./StudyProgramRepository";
+// Stub migrasi Neon: file jalur Supabase lama ini sengaja dikosongkan.
+// push-files tidak bisa menghapus file repo, jadi stub ini menimpa versi
+// lama di branch agar build tidak menarik paket Supabase lama yang sudah dicabut.
+// Jangan isi ulang — auth/data sekarang lewat Neon (src/lib/db, src/lib/auth).
+export {};

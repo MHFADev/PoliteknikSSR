@@ -1,5 +1,17 @@
 # CHANGELOG-EDIT
 
+## 2026-12-24 — Stub sisa Supabase branch neon-migrasi
+
+- Build Preview gagal Module not found paket Supabase lama dari file
+  yatim warisan main (push-files tidak bisa menghapus file repo):
+  `src/app/api/auth/callback/route.ts` (kini stub redirect /login),
+  `src/lib/supabase/*`, `src/lib/repositories/supabase/*`, dan
+  `src/lib/repositories/github/GitHubStorageProvider.ts` dikosongkan
+  jadi stub `export {}`. Grep import Supabase di src/scripts nol;
+  endpoint migrasi tetap REST fetch langsung.
+- Verifikasi: build produksi lokal env dummy DATABASE_URL +
+  SESSION_SECRET (bukan mode demo) hijau, tsc bersih, npm test hijau.
+
 ## 2026-12-24 — Migrasi Neon (salinan pkl-neon, belum deploy)
 
 - Data layer: Neon Postgres via pg 8.22.0 pin exact (pooled, pool
