@@ -1,3 +1,5 @@
+export const dynamic = "force-dynamic";
+
 // ============================================================
 // PembimbingOverviewPage — Dashboard utama untuk role Pembimbing
 // ============================================================
@@ -7,7 +9,7 @@
 // 3. 2 kolom: Chart tren 7 hari + Daftar siswa bimbingan
 // ============================================================
 
-import { createClient } from "@/lib/supabase/server";
+import { createDbClient } from "@/lib/db/table";
 import { StatCard } from "@/components/dashboard/StatCard";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -28,13 +30,12 @@ import {
   Users as UsersDuo,
 } from "@coolicons/react/duotone/round";
 import styles from "@/styles/pages/dashboard/pembimbing/Overview.module.css";
+import { getSessionUser } from "@/lib/auth/session";
 
 export default async function PembimbingOverviewPage() {
-  const supabase = createClient();
+  const db = createDbClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
   const today = new Date().toISOString().slice(0, 10);
   const sevenDaysAgo = new Date();
@@ -42,7 +43,7 @@ export default async function PembimbingOverviewPage() {
   const sevenDaysAgoStr = sevenDaysAgo.toISOString().slice(0, 10);
 
   // ─── Ambil daftar siswa bimbingan dulu ────────────────────────────
-  const { data: mentorStudents } = await supabase
+  const { data: mentorStudents } = await db
     .from("student_mentors")
     .select("student_id")
     .eq("mentor_id", user!.id);
@@ -59,32 +60,32 @@ export default async function PembimbingOverviewPage() {
     { data: weekLeaves },
     { data: studentProfiles },
   ] = await Promise.all([
-    supabase
+    db
       .from("student_mentors")
       .select("*", { count: "exact", head: true })
       .eq("mentor_id", user!.id),
-    supabase
+    db
       .from("attendance_records")
       .select("status, scanned_at, student_id")
       .in("student_id", mIds)
       .gte("scanned_at", `${today}T00:00:00`),
-    supabase
+    db
       .from("leave_requests")
       .select("*", { count: "exact", head: true })
       .in("student_id", mIds)
       .eq("status", "pending"),
-    supabase
+    db
       .from("attendance_records")
       .select("status, scanned_at, student_id")
       .in("student_id", mIds)
       .gte("scanned_at", sevenDaysAgo.toISOString()),
-    supabase
+    db
       .from("leave_requests")
       .select("type, start_date, end_date, status, student_id")
       .in("student_id", mIds)
       .gte("start_date", sevenDaysAgoStr)
       .lte("start_date", today),
-    supabase
+    db
       .from("student_mentors")
       .select(
         "student:profiles!student_mentors_student_id_fkey(id, full_name, avatar_url, kelas)",

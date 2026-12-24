@@ -1,5 +1,6 @@
 "use client";
 
+
 import { useState, useEffect, useCallback } from "react";
 import {
   ChevronLeft,
@@ -43,7 +44,7 @@ import {
   type StaffDayCounts,
 } from "@/lib/attendance-status";
 import type { CalendarEvent, User } from "@/lib/repositories";
-import { createClient } from "@/lib/supabase/client";
+import { usePolling } from "@/lib/use-polling";
 import { formatDate } from "@/lib/utils";
 import styles from "@/styles/pages/dashboard/admin/Kalender.module.css";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -193,20 +194,8 @@ export default function AdminKalenderPage() {
     loadData();
   }, [loadData]);
 
-  useEffect(() => {
-    const supabase = createClient();
-    const channel = supabase
-      .channel("calendar-changes-admin")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "calendar_events" },
-        () => loadData(true),
-      )
-      .subscribe();
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [loadData]);
+  // Polling pengganti realtime kalender (20 dtk, tab terlihat saja).
+  usePolling(() => loadData(true));
 
   function prevMonth() {
     setCurrentDate(new Date(year, month - 1));

@@ -1,18 +1,19 @@
+export const dynamic = "force-dynamic";
+
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createDbClient } from "@/lib/db/table";
 import {
   Clock,
 } from "@coolicons/react";
 import { LogoutButton } from "./LogoutButton";
+import { getSessionUser } from "@/lib/auth/session";
 
 export default async function WaitingApprovalPage() {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const db = createDbClient();
+  const user = await getSessionUser();
   if (!user) redirect("/login");
 
-  const { data: profile } = await supabase
+  const { data: profile } = await db
     .from("profiles")
     .select("role, approved")
     .eq("id", user.id)

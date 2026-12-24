@@ -1,326 +1,449 @@
 // ============================================================
 // PgCalendarRepository — Implementasi ICalendarRepository
 // ============================================================
-// Menangani event kalender dan ringkasan presensi bulanan
-// dengan raw PostgreSQL queries.
+// Menangani event kalender (libur nasional, event kampus, event
+// khusus siswa) serta ringkasan presensi bulanan per siswa.
+//
+// POLA IMPLEMENTASI:
+// - createDbClient() untuk semua operasi READ (getEvents, getAllEvents, dll.)
+// - createDbClient() untuk semua operasi WRITE (createEvent, updateEvent, deleteEvent)
+// - Mapping dari kolom Pg snake_case ke properti domain camelCase
+// - Join dengan tabel profiles untuk mendapatkan nama pembuat event (creatorName)
 // ============================================================
 
-import { query } from "@/lib/postgres";
 import type {
   CalendarEvent,
   CreateEventInput,
   MonthlyAttendance,
 } from "../types";
 import type { ICalendarRepository } from "../interfaces/ICalendarRepository";
+import type { Database } from "@/types/database";
+import { createDbClient } from "@/lib/db/table";
+import { revalidatePath } from "next/cache";
+import { getSessionUser } from "@/lib/auth/session";
 
-/** Mapping snake_case → camelCase */
-function mapEvent(row: any): CalendarEvent {
-  return {
-    id: row.id,
-    title: row.title,
-    description: row.description ?? null,
-    eventDate: row.event_date,
-    endDate: row.end_date ?? null,
-    tipe: row.tipe,
-    studentId: row.student_id ?? null,
-    createdBy: row.created_by,
-    creatorName: row.creator_name ?? null,
-    studentName: row.student_name ?? null,
-  };
+// -----------------------------------------------------------
+// Tipe internal untuk hasil query Pg + join profiles
+// -----------------------------------------------------------
+// Row dari tabel calendar_events dengan join left ke profiles
+// (untuk mendapatkan full_name pembuat event sebagai creatorName)
+interface CalendarEventQueryResult {
+  id: string;
+  title: string;
+  description: string | null;
+  event_date: string;
+  end_date: string | null;
+  tipe: "libur" | "event";
+  student_id: string | null;
+  created_by: string;
+  created_at: string;
+  profiles: {
+    full_name: string;
+    identity_number: string | null;
+    study_programs?: { nama: string } | null;
+  } | null;
 }
 
-/** Hitung tanggal awal dan akhir bulan */
-function getMonthRange(year: number, month: number): [string, string] {
-  const start = `${year}-${String(month).padStart(2, "0")}-01`;
-  const lastDay = new Date(year, month, 0);
-  const end = lastDay.toISOString().slice(0, 10);
-  return [start, end];
-}
+// Kolom event yang benar-benar dipetakan mapEvent (+ join pembuat).
+const EVENT_COLUMNS =
+  "id, title, description, event_date, end_date, tipe, student_id, created_by, created_at";
 
 export class PgCalendarRepository implements ICalendarRepository {
+  // -----------------------------------------------------------
+  // Helper: map baris Pg (snake_case) ke CalendarEvent (camelCase)
+  // -----------------------------------------------------------
   /**
-   * getEvents — Ambil event dalam bulan & tahun tertentu
+   * mapEvent — Memetakan satu row hasil query calendar_events + join profiles
+   * ke domain type CalendarEvent.
+   *
+   * @param row — Baris mentah dari Pg (snake_case + nested profiles)
+   * @returns CalendarEvent — Domain entity siap pakai
+   */
+  private mapEvent(row: CalendarEventQueryResult): CalendarEvent {
+    return {
+      id: row.id,
+      title: row.title,
+      description: row.description ?? null,
+      eventDate: row.event_date,
+      endDate: row.end_date ?? null,
+      tipe: row.tipe,
+      studentId: row.student_id ?? null,
+      createdBy: row.created_by,
+      // profiles berisi data pembuat event (dari FK created_by)
+      creatorName: row.profiles?.full_name ?? null,
+      // studentName tidak di-join di query ini — di-set null
+      // Jika dibutuhkan, lakukan join profiles!student_id atau query terpisah
+      studentName: null,
+    };
+  }
+
+  // -----------------------------------------------------------
+  // Helper: hitung tanggal awal dan akhir bulan
+  // -----------------------------------------------------------
+  /**
+   * getMonthRange — Menghitung string tanggal awal (YYYY-MM-DD) dan akhir bulan.
+   *
+   * @param year — Tahun (contoh: 2025)
+   * @param month — Bulan (1-12)
+   * @returns [startDate, endDate] — Awal dan akhir bulan dalam format ISO
+   */
+  private getMonthRange(year: number, month: number): [string, string] {
+    const start = `${year}-${String(month).padStart(2, "0")}-01`;
+    const lastDay = new Date(year, month, 0);
+    const end = lastDay.toISOString().slice(0, 10);
+    return [start, end];
+  }
+
+  // -----------------------------------------------------------
+  // getEvents — Ambil event kalender dalam bulan & tahun tertentu
+  // -----------------------------------------------------------
+  /**
+   * getEvents — Mengambil semua event dalam rentang bulan dan tahun yang diminta.
+   * Jika studentId diberikan, hasil difilter untuk event milik siswa tersebut
+   * plus event umum (student_id IS NULL).
+   *
+   * Query: SELECT * FROM calendar_events
+   *   LEFT JOIN profiles ON created_by = profiles.id
+   *   WHERE event_date BETWEEN ? AND ?
+   *   AND (student_id = ? OR student_id IS NULL)  ← jika studentId disediakan
+   *   ORDER BY event_date ASC
+   *
+   * @param year — Tahun (contoh: 2025)
+   * @param month — Bulan (1-12)
+   * @param studentId — ID siswa (opsional) untuk filter event personal
+   * @returns Array CalendarEvent yang sudah di-map ke camelCase
    */
   async getEvents(
     year: number,
     month: number,
     studentId?: string | null
   ): Promise<CalendarEvent[]> {
-    try {
-      const [start, end] = getMonthRange(year, month);
+    const db = createDbClient();
+    const [start, end] = this.getMonthRange(year, month);
 
-      let sql = `
-        SELECT ce.id, ce.title, ce.description, ce.event_date, ce.end_date,
-               ce.tipe, ce.student_id, ce.created_by,
-               p.full_name AS creator_name,
-               NULL::text AS student_name
-        FROM calendar_events ce
-        LEFT JOIN profiles p ON ce.created_by = p.id
-        WHERE ce.event_date >= $1 AND ce.event_date <= $2`;
+    let query = db
+      .from("calendar_events")
+      .select(`${EVENT_COLUMNS}, profiles!calendar_events_created_by_fkey!left(full_name, identity_number)`)
+      .gte("event_date", start)
+      .lte("event_date", end)
+      .order("event_date", { ascending: true });
 
-      const params: any[] = [start, end];
-      let idx = 3;
+    // Jika studentId diberikan, filter event personal + event umum
+    if (studentId) {
+      query = query.or(`student_id.eq.${studentId},student_id.is.null`);
+    }
 
-      if (studentId) {
-        sql += ` AND (ce.student_id = $${idx} OR ce.student_id IS NULL)`;
-        params.push(studentId);
-        idx++;
-      }
+    const { data, error } = await query;
 
-      sql += ` ORDER BY ce.event_date ASC`;
-
-      const result = await query(sql, params);
-      return result.rows.map(mapEvent);
-    } catch {
+    if (error) {
+      console.error("[PgCalendarRepository] getEvents error:", error.message);
       return [];
     }
+
+    return (data ?? []).map((row) => this.mapEvent(row as unknown as CalendarEventQueryResult));
   }
 
+  // -----------------------------------------------------------
+  // getAllEvents — Ambil semua event (untuk dashboard admin)
+  // -----------------------------------------------------------
   /**
-   * getAllEvents — Ambil semua event (dashboard admin)
+   * getAllEvents — Mengambil seluruh event kalender, opsional difilter
+   * dengan pencarian berdasarkan title atau nama pembuat event.
+   * Diurutkan dari event_date terbaru.
+   *
+   * Query: SELECT * FROM calendar_events
+   *   LEFT JOIN profiles ON created_by = profiles.id
+   *   [WHERE title ILIKE '%search%' OR profiles.full_name ILIKE '%search%']
+   *   ORDER BY event_date DESC
+   *
+   * @param search — Kata kunci pencarian (filter berdasarkan title atau nama pembuat)
+   * @returns Array CalendarEvent
    */
   async getAllEvents(search?: string): Promise<CalendarEvent[]> {
-    try {
-      let sql = `
-        SELECT ce.id, ce.title, ce.description, ce.event_date, ce.end_date,
-               ce.tipe, ce.student_id, ce.created_by,
-               p.full_name AS creator_name,
-               NULL::text AS student_name
-        FROM calendar_events ce
-        LEFT JOIN profiles p ON ce.created_by = p.id`;
+    const db = createDbClient();
 
-      const params: any[] = [];
+    let query = db
+      .from("calendar_events")
+      .select(`${EVENT_COLUMNS}, profiles!calendar_events_created_by_fkey!left(full_name, identity_number, study_programs!left(nama))`)
+      .order("event_date", { ascending: false })
+      .limit(1000);
 
-      if (search) {
-        sql += ` WHERE ce.title ILIKE $1 OR p.full_name ILIKE $1`;
-        params.push(`%${search}%`);
-      }
+    // Filter berdasarkan title atau nama pembuat event
+    if (search) {
+      query = query.or(
+        `title.ilike.%${search}%,profiles.full_name.ilike.%${search}%`
+      );
+    }
 
-      sql += ` ORDER BY ce.event_date DESC`;
+    const { data, error } = await query;
 
-      const result = await query(sql, params);
-      return result.rows.map(mapEvent);
-    } catch {
+    if (error) {
+      console.error("[PgCalendarRepository] getAllEvents error:", error.message);
       return [];
     }
+
+    return (data ?? []).map((row) => this.mapEvent(row as unknown as CalendarEventQueryResult));
   }
 
+  // -----------------------------------------------------------
+  // createEvent — Buat event kalender baru
+  // -----------------------------------------------------------
   /**
-   * createEvent — Buat event kalender baru
+   * createEvent — Menambahkan event baru ke tabel calendar_events.
+   * Menggunakan createDbClient() (server) — otorisasi di guard pemanggil.
+   * Mendapatkan user yang sedang login untuk mengisi created_by.
+   *
+   * @param input — CreateEventInput (title, description, eventDate, dll.)
+   * @returns { id?: string; error?: string }
    */
-  async createEvent(
-    input: CreateEventInput
-  ): Promise<{ id?: string; error?: string }> {
-    try {
-      const result = await query(
-        `INSERT INTO calendar_events
-           (id, title, description, event_date, end_date, tipe, student_id, created_by)
-         VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7)
-         RETURNING id`,
-        [
-          input.title,
-          input.description,
-          input.eventDate,
-          input.endDate,
-          input.tipe,
-          input.studentId,
-          input.createdBy,
-        ]
-      );
+  async createEvent(input: CreateEventInput): Promise<{ id?: string; error?: string }> {
+    // Dapatkan user yang sedang login (dari session cookie)
+    const user = await getSessionUser();
 
-      return { id: result.rows[0].id };
-    } catch (err: any) {
-      return { error: err.message };
+    if (!user) {
+      return { error: "Unauthorized — Silakan login terlebih dahulu" };
     }
+
+    const db = createDbClient();
+
+    const { data, error } = await db
+      .from("calendar_events")
+      .insert({
+        title: input.title,
+        description: input.description,
+        event_date: input.eventDate,
+        end_date: input.endDate,
+        tipe: input.tipe,
+        student_id: input.studentId,
+        created_by: user.id,
+      })
+      .select("id")
+      .single();
+
+    if (error) {
+      console.error("[PgCalendarRepository] createEvent error:", error.message);
+      return { error: error.message };
+    }
+
+    // Revalidasi path kalender agar data terbaru tampil
+    revalidatePath("/dashboard/admin/kalender");
+    revalidatePath("/dashboard/siswa/kalender");
+
+    return { id: data?.id };
   }
 
+  // -----------------------------------------------------------
+  // updateEvent — Update event kalender yang sudah ada
+  // -----------------------------------------------------------
   /**
-   * updateEvent — Update event kalender
+   * updateEvent — Memperbarui data event berdasarkan ID.
+   * Input partial — hanya field yang diberikan yang akan di-update.
+   *
+   * @param id — UUID event
+   * @param input — Partial<CreateEventInput> berisi field yang ingin diubah
+   * @returns { error?: string }
    */
   async updateEvent(
     id: string,
     input: Partial<CreateEventInput>
   ): Promise<{ error?: string }> {
-    try {
-      const fields: string[] = [];
-      const values: any[] = [];
-      let idx = 1;
+    const db = createDbClient();
 
-      if (input.title !== undefined) {
-        fields.push(`title = $${idx++}`);
-        values.push(input.title);
-      }
-      if (input.description !== undefined) {
-        fields.push(`description = $${idx++}`);
-        values.push(input.description);
-      }
-      if (input.eventDate !== undefined) {
-        fields.push(`event_date = $${idx++}`);
-        values.push(input.eventDate);
-      }
-      if (input.endDate !== undefined) {
-        fields.push(`end_date = $${idx++}`);
-        values.push(input.endDate);
-      }
-      if (input.tipe !== undefined) {
-        fields.push(`tipe = $${idx++}`);
-        values.push(input.tipe);
-      }
-      if (input.studentId !== undefined) {
-        fields.push(`student_id = $${idx++}`);
-        values.push(input.studentId);
-      }
+    // Bangun object update dengan mapping camelCase → snake_case
+    // Gunakan tipe Database['Tables']['calendar_events']['Update'] untuk type safety
+    const updateData: Database["public"]["Tables"]["calendar_events"]["Update"] = {};
+    if (input.title !== undefined) updateData.title = input.title;
+    if (input.description !== undefined) updateData.description = input.description;
+    if (input.eventDate !== undefined) updateData.event_date = input.eventDate;
+    if (input.endDate !== undefined) updateData.end_date = input.endDate;
+    if (input.tipe !== undefined) updateData.tipe = input.tipe;
+    if (input.studentId !== undefined) updateData.student_id = input.studentId;
 
-      if (fields.length === 0) return {};
+    const { error } = await db
+      .from("calendar_events")
+      .update(updateData)
+      .eq("id", id);
 
-      values.push(id);
-      await query(
-        `UPDATE calendar_events SET ${fields.join(", ")} WHERE id = $${idx}`,
-        values
-      );
-
-      return {};
-    } catch (err: any) {
-      return { error: err.message };
+    if (error) {
+      console.error("[PgCalendarRepository] updateEvent error:", error.message);
+      return { error: error.message };
     }
+
+    revalidatePath("/dashboard/admin/kalender");
+    revalidatePath("/dashboard/siswa/kalender");
+
+    return {};
   }
 
+  // -----------------------------------------------------------
+  // deleteEvent — Hapus event kalender
+  // -----------------------------------------------------------
   /**
-   * deleteEvent — Hapus event kalender
+   * deleteEvent — Menghapus event dari tabel calendar_events berdasarkan ID.
+   *
+   * @param id — UUID event yang akan dihapus
+   * @returns { error?: string }
    */
   async deleteEvent(id: string): Promise<{ error?: string }> {
-    try {
-      await query(`DELETE FROM calendar_events WHERE id = $1`, [id]);
-      return {};
-    } catch (err: any) {
-      return { error: err.message };
+    const db = createDbClient();
+
+    const { error } = await db
+      .from("calendar_events")
+      .delete()
+      .eq("id", id);
+
+    if (error) {
+      console.error("[PgCalendarRepository] deleteEvent error:", error.message);
+      return { error: error.message };
     }
+
+    revalidatePath("/dashboard/admin/kalender");
+    revalidatePath("/dashboard/siswa/kalender");
+
+    return {};
   }
 
+  // -----------------------------------------------------------
+  // getAdminStats — Statistik untuk dashboard admin
+  // -----------------------------------------------------------
   /**
-   * getAdminStats — Statistik untuk dashboard admin
+   * getAdminStats — Mengembalikan statistik ringkasan untuk dashboard admin.
+   * Tiga query COUNT dijalankan secara paralel via Promise.all.
+   *
+   * @returns { totalEvents, upcomingEvents, totalSiswa }
    */
   async getAdminStats(): Promise<{
     totalEvents: number;
     upcomingEvents: number;
     totalSiswa: number;
   }> {
-    try {
-      const today = new Date().toISOString().slice(0, 10);
+    const db = createDbClient();
+    const today = new Date().toISOString().slice(0, 10);
 
-      const [totalResult, upcomingResult, siswaResult] = await Promise.all([
-        query(`SELECT COUNT(*)::int AS count FROM calendar_events`),
-        query(
-          `SELECT COUNT(*)::int AS count FROM calendar_events WHERE event_date >= $1`,
-          [today]
-        ),
-        query(`SELECT COUNT(*)::int AS count FROM profiles WHERE role = 'siswa'`),
-      ]);
+    const [
+      { count: totalEvents, error: errTotal },
+      { count: upcomingEvents, error: errUpcoming },
+      { count: totalSiswa, error: errSiswa },
+    ] = await Promise.all([
+      db.from("calendar_events").select("id", { count: "exact", head: true }),
+      db
+        .from("calendar_events")
+        .select("id", { count: "exact", head: true })
+        .gte("event_date", today),
+      db.from("profiles").select("id", { count: "exact", head: true }).eq("role", "siswa"),
+    ]);
 
-      return {
-        totalEvents: totalResult.rows[0]?.count ?? 0,
-        upcomingEvents: upcomingResult.rows[0]?.count ?? 0,
-        totalSiswa: siswaResult.rows[0]?.count ?? 0,
-      };
-    } catch {
-      return { totalEvents: 0, upcomingEvents: 0, totalSiswa: 0 };
+    if (errTotal || errUpcoming || errSiswa) {
+      console.error("[PgCalendarRepository] getAdminStats error:", {
+        total: errTotal?.message,
+        upcoming: errUpcoming?.message,
+        siswa: errSiswa?.message,
+      });
     }
+
+    return {
+      totalEvents: totalEvents ?? 0,
+      upcomingEvents: upcomingEvents ?? 0,
+      totalSiswa: totalSiswa ?? 0,
+    };
   }
 
+  // -----------------------------------------------------------
+  // getUpcomingEvents — Ambil event mendatang (untuk widget)
+  // -----------------------------------------------------------
   /**
-   * getUpcomingEvents — Ambil event mendatang
+   * getUpcomingEvents — Mengambil event-event yang akan datang
+   * (event_date >= hari ini), diurutkan dari yang terdekat.
+   *
+   * @param limit — Jumlah maksimal event yang dikembalikan
+   * @returns Array CalendarEvent — event mendatang
    */
   async getUpcomingEvents(limit: number): Promise<CalendarEvent[]> {
-    try {
-      const today = new Date().toISOString().slice(0, 10);
+    const db = createDbClient();
+    const today = new Date().toISOString().slice(0, 10);
 
-      const result = await query(
-        `SELECT ce.id, ce.title, ce.description, ce.event_date, ce.end_date,
-               ce.tipe, ce.student_id, ce.created_by,
-               p.full_name AS creator_name,
-               NULL::text AS student_name
-        FROM calendar_events ce
-        LEFT JOIN profiles p ON ce.created_by = p.id
-        WHERE ce.event_date >= $1
-        ORDER BY ce.event_date ASC
-        LIMIT $2`,
-        [today, limit]
-      );
+    const { data, error } = await db
+      .from("calendar_events")
+      .select(`${EVENT_COLUMNS}, profiles!calendar_events_created_by_fkey!left(full_name, identity_number)`)
+      .gte("event_date", today)
+      .order("event_date", { ascending: true })
+      .limit(limit);
 
-      return result.rows.map(mapEvent);
-    } catch {
+    if (error) {
+      console.error("[PgCalendarRepository] getUpcomingEvents error:", error.message);
       return [];
     }
+
+    return (data ?? []).map((row) => this.mapEvent(row as unknown as CalendarEventQueryResult));
   }
 
+  // -----------------------------------------------------------
+  // getStudentAttendanceByMonth — Data presensi & izin bulanan
+  // -----------------------------------------------------------
   /**
-   * getStudentAttendanceByMonth — Data presensi & izin bulanan siswa
+   * getStudentAttendanceByMonth — Mengambil data presensi (attendance_records)
+   * dan izin yang disetujui (leave_requests) untuk satu siswa dalam satu bulan.
+   *
+   * Juga menyertakan tanggal pendaftaran siswa (studentSince) yang diambil
+   * dari profiles.created_at, berguna untuk menentukan kapan siswa mulai
+   * bertanggung jawab atas presensi.
+   *
+   * Alur:
+   * 1. Ambil profiles.created_at → studentSince
+   * 2. Ambil attendance_records dalam rentang bulan → records
+   * 3. Ambil leave_requests (status = disetujui) yang overlap dengan bulan → leaves
+   *
+   * @param studentId — UUID siswa
+   * @param year — Tahun
+   * @param month — Bulan (1-12)
+   * @returns MonthlyAttendance — records, leaves, dan studentSince
    */
   async getStudentAttendanceByMonth(
     studentId: string,
     year: number,
     month: number
   ): Promise<MonthlyAttendance> {
-    const [start, end] = getMonthRange(year, month);
+    const db = createDbClient();
+    const [start, end] = this.getMonthRange(year, month);
+    // Batas bulan WIB: scanned_at timestamptz, jadi awal bulan
+    // 00:00+07:00 sampai awal bulan berikutnya (eksklusif).
+    // Batas tanggal polos lama memotong record hari terakhir +
+    // menggeser scan pagi WIB ke bulan/hari UTC sebelumnya.
+    const monthStartWib = `${start}T00:00:00+07:00`;
+    const nextMonth = month === 12 ? `${year + 1}-01` : `${year}-${String(month + 1).padStart(2, "0")}`;
+    const nextMonthStartWib = `${nextMonth}-01T00:00:00+07:00`;
 
-    // Ambil tanggal pendaftaran siswa
-    let studentSince: string | null = null;
-    try {
-      const profileResult = await query(
-        `SELECT created_at FROM profiles WHERE id = $1 LIMIT 1`,
-        [studentId]
-      );
-      studentSince = profileResult.rows[0]?.created_at ?? null;
-    } catch {
-      // ignore
-    }
+    // Parallel: profile + attendance_records + leave_requests
+    const results = await Promise.allSettled([
+      db.from("profiles").select("created_at").eq("id", studentId).single(),
+      db.from("attendance_records").select("scanned_at, status").eq("student_id", studentId).gte("scanned_at", monthStartWib).lt("scanned_at", nextMonthStartWib),
+      db.from("leave_requests").select("start_date, end_date, type, status").eq("student_id", studentId).eq("status", "disetujui").lte("start_date", end).gte("end_date", start),
+    ]);
 
-    // Ambil records presensi
-    let records: { scannedAt: string; status: string }[] = [];
-    try {
-      const recordsResult = await query(
-        `SELECT scanned_at, status
-         FROM attendance_records
-         WHERE student_id = $1
-           AND scanned_at >= $2
-           AND scanned_at <= ($3 || 'T23:59:59')::timestamp`,
-        [studentId, start, end]
-      );
-      records = recordsResult.rows.map((r) => ({
-        scannedAt: r.scanned_at,
-        status: r.status,
-      }));
-    } catch {
-      // ignore
-    }
+    const profile = results[0].status === "fulfilled" ? results[0].value.data : null;
+    const records = results[1].status === "fulfilled" ? results[1].value.data : [];
+    const leaves = results[2].status === "fulfilled" ? results[2].value.data : [];
 
-    // Ambil izin yang disetujui dan overlap dengan bulan
-    let leaves: {
-      startDate: string;
-      endDate: string;
-      type: string;
-      status: string;
-    }[] = [];
-    try {
-      const leavesResult = await query(
-        `SELECT start_date, end_date, type, status
-         FROM leave_requests
-         WHERE student_id = $1
-           AND status = 'disetujui'
-           AND start_date <= $3
-           AND end_date >= $2`,
-        [studentId, start, end]
-      );
-      leaves = leavesResult.rows.map((l) => ({
-        startDate: l.start_date,
-        endDate: l.end_date,
-        type: l.type,
-        status: l.status,
-      }));
-    } catch {
-      // ignore
-    }
+    const studentSince = profile?.created_at ?? null;
 
-    return { records, leaves, studentSince };
+    // Map snake_case → camelCase untuk records
+    const mappedRecords = (records ?? []).map((r) => ({
+      scannedAt: r.scanned_at,
+      status: r.status,
+    }));
+
+    // Map snake_case → camelCase untuk leaves
+    const mappedLeaves = (leaves ?? []).map((l) => ({
+      startDate: l.start_date,
+      endDate: l.end_date,
+      type: l.type,
+      status: l.status,
+    }));
+
+    return {
+      records: mappedRecords,
+      leaves: mappedLeaves,
+      studentSince,
+    };
   }
 }

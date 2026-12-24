@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { uploadToGitHub } from "@/lib/github-storage";
+import { uploadFile } from "@/lib/storage/upload-helper";
 import { requireCaller, ACCESS_DENIED } from "@/lib/auth/guard";
 
 /*
@@ -7,9 +7,9 @@ import { requireCaller, ACCESS_DENIED } from "@/lib/auth/guard";
  * - bucket "avatars": foto profil (semua role, ProfileForm)
  * - bucket "leave-proofs": bukti izin/sakit (siswa, LeaveRequestForm)
  * Keduanya gambar hasil kompresi client. Bucket lain ditolak agar
- * endpoint ini tidak jadi upload file arbitrary ke repo GitHub.
+ * endpoint ini tidak jadi upload file arbitrary.
  */
-const ALLOWED_BUCKETS = ["avatars", "leave-proofs"] as const;
+const ALLOWED_BUCKETS = ["avatars", "leave-proofs", "logbook_photos"] as const;
 const ALLOWED_EXTS = [".jpg", ".jpeg", ".png", ".gif", ".webp"];
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
 const MAX_FILE_BYTES = 20 * 1024 * 1024; // batas existing uploadToGitHub
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
     if (!(ALLOWED_BUCKETS as readonly string[]).includes(bucket)) {
       return NextResponse.json({ error: "Bucket upload tidak diizinkan" }, { status: 403 });
     }
-    if (bucket === "leave-proofs" && caller.role !== "siswa") {
+    if ((bucket === "leave-proofs" || bucket === "logbook_photos") && caller.role !== "siswa") {
       return NextResponse.json({ error: ACCESS_DENIED }, { status: 403 });
     }
     if (!file.name || file.name.length > 200 || file.size <= 0) {
@@ -60,13 +60,13 @@ export async function POST(req: NextRequest) {
     const safeName = `${baseName}${ext}`;
 
     const arrayBuffer = await file.arrayBuffer();
-    const result = await uploadToGitHub(Buffer.from(arrayBuffer), safeName, bucket, userId);
+    const result = await uploadFile(Buffer.from(arrayBuffer), safeName, bucket, userId);
 
     if (result.error) {
       return NextResponse.json({ error: result.error }, { status: 400 });
     }
 
-    return NextResponse.json({ url: result.url });
+    return NextResponse.json({ url: result.url, path: result.path });
   } catch (err: any) {
     return NextResponse.json({ error: err.message || "Gagal upload" }, { status: 500 });
   }

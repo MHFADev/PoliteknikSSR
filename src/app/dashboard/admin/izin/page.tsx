@@ -1,4 +1,6 @@
-import { createClient } from "@/lib/supabase/server";
+export const dynamic = "force-dynamic";
+
+import { createDbClient } from "@/lib/db/table";
 import { PendingLeaveApprovals } from "@/components/izin/LeaveApprovalModal";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -14,17 +16,17 @@ const STATUS_LABEL: Record<string, string> = { pending: "Menunggu", disetujui: "
 
 
 export default async function AdminIzinPage() {
-  const supabase = createClient();
+  const db = createDbClient();
 
   const [{ data: pending }, { data: allRequests }] = await Promise.all([
-    supabase
+    db
       .from("leave_requests")
       .select(
         "id, type, reason, start_date, end_date, proof_url, student:profiles!leave_requests_student_id_fkey(full_name, identity_number, avatar_url)",
       )
       .eq("status", "pending")
       .order("created_at", { ascending: true }),
-    supabase
+    db
       .from("leave_requests")
       .select(
         "id, type, status, start_date, end_date, student:profiles!leave_requests_student_id_fkey(full_name, avatar_url)",

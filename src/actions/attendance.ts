@@ -3,9 +3,9 @@
 import { Repositories } from "@/lib/repositories";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { APP_SETTINGS_TAG } from "@/lib/repositories/cache-tags";
-import { getAppSettings } from "@/lib/repositories/supabase/app-settings";
-import { getResolvedAttendanceSettings } from "@/lib/repositories/supabase/AttendanceRepository";
-import { createAdminClient } from "@/lib/supabase/server";
+import { getAppSettings } from "@/lib/repositories/postgresql/app-settings";
+import { getResolvedAttendanceSettings } from "@/lib/repositories/postgresql/PgAttendanceRepository";
+import { createDbClient } from "@/lib/db/table";
 import { randomUUID } from "crypto";
 import { generateDailyToken } from "@/lib/qr-token";
 import {
@@ -162,7 +162,7 @@ export async function saveAttendanceSchedule(input: AttendanceScheduleInput) {
   )
     return { error: "Ambang akurasi GPS harus 10-1000 meter." };
 
-  const supabase = createAdminClient();
+  const db = createDbClient();
   const base = {
     id: 1,
     entry_time: schedule.entryTime,
@@ -171,7 +171,7 @@ export async function saveAttendanceSchedule(input: AttendanceScheduleInput) {
     updated_by: caller.id,
     updated_at: new Date().toISOString(),
   };
-  const { error } = await supabase.from("app_settings").upsert({
+  const { error } = await db.from("app_settings").upsert({
     ...base,
     checkout_time: schedule.checkoutTime,
     work_days: schedule.workDays,
@@ -179,7 +179,7 @@ export async function saveAttendanceSchedule(input: AttendanceScheduleInput) {
   } as any); // kolom pkl-4, tipe DB generated belum memuatnya
   if (error) {
     if (/checkout_time|work_days|max_gps_accuracy/i.test(error.message)) {
-      const legacy = await supabase.from("app_settings").upsert(base);
+      const legacy = await db.from("app_settings").upsert(base);
       if (legacy.error) return { error: legacy.error.message };
       revalidateTag(APP_SETTINGS_TAG);
       return {
@@ -213,10 +213,10 @@ export async function autoCheckinByGps(
   const verdict = evaluateSchedule(schedule, now);
   if (!verdict.allowed) return { success: false, message: verdict.message };
 
-  const adminSupabase = createAdminClient();
+  const db = createDbClient();
   const today = wibParts(now).date;
 
-  let { data: session } = await adminSupabase
+  let { data: session } = await db
     .from("attendance_sessions")
     .select("id")
     .eq("session_date", today)
@@ -229,7 +229,7 @@ export async function autoCheckinByGps(
       { sessionId: sid, date: today, exp: exp.getTime() },
       process.env.QR_SIGNING_SECRET!
     );
-    const { data: cs } = await adminSupabase
+    const { data: cs } = await db
       .from("attendance_sessions")
       .insert({ id: sid, session_date: today, token, expires_at: exp.toISOString(), created_by: caller.id })
       .select("id")
@@ -245,7 +245,7 @@ export async function autoCheckinByGps(
     status,
     scanned_at: now.toISOString(),
   };
-  let { error } = await adminSupabase.from("attendance_records").insert({
+  let { error } = await db.from("attendance_records").insert({
     ...baseRecord,
     latitude,
     longitude,
@@ -255,7 +255,7 @@ export async function autoCheckinByGps(
     location_name: gps.geo.locationName ?? null,
   } as any); // kolom pkl-4
   if (error && /latitude|longitude|gps_accuracy|distance_m|location_/i.test(error.message)) {
-    ({ error } = await adminSupabase.from("attendance_records").insert(baseRecord));
+    ({ error } = await db.from("attendance_records").insert(baseRecord));
   }
   if (error) {
     return {

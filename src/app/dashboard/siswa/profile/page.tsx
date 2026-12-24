@@ -1,3 +1,5 @@
+export const dynamic = "force-dynamic";
+
 // ============================================================
 // SiswaProfilePage — Halaman Profil untuk role Siswa
 // ============================================================
@@ -8,15 +10,16 @@
 // halaman, sedangkan logika form ada di ProfileForm.
 // ============================================================
 
-import { createClient } from "@/lib/supabase/server";
+import { createDbClient } from "@/lib/db/table";
 import { ProfileForm } from "@/components/profile/ProfileForm";
 import { MentorSelector } from "@/components/siswa/MentorSelector";
 import styles from "@/styles/components/profile/Profile.module.css";
+import { getSessionUser } from "@/lib/auth/session";
 
 export default async function SiswaProfilePage() {
-  const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  const { data: profile } = await supabase
+  const db = createDbClient();
+  const user = await getSessionUser();
+  const { data: profile } = await db
     .from("profiles")
     .select("jurusan_id")
     .eq("id", user!.id)

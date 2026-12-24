@@ -1,7 +1,7 @@
 "use server";
 
 import { Repositories } from "@/lib/repositories";
-import { createAdminClient } from "@/lib/supabase/server";
+import { createDbClient } from "@/lib/db/table";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createNotifications } from "./notifications";
@@ -88,7 +88,7 @@ export async function gradeLogbookEntry(input: z.infer<typeof gradeSchema>) {
   const user = caller;
 
   // Scope: pembimbing hanya menilai siswa bimbingannya; admin/owner/root semua.
-  const { data: target } = await createAdminClient()
+  const { data: target } = await createDbClient()
     .from("logbook_entries")
     .select("student_id")
     .eq("id", parsed.data.id)

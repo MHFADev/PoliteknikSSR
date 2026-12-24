@@ -19,7 +19,7 @@
 import { Repositories } from "@/lib/repositories";
 import type { AttendanceStats } from "@/lib/repositories";
 export type { AttendanceStats };
-import { createAdminClient } from "@/lib/supabase/server";
+import { createDbClient } from "@/lib/db/table";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { STUDY_PROGRAMS_TAG } from "@/lib/repositories/cache-tags";
 import { generatePermanentStudentToken } from "@/lib/qr-token";
@@ -31,6 +31,8 @@ import {
   ADMIN_DENIED,
   MIN_PASSWORD_LENGTH,
 } from "@/lib/auth/admin-guard";
+import { hashPassword, destroyAllSessions } from "@/lib/auth/session";
+import { APP_ID, updateAccountPassword } from "@/lib/auth/accounts";
 
 /*
  * GUARD: semua action di file ini memeriksa pemanggil di server
@@ -176,10 +178,10 @@ export async function createStudyProgram(
   const trimmed = nama.trim();
   if (!trimmed) return { id: null, error: "Nama program studi tidak boleh kosong." };
 
-  const supabase = createAdminClient();
+  const db = createDbClient();
 
   // Cek duplikat case-insensitive
-  const { data: existing } = await supabase
+  const { data: existing } = await db
     .from("study_programs")
     .select("id")
     .ilike("nama", trimmed)
@@ -197,7 +199,7 @@ export async function createStudyProgram(
         .replace(/^-|-$/g, "")
         .slice(0, 10);
 
-  const { data, error } = await supabase
+  const { data, error } = await db
     .from("study_programs")
     .insert({ nama: trimmed, kode: finalKode })
     .select("id")
@@ -219,9 +221,9 @@ export async function deleteStudyProgram(
 ): Promise<{ success: boolean; error?: string }> {
   if (!(await requireAdmin())) return { success: false, error: ADMIN_DENIED };
   if (!isUuid(id)) return { success: false, error: "ID program studi tidak valid." };
-  const supabase = createAdminClient();
+  const db = createDbClient();
 
-  const { error } = await supabase
+  const { error } = await db
     .from("study_programs")
     .delete()
     .eq("id", id);
@@ -353,13 +355,14 @@ export async function resetUserPassword(
   if (!newPassword || newPassword.length < MIN_PASSWORD_LENGTH) {
     return fail(`Password minimal ${MIN_PASSWORD_LENGTH} karakter.`);
   }
-  // Jalur yang sama dengan approve/block di repository (terbukti di codebase):
-  // service-role admin client, bukan REST manual dengan apikey anon.
-  const supabase = createAdminClient();
-  const { error } = await supabase.auth.admin.updateUserById(userId, {
-    password: newPassword,
-  });
-  if (error) return fail("Gagal reset password: " + error.message);
+  try {
+    // Password di users + cabut sesi pkl, satu transaksi.
+    await updateAccountPassword(userId, await hashPassword(newPassword), {
+      revokeAppSessions: true,
+    });
+  } catch (err: any) {
+    return fail("Gagal reset password: " + err.message);
+  }
   return { success: true };
 }
 
@@ -373,7 +376,6 @@ export async function forceLogoutUser(
 ): Promise<{ success: true } | { success: false; message: string }> {
   const denied = await guardTarget(userId, { selfForbidden: true });
   if (denied) return denied;
-  const supabase = createAdminClient();
 
   // Role target yang sama dengan yang sudah dibaca guardTarget di
   // request ini (dedupe), pemeriksaannya tidak berubah.
@@ -383,13 +385,7 @@ export async function forceLogoutUser(
   }
 
   try {
-    // Hapus sessions via Postgres function (SECURITY DEFINER, bypass RLS)
-    const { error } = await (supabase.rpc as any)("delete_user_sessions", { p_user_id: userId });
-
-    if (error) {
-      return { success: false, message: "Gagal logout: " + error.message };
-    }
-
+    await destroyAllSessions(userId);
     return { success: true };
   } catch (err: any) {
     return { success: false, message: err.message || "Gagal logout user" };
@@ -405,15 +401,14 @@ export async function getSessionCount(
   const denied = await guardTarget(userId);
   if (denied) return denied;
   try {
-    const supabase = createAdminClient();
-    const { data, error } = await supabase.auth.admin.getUserById(userId);
-    if (error || !data?.user) return { success: false, message: "User tidak ditemukan" };
-
-    const lastSignIn = data.user.last_sign_in_at;
-    const createdAt = data.user.created_at;
-    const isActive = lastSignIn && new Date(lastSignIn).getTime() > Date.now() - 7 * 24 * 60 * 60 * 1000;
-
-    return { count: isActive ? 1 : 0 };
+    const db = createDbClient();
+    const { data: sessions, error } = await db.from("sessions")
+      .select("id, expires_at, revoked_at").eq("user_id", userId).eq("app", APP_ID);
+    if (error) return { success: false, message: "Gagal mendapatkan info sesi" };
+    const active = (sessions || []).filter(
+      (s: any) => !s.revoked_at && new Date(s.expires_at).getTime() > Date.now()
+    ).length;
+    return { count: active };
   } catch {
     return { success: false, message: "Gagal mendapatkan info sesi" };
   }

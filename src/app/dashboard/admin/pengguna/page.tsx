@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createDbClient } from "@/lib/db/table";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { AddStudentModal } from "@/components/admin/AddStudentModal";
 import { PendingApprovals } from "@/components/admin/PendingApprovals";
@@ -6,6 +6,7 @@ import { UserActionsMenu } from "@/components/admin/UserActionsMenu";
 import { ToastViewport } from "@/components/ui/Toast";
 import { getPendingUsers } from "@/actions/admin";
 import styles from "@/styles/pages/dashboard/admin/Pengguna.module.css";
+import { getSessionUser } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
 
@@ -31,20 +32,18 @@ type Profile = {
 };
 
 export default async function AdminUsersPage() {
-  const supabase = createClient();
+  const db = createDbClient();
 
-  const {
-    data: { user: currentUser },
-  } = await supabase.auth.getUser();
+  const currentUser = await getSessionUser();
   const { data: myProfile } = currentUser
-    ? await supabase
+    ? await db
         .from("profiles")
         .select("role")
         .eq("id", currentUser.id)
         .single()
     : { data: null };
 
-  const { data } = await supabase
+  const { data } = await db
     .from("profiles")
     .select(
       "id, full_name, identity_number, kelas, instansi, role, approved, created_at, jurusan_id, avatar_url, study_programs!left(nama)",

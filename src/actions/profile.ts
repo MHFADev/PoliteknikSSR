@@ -1,9 +1,11 @@
 "use server";
 
 import { Repositories } from "@/lib/repositories";
-import { createClient } from "@/lib/supabase/server";
+import { createDbClient } from "@/lib/db/table";
 import { revalidatePath } from "next/cache";
 import { requireCaller, getSessionUser, ACCESS_DENIED } from "@/lib/auth/guard";
+import { verifyCredentials, hashPassword, updateUserMetadata, destroyAllSessions, createSession } from "@/lib/auth/session";
+import { updateAccountPassword } from "@/lib/auth/accounts";
 
 /** Kunci settings yang boleh disimpan user untuk dirinya sendiri. */
 const ALLOWED_SETTINGS_KEYS = new Set([
@@ -87,21 +89,23 @@ export async function changePassword(currentPassword: string, newPassword: strin
   if (typeof newPassword !== "string" || newPassword.length < 6) {
     return { error: "Password baru minimal 6 karakter." };
   }
-  const supabase = createClient();
   const user = await getSessionUser();
   if (!user?.email || user.id !== caller.id) return { error: ACCESS_DENIED };
 
-  // Verifikasi password saat ini dengan mencoba login ulang
-  const { error: signInError } = await supabase.auth.signInWithPassword({
-    email: user.email,
-    password: currentPassword,
-  });
-  if (signInError) return { error: "Password saat ini salah." };
-
-  // Update ke password baru
-  const { error } = await supabase.auth.updateUser({ password: newPassword });
-  if (error) return { error: "Gagal mengubah password: " + error.message };
-
+  const { profile, error: verifyError } = await verifyCredentials(user.email, currentPassword);
+  if (verifyError || !profile || profile.id !== caller.id) {
+    return { error: "Password saat ini salah." };
+  }
+  try {
+    // Password di users (kanonis); sesi pkl dicabut di bawah lalu
+    // dibuat ulang untuk perangkat ini.
+    await updateAccountPassword(caller.id, await hashPassword(newPassword));
+  } catch (err: any) {
+    return { error: "Gagal mengubah password: " + err.message };
+  }
+  // Cabut sesi lain, buat sesi baru untuk perangkat ini.
+  await destroyAllSessions(caller.id);
+  await createSession(caller.id);
   return { success: true };
 }
 
@@ -157,7 +161,7 @@ export async function getSettings() {
 export async function updateSettings(settings: Record<string, any>) {
   const caller = await requireCaller(undefined, { allowUnapproved: true });
   if (!caller) return { error: ACCESS_DENIED };
-  const supabase = createClient();
+  const db = createDbClient();
   const user = await getSessionUser();
   if (!user || user.id !== caller.id) return { error: ACCESS_DENIED };
 
@@ -179,13 +183,11 @@ export async function updateSettings(settings: Record<string, any>) {
 
   // Simpan HANYA settings; role/approved di metadata tidak ditulis ulang
   // dari data client (otorisasi selalu membaca tabel profiles).
-  const { error } = await supabase.auth.updateUser({
-    data: {
-      settings: { ...currentSettings, ...safeSettings },
-    },
+  const { error } = await updateUserMetadata(caller.id, {
+    settings: { ...currentSettings, ...safeSettings },
   });
 
-  if (error) return { error: "Gagal menyimpan pengaturan: " + error.message };
+  if (error) return { error: "Gagal menyimpan pengaturan: " + error };
 
   revalidatePath("/dashboard/siswa/settings");
   revalidatePath("/dashboard/pembimbing/settings");

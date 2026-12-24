@@ -15,7 +15,7 @@
  */
 
 import { cache } from "react";
-import { createAdminClient } from "@/lib/supabase/server";
+import { createDbClient } from "@/lib/db/table";
 import { getSessionUser, getCallerProfile } from "./guard";
 
 export type AdminRole = "admin" | "owner" | "root";
@@ -52,7 +52,7 @@ export const ADMIN_DENIED = "Akses ditolak: hanya admin yang bisa melakukan aksi
 /** Role target dari profiles (null = tidak ditemukan), dedupe per request. */
 export const getTargetRole = cache(
   async (userId: string): Promise<string | null> => {
-    const admin = createAdminClient();
+    const admin = createDbClient();
     const { data } = await admin
       .from("profiles")
       .select("role")

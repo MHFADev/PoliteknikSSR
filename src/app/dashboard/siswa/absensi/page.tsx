@@ -1,5 +1,6 @@
 "use client";
 
+
 import { useEffect, useState } from "react";
 import { QRScanner } from "@/components/qr/QRScanner";
 import { Card } from "@/components/ui/Card";

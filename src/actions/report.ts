@@ -1,6 +1,6 @@
 "use server"
 
-import { createAdminClient } from "@/lib/supabase/server"
+import { createDbClient } from "@/lib/db/table";
 import { requireCaller, ACCESS_DENIED } from "@/lib/auth/guard"
 import {
   buildDiscordReportPayload,
@@ -36,7 +36,7 @@ export async function sendReport(type: string, message: string, formData?: FormD
       return { error: "Terlalu banyak laporan. Tunggu sebentar lalu coba lagi." }
     }
 
-    const { data: profile } = await createAdminClient()
+    const { data: profile } = await createDbClient()
       .from("profiles")
       .select("avatar_url")
       .eq("id", caller.id)

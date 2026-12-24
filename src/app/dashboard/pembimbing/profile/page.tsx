@@ -1,3 +1,5 @@
+export const dynamic = "force-dynamic";
+
 // ============================================================
 // PembimbingProfilePage — Halaman Profil untuk role Pembimbing
 // ============================================================

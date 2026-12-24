@@ -11,7 +11,7 @@
 //
 // Alur upload avatar:
 // - File dipilih user → dikompres via browser-image-compliance →
-// - Upload langsung ke Supabase Storage dari client →
+// - Upload lewat /api/upload (storage adapter server) →
 // - Update avatar_url di tabel profiles via server action
 //
 // State management:
@@ -34,7 +34,6 @@ import {
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { getProfile, updateProfile, changePassword } from "@/actions/profile";
-import { createClient } from "@/lib/supabase/client";
 import type { User as UserType } from "@/lib/repositories/types";
 import styles from "@/styles/components/profile/Profile.module.css";
 
@@ -224,20 +223,9 @@ export function ProfileForm() {
         initialQuality: 0.6,       // Kualitas 60% — kompresi agresif
       });
 
-      const supabase = createClient();
-      const {
-        data: { user: authUser },
-      } = await supabase.auth.getUser();
-
-      if (!authUser) {
-        setError("Sesi login tidak ditemukan. Silakan login ulang.");
-        return;
-      }
-
       const fd = new FormData();
       fd.append("file", compressedFile);
       fd.append("bucket", "avatars");
-      fd.append("userId", authUser.id);
       const res = await fetch("/api/upload", { method: "POST", body: fd });
       const data = await res.json();
       if (!res.ok) {

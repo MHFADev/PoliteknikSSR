@@ -1,4 +1,4 @@
-import { createAdminClient } from "@/lib/supabase/server";
+import { createDbClient } from "@/lib/db/table";
 import { NextResponse } from "next/server";
 import { timingSafeEqual } from "crypto";
 import { requireCaller, ADMIN_ROLES } from "@/lib/auth/guard";
@@ -25,10 +25,10 @@ export async function GET(request: Request) {
     if (!allowed) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    const supabase = createAdminClient();
+    const db = createDbClient();
     const now = new Date().toISOString();
 
-    const { data: expired, error: fetchError } = await supabase
+    const { data: expired, error: fetchError } = await db
       .from("student_documents")
       .select("id, file_url")
       .eq("is_kept", false)
@@ -47,7 +47,7 @@ export async function GET(request: Request) {
 
     const ids = expired.map((d) => d.id);
 
-    const { error: delError } = await supabase
+    const { error: delError } = await db
       .from("student_documents")
       .delete()
       .in("id", ids);

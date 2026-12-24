@@ -1,11 +1,15 @@
 // ============================================================
-// PgUserRepository — Implementasi IUserRepository untuk PostgreSQL
+// PgUserRepository — Implementasi IUserRepository
 // ============================================================
 // Mengelola operasi CRUD user, autentikasi, dan statistik
-// presensi dengan raw PostgreSQL queries.
+// presensi dengan Neon sebagai backend database.
+//
+// Semua query server-only lewat createDbClient (Neon/demo).
+// Auth: bcrypt + sesi cookie (lib/auth/session), bukan provider eksternal.
+// Email+password di users (kanonis bersama), metadata+role di profiles;
+// penulisan akun transaksional via lib/auth/accounts.
 // ============================================================
 
-import { query, transaction } from "@/lib/postgres";
 import type {
   User,
   UserRole,
@@ -15,488 +19,560 @@ import type {
   AttendanceStats,
 } from "../types";
 import type { IUserRepository } from "../interfaces/IUserRepository";
-import type { IAuthProvider } from "../interfaces/IAuthProvider";
-import bcrypt from "bcryptjs";
-
-const SALT_ROUNDS = 10;
-
-/** Mapping row (snake_case + join) ke domain User (camelCase) */
-function mapRow(row: any): User {
-  return {
-    id: row.id,
-    email: row.email || "",
-    fullName: row.full_name || "",
-    role: row.role || "siswa",
-    identityNumber: row.identity_number || null,
-    instansi: row.instansi || null,
-    kelas: row.kelas || null,
-    jurusanId: row.jurusan_id || null,
-    studyProgramName: row.study_program_nama || null,
-    avatarUrl: row.avatar_url || null,
-    approved: row.approved ?? false,
-    createdAt: row.created_at || new Date().toISOString(),
-  };
-}
+import { cache } from "react";
+import { createDbClient } from "@/lib/db/table";
+import { createSession, destroySession, destroyAllSessions, verifyCredentials, hashPassword, getSessionUser } from "@/lib/auth/session";
+import { fetchAllRows } from "../paginate";
+import { generatePermanentStudentToken } from "@/lib/qr-token";
+import { isRegisterRole } from "@/lib/auth/guard-rules";
+import { createAccount, deleteAccount } from "@/lib/auth/accounts";
 
 export class PgUserRepository implements IUserRepository {
-  private authProvider: IAuthProvider;
-
-  constructor(authProvider: IAuthProvider) {
-    this.authProvider = authProvider;
+  /**
+   * mapToUser — Mapping row database (snake_case) ke domain type User (camelCase)
+   * @param profile - Row dari tabel profiles (bisa termasuk join study_programs)
+   * @param email   - Email (opsional; default dari profile.email)
+   * @returns User domain object
+   */
+  private mapToUser(profile: any, email?: string): User {
+    return {
+      id: profile.id,
+      email: email || profile.users?.email || profile.email || "",
+      fullName: profile.full_name || "",
+      role: profile.role || "siswa",
+      identityNumber: profile.identity_number || null,
+      instansi: profile.instansi || null,
+      kelas: profile.kelas || null,
+      jurusanId: profile.jurusan_id || null,
+      studyProgramName: profile.study_programs?.nama || null,
+      avatarUrl: profile.avatar_url || null,
+      approved: profile.approved ?? false,
+      createdAt: profile.created_at || new Date().toISOString(),
+    };
   }
 
   /**
-   * getCurrentUser — Ambil user dari session cookie.
-   * Di PostgreSQL, method ini bergantung pada session yang di-pass dari request.
-   * Untuk SSR, gunakan getUserById dengan ID dari session.
+   * getCurrentUser — Ambil data user yang sedang login berdasarkan session
+   *
+   * Alur:
+   * 1. Dapatkan user dari sesi auth via getUser()
+   * 2. Jika tidak ada sesi, kembalikan null
+   * 3. Query profil dari tabel profiles dengan join study_programs
+   * 4. Mapping ke domain User (email dari authUser.email)
+   *
+   * @returns User yang sedang login, atau null jika belum login
    */
   async getCurrentUser(): Promise<User | null> {
-    // Dalam implementasi PostgreSQL, getCurrentUser memerlukan session token
-    // dari cookie/request. Untuk saat ini, return null karena
-    // session management dilakukan di middleware.
-    return null;
+    return getCurrentUserCached(this);
+  }
+
+  /** Implementasi getCurrentUser (di-dedupe per request di bawah). */
+  async loadCurrentUser(): Promise<User | null> {
+    const authUser = await getSessionUser();
+    if (!authUser) return null;
+    const db = createDbClient();
+    const { data: profile } = await db
+      .from("profiles")
+      .select(`
+        id,
+        users ( email ),
+        full_name,
+        role,
+        identity_number,
+        instansi,
+        kelas,
+        jurusan_id,
+        avatar_url,
+        approved,
+        created_at,
+        study_programs ( nama )
+      `)
+      .eq("id", authUser.id)
+      .maybeSingle();
+    if (!profile) return null;
+    return this.mapToUser(profile, authUser.email);
   }
 
   /**
-   * getUserById — Cari user berdasarkan ID dengan JOIN study_programs
+   * getUserById — Cari user berdasarkan UUID
+   *
+   * Alur:
+   * 1. Query profil dari tabel profiles dengan join study_programs
+   * 2. Filter berdasarkan id
+   * 3. Mapping ke domain User (email dari profiles)
+   *
+   * @param id - UUID user yang dicari
+   * @returns User atau null jika tidak ditemukan
    */
   async getUserById(id: string): Promise<User | null> {
-    try {
-      const result = await query(
-        `SELECT p.id, p.email, p.full_name, p.role, p.identity_number,
-                p.instansi, p.kelas, p.jurusan_id, p.avatar_url,
-                p.approved, p.created_at,
-                sp.nama AS study_program_nama
-         FROM profiles p
-         LEFT JOIN study_programs sp ON p.jurusan_id = sp.id
-         WHERE p.id = $1
-         LIMIT 1`,
-        [id]
-      );
+    const db = createDbClient();
 
-      if (result.rows.length === 0) return null;
-      return mapRow(result.rows[0]);
-    } catch {
-      return null;
-    }
+    const { data: profile } = await db
+      .from("profiles")
+      .select(`
+        id,
+        users ( email ),
+        full_name,
+        role,
+        identity_number,
+        instansi,
+        kelas,
+        jurusan_id,
+        avatar_url,
+        approved,
+        created_at,
+        study_programs ( nama )
+      `)
+      .eq("id", id)
+      .single();
+
+    if (!profile) return null;
+    return this.mapToUser(profile);
   }
 
   /**
-   * getUsersByRole — Ambil semua user dengan role tertentu
+   * getUsersByRole — Ambil semua user dengan role tertentu, diurutkan berdasarkan nama
+   *
+   * @param role - Filter role: "siswa" | "pembimbing" | "admin"
+   * @returns Array User dengan role tersebut
    */
   async getUsersByRole(role: UserRole): Promise<User[]> {
-    try {
-      const result = await query(
-        `SELECT p.id, p.email, p.full_name, p.role, p.identity_number,
-                p.instansi, p.kelas, p.jurusan_id, p.avatar_url,
-                p.approved, p.created_at,
-                sp.nama AS study_program_nama
-         FROM profiles p
-         LEFT JOIN study_programs sp ON p.jurusan_id = sp.id
-         WHERE p.role = $1
-         ORDER BY p.full_name ASC`,
-        [role]
-      );
+    const db = createDbClient();
 
-      return result.rows.map(mapRow);
-    } catch {
-      return [];
-    }
+    // Daftar per role memang diambil semua; paginasi melewati batas
+    // max-rows PostgREST (sebelumnya terpotong diam-diam di 1000).
+    const profiles = await fetchAllRows<any>((from, to) =>
+      db
+        .from("profiles")
+        .select(`
+        id,
+        users ( email ),
+        full_name,
+        role,
+        identity_number,
+        instansi,
+        kelas,
+        jurusan_id,
+        avatar_url,
+        approved,
+        created_at,
+        study_programs ( nama )
+      `)
+        .eq("role", role)
+        .order("full_name", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to)
+    );
+
+    return profiles.map((p: any) => this.mapToUser(p));
   }
 
   /**
-   * signIn — Login dengan email & password
+   * signIn — Login user dengan email & password
+   *
+   * Alur:
+   * 1. Panggil db.auth.signInWithPassword
+   * 2. Jika error → return pesan error generik (cegah user enumeration)
+   * 3. Jika user_metadata.approved === false → logout & tolak dengan pesan spesifik
+   * 4. Ambil data user via getCurrentUser
+   *
+   * @param email    - Email user
+   * @param password - Password user
+   * @returns Object berisi user yang login, atau pesan error
    */
-  async signIn(
-    email: string,
-    password: string
-  ): Promise<{ user: User | null; error?: string }> {
-    const authResult = await this.authProvider.signIn(email, password);
-    if (authResult.error || !authResult.user) {
-      return { user: null, error: authResult.error };
+  async signIn(email: string, password: string): Promise<{ user: User | null; error?: string }> {
+    const { profile, error } = await verifyCredentials(email, password);
+    if (error || !profile) return { user: null, error };
+    if (profile.metadata?.blocked === true) {
+      return { user: null, error: "AKUN_DIBLOKIR" };
     }
-
-    const user = await this.getUserById(authResult.user.id);
-    return { user };
+    if (profile.approved !== true) {
+      // Sesi tetap dibuat agar user bisa melihat waiting-approval /
+      // complete-profile; gerbang dashboard menolak yang belum approved.
+      await createSession(profile.id);
+      return { user: null, error: "AKUN_BELUM_DISETUJUI" };
+    }
+    await createSession(profile.id);
+    const user = await this.getUserById(profile.id);
+    return { user: user ?? this.mapToUser(profile, profile.email) };
   }
 
   /**
-   * signUp — Registrasi user baru
+   * signUp — Registrasi user baru dari halaman pendaftaran
+   *
+   * Alur:
+   * 1. Panggil db.auth.signUp dengan metadata (full_name, role)
+   * 2. User akan terdaftar dengan status default (approved: false, di-handle trigger)
+   * 3. Admin perlu menyetujui user sebelum bisa login
+   *
+   * @param input - Data registrasi (email, password, fullName, role)
+   * @returns userId jika berhasil, atau pesan error
    */
-  async signUp(
-    input: CreateUserInput
-  ): Promise<{ userId?: string; error?: string }> {
-    const passwordHash = await bcrypt.hash(input.password, SALT_ROUNDS);
-    const userId = crypto.randomUUID();
-
+  async signUp(input: CreateUserInput): Promise<{ userId?: string; error?: string }> {
+    const { email, password, fullName, kelas, identityNumber, instansi, jurusanId, periode } = input;
+    if (!isRegisterRole(input.role)) {
+      return { error: "Peran tidak valid. Pendaftaran hanya untuk siswa atau pembimbing." };
+    }
     try {
-      await query(
-        `INSERT INTO profiles (id, email, password_hash, full_name, role,
-                               identity_number, instansi, kelas, jurusan_id, approved)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-        [
-          userId,
-          input.email,
-          passwordHash,
-          input.fullName,
-          input.role,
-          input.identityNumber || null,
-          input.instansi || null,
-          input.kelas || null,
-          input.jurusanId || null,
-          true,
-        ]
-      );
-
-      return { userId };
+      const account = await createAccount({
+        email,
+        passwordHash: await hashPassword(password),
+        profile: {
+          full_name: fullName,
+          role: input.role,
+          approved: false,
+          profile_completed: true,
+          identity_number: identityNumber || null,
+          kelas: kelas || null,
+          instansi: instansi || null,
+          jurusan_id: jurusanId || null,
+          periode: periode || null,
+          metadata: {},
+        },
+      });
+      return { userId: account.id };
     } catch (err: any) {
-      if (err.code === "23505") {
-        return { error: "Email sudah terdaftar." };
-      }
-      return { error: "Gagal membuat akun: " + err.message };
+      return { error: err?.code === "23505" ? "Email sudah terdaftar." : err?.message };
     }
   }
 
   /**
-   * signOut — Logout
+   * signOut — Hapus session user yang sedang login
    */
   async signOut(): Promise<void> {
-    // Session cleanup handled by client-side cookie clearing
+    await destroySession();
   }
 
   /**
-   * createUser — Admin membuat user baru (langsung aktif)
+   * createUser — Admin membuat user baru (bypass approval, langsung aktif)
+   *
+   * Alur:
+   * 1. Buat user via Neon Admin API (email_confirm: true)
+   * 2. Update profil dengan data tambahan (identityNumber, instansi, kelas, jurusanId)
+   * 3. Generate QR token permanen untuk presensi siswa
+   *
+   * @param input - Data user lengkap
+   * @returns userId jika berhasil, atau pesan error
    */
-  async createUser(
-    input: CreateUserInput
-  ): Promise<{ userId: string; error?: string }> {
-    const passwordHash = await bcrypt.hash(input.password, SALT_ROUNDS);
-    const userId = crypto.randomUUID();
-
+  async createUser(input: CreateUserInput): Promise<{ userId: string; error?: string }> {
+    let userId: string;
     try {
-      await query(
-        `INSERT INTO profiles (id, email, password_hash, full_name, role,
-                               identity_number, instansi, kelas, jurusan_id, approved)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-        [
-          userId,
-          input.email,
-          passwordHash,
-          input.fullName,
-          input.role,
-          input.identityNumber || null,
-          input.instansi || null,
-          input.kelas || null,
-          input.jurusanId || null,
-          true,
-        ]
-      );
-
-      return { userId };
+      const account = await createAccount({
+        email: input.email,
+        passwordHash: await hashPassword(input.password),
+        profile: {
+          full_name: input.fullName,
+          role: input.role,
+          approved: true,
+          profile_completed: true,
+          identity_number: input.identityNumber || null,
+          instansi: input.instansi || null,
+          kelas: input.kelas || null,
+          jurusan_id: input.jurusanId || null,
+          periode: (input as any).periode || null,
+          metadata: {},
+        },
+      });
+      userId = account.id;
     } catch (err: any) {
-      if (err.code === "23505") {
-        return { userId: "", error: "Email sudah terdaftar." };
-      }
-      return { userId: "", error: "Gagal membuat user: " + err.message };
+      return { userId: "", error: err?.code === "23505" ? "Email sudah terdaftar." : "Gagal membuat akun: " + (err?.message || "") };
     }
+    try {
+      await generatePermanentStudentToken(userId, process.env.QR_SIGNING_SECRET!);
+    } catch { /* non-critical */ }
+    return { userId };
   }
 
   /**
    * updateProfile — Update data profil user
+   *
+   * Mapping field camelCase (domain) ke snake_case (database).
+   * Hanya field yang disertakan dalam partial data yang akan diupdate.
+   *
+   * @param id   - UUID user yang akan diupdate
+   * @param data - Partial data berisi field yang akan diubah
+   * @returns Error message jika gagal, atau object kosong jika sukses
    */
-  async updateProfile(
-    id: string,
-    data: Partial<User>
-  ): Promise<{ error?: string }> {
-    try {
-      const fields: string[] = [];
-      const values: any[] = [];
-      let idx = 1;
+  async updateProfile(id: string, data: Partial<User>): Promise<{ error?: string }> {
+    const db = createDbClient();
 
-      if (data.fullName !== undefined) {
-        fields.push(`full_name = $${idx++}`);
-        values.push(data.fullName);
-      }
-      if (data.identityNumber !== undefined) {
-        fields.push(`identity_number = $${idx++}`);
-        values.push(data.identityNumber);
-      }
-      if (data.instansi !== undefined) {
-        fields.push(`instansi = $${idx++}`);
-        values.push(data.instansi);
-      }
-      if (data.kelas !== undefined) {
-        fields.push(`kelas = $${idx++}`);
-        values.push(data.kelas);
-      }
-      if (data.jurusanId !== undefined) {
-        fields.push(`jurusan_id = $${idx++}`);
-        values.push(data.jurusanId);
-      }
-      if (data.role !== undefined) {
-        fields.push(`role = $${idx++}`);
-        values.push(data.role);
-      }
-      if (data.avatarUrl !== undefined) {
-        fields.push(`avatar_url = $${idx++}`);
-        values.push(data.avatarUrl);
-      }
+    const updateData: Record<string, any> = {};
+    if (data.fullName !== undefined) updateData.full_name = data.fullName;
+    if (data.identityNumber !== undefined) updateData.identity_number = data.identityNumber;
+    if (data.instansi !== undefined) updateData.instansi = data.instansi;
+    if (data.kelas !== undefined) updateData.kelas = data.kelas;
+    if (data.jurusanId !== undefined) updateData.jurusan_id = data.jurusanId;
+    if (data.role !== undefined) updateData.role = data.role;
+    if ((data as any).avatarUrl !== undefined) updateData.avatar_url = (data as any).avatarUrl;
 
-      if (fields.length === 0) return {};
+    if (Object.keys(updateData).length === 0) return {};
 
-      values.push(id);
-      await query(
-        `UPDATE profiles SET ${fields.join(", ")} WHERE id = $${idx}`,
-        values
-      );
-
-      return {};
-    } catch (err: any) {
-      return { error: err.message };
-    }
+    const { error } = await db.from("profiles").update(updateData as any).eq("id", id);
+    if (error) return { error: error.message };
+    return {};
   }
 
   /**
-   * getPendingUsers — Ambil user yang belum disetujui admin
+   * getPendingUsers — Ambil daftar user yang belum disetujui admin
+   *
+   * Alur:
+   * 1. Ambil semua user dari Auth API via admin.listUsers()
+   * 2. Filter user dengan metadata approved !== true
+   * 3. Ambil profil dari tabel profiles untuk user yang belum disetujui
+   * 4. Gabungkan data auth + profil, return array terformat
+   *
+   * @returns Array PendingUser berisi user yang menunggu persetujuan
    */
   async getPendingUsers(): Promise<PendingUser[]> {
-    try {
-      const result = await query(
-        `SELECT id, email, full_name, role, created_at
-         FROM profiles
-         WHERE approved = false
-           AND role != 'root'
-           AND role != 'owner'
-         ORDER BY created_at DESC`
-      );
-
-      return result.rows.map((r) => ({
-        id: r.id,
-        email: r.email,
-        fullName: r.full_name,
-        role: r.role,
-        createdAt: r.created_at,
+    const db = createDbClient();
+    const { data: profiles } = await db
+      .from("profiles")
+      .select("id, full_name, role, created_at, metadata, users(email)")
+      .eq("approved", false)
+      .neq("role", "owner")
+      .neq("role", "root")
+      .order("created_at", { ascending: false });
+    return (profiles || [])
+      .filter((p: any) => p.metadata?.blocked !== true)
+      .map((p: any) => ({
+        id: p.id,
+        email: p.users?.email || "",
+        fullName: p.full_name || "—",
+        role: p.role || "siswa",
+        createdAt: p.created_at || new Date().toISOString(),
       }));
-    } catch {
-      return [];
-    }
   }
 
   /**
    * approveUser — Setujui akun user
+   * Update auth metadata + profiles.approved
    */
   async approveUser(userId: string): Promise<{ error?: string }> {
-    try {
-      await query(`UPDATE profiles SET approved = true WHERE id = $1`, [userId]);
-      return {};
-    } catch (err: any) {
-      return { error: "Gagal menyetujui user: " + err.message };
-    }
+    const db = createDbClient();
+    const { error } = await db.from("profiles").update({ approved: true }).eq("id", userId);
+    if (error) return { error: "Gagal menyetujui user: " + error.message };
+    return {};
   }
 
-  /**
-   * rejectUser — Tolak akun user (hapus)
-   */
   async rejectUser(userId: string): Promise<{ error?: string }> {
+    const db = createDbClient();
+    const { data: profile } = await db.from("profiles").select("role").eq("id", userId).maybeSingle();
+    if (profile?.role === "root" || profile?.role === "owner") {
+      return { error: "Tidak dapat menolak akun root/owner." };
+    }
     try {
-      // Proteksi root/owner
-      const { rows } = await query(`SELECT role FROM profiles WHERE id = $1`, [userId]);
-      if (rows.length > 0 && (rows[0].role === 'root' || rows[0].role === 'owner')) {
-        return { error: "Tidak dapat menolak akun root/owner." };
-      }
-      await query(`DELETE FROM profiles WHERE id = $1`, [userId]);
-      return {};
+      await deleteAccount(userId);
     } catch (err: any) {
       return { error: "Gagal menolak user: " + err.message };
     }
+    return {};
   }
 
   async deleteUser(userId: string): Promise<{ error?: string }> {
+    const db = createDbClient();
+    const { data: profile } = await db.from("profiles").select("role").eq("id", userId).maybeSingle();
+    if (profile?.role === "root" || profile?.role === "owner") {
+      return { error: "Tidak dapat menghapus akun root/owner." };
+    }
     try {
-      // Proteksi root/owner
-      const { rows } = await query(`SELECT role FROM profiles WHERE id = $1`, [userId]);
-      if (rows.length > 0 && (rows[0].role === 'root' || rows[0].role === 'owner')) {
-        return { error: "Tidak dapat menghapus akun root/owner." };
-      }
-      await query(`DELETE FROM profiles WHERE id = $1`, [userId]);
-      return {};
+      await deleteAccount(userId);
     } catch (err: any) {
       return { error: "Gagal menghapus user: " + err.message };
     }
+    return {};
   }
 
   async blockUser(userId: string): Promise<{ error?: string }> {
-    try {
-      // Proteksi root/owner
-      const { rows } = await query(`SELECT role FROM profiles WHERE id = $1`, [userId]);
-      if (rows.length > 0 && (rows[0].role === 'root' || rows[0].role === 'owner')) {
-        return { error: "Tidak dapat memblokir akun root/owner." };
-      }
-      await query(`UPDATE profiles SET approved = false WHERE id = $1`, [userId]);
-      return {};
-    } catch (err: any) {
-      return { error: "Gagal memblokir user: " + err.message };
+    const db = createDbClient();
+    const { data: profile } = await db.from("profiles").select("role, metadata").eq("id", userId).maybeSingle();
+    if (!profile) return { error: "User tidak ditemukan." };
+    if (profile.role === "root" || profile.role === "owner") {
+      return { error: "Tidak dapat memblokir akun root/owner." };
     }
+    const metadata = { ...(profile.metadata || {}), blocked: true };
+    const { error } = await db.from("profiles").update({ approved: false, metadata }).eq("id", userId);
+    if (error) return { error: "Gagal memblokir user: " + error.message };
+    await destroyAllSessions(userId);
+    return {};
   }
 
   async unblockUser(userId: string): Promise<{ error?: string }> {
-    try {
-      await query(`UPDATE profiles SET approved = true WHERE id = $1`, [userId]);
-      return {};
-    } catch (err: any) {
-      return { error: "Gagal membuka blokir: " + err.message };
-    }
+    const db = createDbClient();
+    const { data: profile } = await db.from("profiles").select("metadata").eq("id", userId).maybeSingle();
+    if (!profile) return { error: "User tidak ditemukan" };
+    const metadata = { ...(profile.metadata || {}) };
+    delete metadata.blocked;
+    const { error } = await db.from("profiles").update({ approved: true, metadata }).eq("id", userId);
+    if (error) return { error: "Gagal membuka blokir: " + error.message };
+    return {};
   }
 
   async updateUserRole(userId: string, role: UserRole): Promise<{ error?: string }> {
-    try {
-      // Proteksi root/owner
-      const { rows } = await query(`SELECT role FROM profiles WHERE id = $1`, [userId]);
-      if (rows.length > 0 && (rows[0].role === 'root' || rows[0].role === 'owner')) {
-        return { error: "Tidak dapat mengubah role akun root/owner." };
-      }
-      const setClause = role === 'pembimbing' ? "role = $1, approved = true" : "role = $1";
-      await query(`UPDATE profiles SET ${setClause} WHERE id = $2`, [role, userId]);
-      return {};
-    } catch (err: any) {
-      return { error: "Gagal mengubah role: " + err.message };
+    const db = createDbClient();
+    const { data: profile } = await db.from("profiles").select("role").eq("id", userId).maybeSingle();
+    if (!profile) return { error: "User tidak ditemukan." };
+    if (profile.role === "root" || profile.role === "owner") {
+      return { error: "Tidak dapat mengubah role akun root/owner." };
     }
+    const updateData: Record<string, any> = { role };
+    if (role === "pembimbing") updateData.approved = true;
+    const { error } = await db.from("profiles").update(updateData).eq("id", userId);
+    if (error) return { error: "Gagal mengubah role: " + error.message };
+    return {};
   }
 
   /**
-   * getAttendanceStats — Hitung statistik presensi dengan SQL aggregations
+   * getAttendanceStats — Hitung statistik presensi untuk semua/siswa tertentu
+   *
+   * Alur:
+   * 1. Hitung tanggal awal berdasarkan parameter days (default 30)
+   * 2. Query semua profil siswa dengan filter opsional (studentId, name, kelas)
+   * 3. Ambil data presensi + izin dalam rentang waktu (paralel)
+   * 4. Filter jurusan secara client-side (karena dari relasi)
+   * 5. Hitung hadir, telat, izin, sakit, alfa per siswa
+   *
+   * @param query - Filter: days, studentId, name, jurusan, kelas
+   * @returns Array AttendanceStats berisi rekap per siswa
    */
-  async getAttendanceStats(
-    statsQuery: AttendanceStatsQuery
-  ): Promise<AttendanceStats[]> {
-    try {
-      const days = statsQuery.days || 30;
-      const startDate = new Date();
-      startDate.setDate(startDate.getDate() - days);
-      const start = startDate.toISOString().slice(0, 10);
+  async getAttendanceStats(query: AttendanceStatsQuery): Promise<AttendanceStats[]> {
+    const db = createDbClient();
 
-      // Bangun WHERE clause dinamis untuk filter siswa
-      const conditions: string[] = ["p.role = 'siswa'"];
-      const params: any[] = [];
-      let paramIdx = 1;
+    const days = query.days || 30;
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - days);
+    const start = startDate.toISOString().slice(0, 10);
 
-      if (statsQuery.studentId) {
-        conditions.push(`p.id = $${paramIdx++}`);
-        params.push(statsQuery.studentId);
-      }
-      if (statsQuery.name) {
-        conditions.push(`p.full_name ILIKE $${paramIdx++}`);
-        params.push(`%${statsQuery.name}%`);
-      }
-      if (statsQuery.kelas) {
-        conditions.push(`p.kelas ILIKE $${paramIdx++}`);
-        params.push(`%${statsQuery.kelas}%`);
-      }
+    // Query siswa dengan filter opsional (jurusan_id/approved tidak
+    // dipakai perhitungan, tidak diambil). Paginasi: siswa > 1000
+    // sebelumnya terpotong diam-diam oleh max-rows PostgREST.
+    const students = await fetchAllRows<any>((from, to) => {
+      let studentsQuery = db
+        .from("profiles")
+        .select(`
+        id,
+        users ( email ),
+        full_name,
+        kelas,
+        avatar_url,
+        created_at,
+        study_programs ( nama )
+      `)
+        .eq("role", "siswa");
+      if (query.studentId) studentsQuery = studentsQuery.eq("id", query.studentId);
+      if (query.name) studentsQuery = studentsQuery.ilike("full_name", `%${query.name}%`);
+      if (query.kelas) studentsQuery = studentsQuery.ilike("kelas", `%${query.kelas}%`);
+      return studentsQuery
+        .order("full_name", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to);
+    });
 
-      const whereClause = conditions.join(" AND ");
+    // Bila filter menyempitkan ke sedikit siswa, batasi record/izin
+    // ke siswa itu saja (.in) alih-alih memindai semua siswa.
+    // Dibatasi 100 id agar URL query tidak kepanjangan.
+    const filteredIds =
+      query.studentId || query.name || query.kelas
+        ? students.map((st: any) => st.id as string)
+        : null;
+    const restrictIds =
+      filteredIds && filteredIds.length > 0 && filteredIds.length <= 100
+        ? filteredIds
+        : null;
+    if (filteredIds && filteredIds.length === 0) return [];
 
-      // Query utama: ambil semua siswa yang memenuhi filter
-      const studentsResult = await query(
-        `SELECT p.id, p.full_name, p.kelas, p.avatar_url, p.created_at,
-                sp.nama AS study_program_nama
-         FROM profiles p
-         LEFT JOIN study_programs sp ON p.jurusan_id = sp.id
-         WHERE ${whereClause}
-         ORDER BY p.full_name ASC`,
-        params
-      );
+    // Ambil data presensi & izin dalam rentang waktu (paralel,
+    // berpaginasi: 30 hari x ratusan siswa mudah melewati 1000 baris
+    // dan sebelumnya hitungan diam-diam kurang).
+    const [records, leaves] = await Promise.all([
+      fetchAllRows<any>((from, to) => {
+        let q = db
+          .from("attendance_records")
+          .select("student_id, status, scanned_at")
+          .gte("scanned_at", `${start}T00:00:00`);
+        if (restrictIds) q = q.in("student_id", restrictIds);
+        return q
+          .order("scanned_at", { ascending: true })
+          .order("id", { ascending: true })
+          .range(from, to);
+      }),
+      fetchAllRows<any>((from, to) => {
+        let q = db
+          .from("leave_requests")
+          .select("student_id, type, start_date, end_date")
+          .gte("end_date", start);
+        if (restrictIds) q = q.in("student_id", restrictIds);
+        return q
+          .order("start_date", { ascending: true })
+          .order("id", { ascending: true })
+          .range(from, to);
+      }),
+    ]);
 
-      const students = studentsResult.rows;
+    // Kelompokkan per siswa sekali (Map), bukan filter ulang
+    // seluruh record untuk setiap siswa.
+    const recordsByStudent = new Map<string, any[]>();
+    for (const r of records) {
+      const list = recordsByStudent.get(r.student_id);
+      if (list) list.push(r);
+      else recordsByStudent.set(r.student_id, [r]);
+    }
+    const leavesByStudent = new Map<string, any[]>();
+    for (const l of leaves) {
+      const list = leavesByStudent.get(l.student_id);
+      if (list) list.push(l);
+      else leavesByStudent.set(l.student_id, [l]);
+    }
 
-      // Query presensi dalam rentang waktu
-      const recordsResult = await query(
-        `SELECT student_id, status, scanned_at
-         FROM attendance_records
-         WHERE scanned_at >= $1::timestamp`,
-        [start]
-      );
+    // Hitung statistik untuk setiap siswa
+    return (students as any[])
+      .filter((student: any) => {
+        // Filter jurusan dilakukan client-side karena berasal dari relasi
+        if (query.jurusan) {
+          const studentJurusan = student.study_programs?.nama;
+          if (!studentJurusan?.toLowerCase().includes(query.jurusan.toLowerCase())) return false;
+        }
+        return true;
+      })
+      .map((student: any) => {
+        // Hitung hadir & telat dari attendance_records
+        const studentRecords = recordsByStudent.get(student.id) || [];
+        const hadir = studentRecords.filter(r => r.status === "hadir").length;
+        const telat = studentRecords.filter(r => r.status === "telat").length;
 
-      // Query izin yang disetujui
-      const leavesResult = await query(
-        `SELECT student_id, type, start_date, end_date
-         FROM leave_requests
-         WHERE status = 'disetujui'
-           AND end_date >= $1`,
-        [start]
-      );
-
-      const allRecords = recordsResult.rows;
-      const allLeaves = leavesResult.rows;
-
-      // Filter jurusan secara in-memory (karena dari JOIN)
-      const filteredStudents = statsQuery.jurusan
-        ? students.filter((s) =>
-            s.study_program_nama
-              ?.toLowerCase()
-              .includes(statsQuery.jurusan!.toLowerCase())
-          )
-        : students;
-
-      // Hitung statistik untuk setiap siswa
-      return filteredStudents.map((student) => {
-        const studentRecords = allRecords.filter(
-          (r) => r.student_id === student.id
-        );
-        const hadir = studentRecords.filter(
-          (r) => r.status === "hadir"
-        ).length;
-        const telat = studentRecords.filter(
-          (r) => r.status === "telat"
-        ).length;
-
-        const studentLeaves = allLeaves.filter(
-          (l) => l.student_id === student.id
-        );
+        // Hitung izin & sakit dari leave_requests (hitung jumlah hari)
+        const studentLeaves = leavesByStudent.get(student.id) || [];
         let izin = 0;
         let sakit = 0;
 
-        studentLeaves.forEach((leave) => {
+        studentLeaves.forEach((leave: any) => {
           const s = new Date(leave.start_date);
           const e = new Date(leave.end_date);
-          let dayCount =
-            Math.ceil(
-              (e.getTime() - s.getTime()) / (1000 * 60 * 60 * 24)
-            ) + 1;
-
+          let dayCount = Math.ceil((e.getTime() - s.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+          // Batasi agar tidak melebihi rentang awal
           const limitStart = new Date(start);
           if (s < limitStart) {
-            dayCount =
-              Math.ceil(
-                (e.getTime() - limitStart.getTime()) / (1000 * 60 * 60 * 24)
-              ) + 1;
+            dayCount = Math.ceil((e.getTime() - limitStart.getTime()) / (1000 * 60 * 60 * 24)) + 1;
           }
-
           if (leave.type === "izin") izin += dayCount;
           if (leave.type === "sakit") sakit += dayCount;
         });
 
-        const studentCreated = student.created_at
-          ? new Date(student.created_at)
-          : new Date(start);
-        const effectiveStart =
-          studentCreated > new Date(start) ? studentCreated : new Date(start);
+        // Gunakan created_at siswa sebagai batas awal alpha terbaru
+        const studentCreated = student.created_at ? new Date(student.created_at) : new Date(start);
+        const effectiveStart = studentCreated > new Date(start) ? studentCreated : new Date(start);
 
-        const hasAnyRecords = hadir + telat + izin + sakit > 0;
+        // Hitung alfa: sisa hari tanpa presensi dan tanpa izin
+        const hasAnyRecords = (hadir + telat + izin + sakit) > 0;
         const endDate = new Date();
-        let totalDays = Math.ceil(
-          (endDate.getTime() - effectiveStart.getTime()) /
-            (1000 * 60 * 60 * 24)
-        );
+        let totalDays = Math.ceil((endDate.getTime() - effectiveStart.getTime()) / (1000 * 60 * 60 * 24));
         totalDays = Math.max(totalDays, 1);
-        const alfa = hasAnyRecords
-          ? Math.max(0, totalDays - (hadir + telat + izin + sakit))
-          : 0;
+        const alfa = hasAnyRecords ? Math.max(0, totalDays - (hadir + telat + izin + sakit)) : 0;
 
         return {
           studentId: student.id,
           fullName: student.full_name,
           kelas: student.kelas,
-          jurusan: student.study_program_nama || null,
+          jurusan: student.study_programs?.nama || null,
           avatarUrl: student.avatar_url || null,
           hadir,
           telat,
@@ -506,30 +582,48 @@ export class PgUserRepository implements IUserRepository {
           total: totalDays,
         };
       });
-    } catch {
-      return [];
-    }
   }
 
   /**
-   * getAllStudents — Ambil semua siswa dengan info program studi
+   * getAllStudents — Ambil semua user dengan role siswa, lengkap dengan jurusan
+   *
+   * @returns Array User dengan role "siswa", diurutkan berdasarkan nama
    */
   async getAllStudents(): Promise<User[]> {
-    try {
-      const result = await query(
-        `SELECT p.id, p.email, p.full_name, p.role, p.identity_number,
-                p.instansi, p.kelas, p.jurusan_id, p.avatar_url,
-                p.approved, p.created_at,
-                sp.nama AS study_program_nama
-         FROM profiles p
-         LEFT JOIN study_programs sp ON p.jurusan_id = sp.id
-         WHERE p.role = 'siswa'
-         ORDER BY p.full_name ASC`
-      );
+    const db = createDbClient();
 
-      return result.rows.map(mapRow);
-    } catch {
-      return [];
-    }
+    const profiles = await fetchAllRows<any>((from, to) =>
+      db
+        .from("profiles")
+        .select(`
+        id,
+        users ( email ),
+        full_name,
+        role,
+        identity_number,
+        instansi,
+        kelas,
+        jurusan_id,
+        avatar_url,
+        approved,
+        created_at,
+        study_programs ( nama )
+      `)
+        .eq("role", "siswa")
+        .order("full_name", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to)
+    );
+
+    return profiles.map((p: any) => this.mapToUser(p));
   }
 }
+
+/*
+ * Dedupe getCurrentUser per request: layout/page/action yang
+ * memanggilnya berkali-kali dalam satu render hanya membayar satu
+ * query profiles. Per-request saja, tidak lintas user.
+ */
+const getCurrentUserCached = cache(
+  (repo: PgUserRepository): Promise<User | null> => repo.loadCurrentUser()
+);

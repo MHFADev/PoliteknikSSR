@@ -2,14 +2,21 @@
 // PgStudyProgramRepository — Implementasi IStudyProgramRepository
 // ============================================================
 // Menangani data program studi / jurusan dan relasi
-// siswa-pembimbing dengan raw PostgreSQL queries.
+// antara siswa dengan pembimbing (student_mentors).
+//
+// Mapping Pg (snake_case) → Domain (camelCase):
+// - student_id → studentId
+// - mentor_id → mentorId
 // ============================================================
 
-import { query } from "@/lib/postgres";
+import { unstable_cache, revalidateTag } from "next/cache";
+import { createDbClient } from "@/lib/db/table";
+import { STUDY_PROGRAMS_TAG } from "../cache-tags";
+import { fetchAllRows } from "../paginate";
 import type { StudyProgram, StudentMentor } from "../types";
 import type { IStudyProgramRepository } from "../interfaces/IStudyProgramRepository";
 
-/** Mapping snake_case → camelCase */
+/** Mapping baris Pg ke tipe domain StudyProgram */
 function mapStudyProgram(row: any): StudyProgram {
   return {
     id: row.id,
@@ -18,6 +25,7 @@ function mapStudyProgram(row: any): StudyProgram {
   };
 }
 
+/** Mapping baris Pg ke tipe domain StudentMentor */
 function mapStudentMentor(row: any): StudentMentor {
   return {
     studentId: row.student_id,
@@ -25,19 +33,33 @@ function mapStudentMentor(row: any): StudentMentor {
   };
 }
 
+/*
+ * Daftar jurusan: data bersama non-sensitif, dibaca register,
+ * broadcast, dan form tambah siswa. Di-cache lintas request,
+ * diinvalidasi revalidateTag pada ensure() di bawah dan mutasi
+ * admin (create/deleteStudyProgram). Revalidate 300 dtk pengaman.
+ */
+const fetchAllStudyPrograms = unstable_cache(
+  async (): Promise<StudyProgram[]> => {
+    const { data, error } = await createDbClient()
+      .from("study_programs")
+      .select("id, nama, kode")
+      .order("nama", { ascending: true });
+    if (error) throw new Error(error.message);
+    return (data ?? []).map(mapStudyProgram);
+  },
+  ["study-programs"],
+  { tags: [STUDY_PROGRAMS_TAG], revalidate: 300 }
+);
+
 export class PgStudyProgramRepository implements IStudyProgramRepository {
   /**
    * getAll — Ambil semua program studi
+   * @returns Array program studi
    */
   async getAll(): Promise<StudyProgram[]> {
     try {
-      const result = await query(
-        `SELECT id, nama, kode
-         FROM study_programs
-         ORDER BY nama ASC`
-      );
-
-      return result.rows.map(mapStudyProgram);
+      return await fetchAllStudyPrograms();
     } catch {
       return [];
     }
@@ -45,80 +67,92 @@ export class PgStudyProgramRepository implements IStudyProgramRepository {
 
   /**
    * ensure — Pastikan program studi ada (buat jika belum)
+   *
+   * Alur:
+   * 1. Cek apakah program studi sudah ada (case-insensitive)
+   * 2. Jika sudah ada, kembalikan ID-nya
+   * 3. Jika belum, buat baru dengan kode otomatis dari nama
+   *
+   * @param nama — Nama program studi (contoh: "D4 Animation")
+   * @returns ID program studi atau error
    */
-  async ensure(
-    nama: string
-  ): Promise<{ id?: string; error?: string }> {
+  async ensure(nama: string): Promise<{ id?: string; error?: string }> {
+    const db = createDbClient();
     const trimmed = nama.trim();
     if (!trimmed) return { error: "Nama program studi tidak boleh kosong." };
 
-    try {
-      // Cari yang sudah ada (case-insensitive)
-      const existingResult = await query(
-        `SELECT id FROM study_programs WHERE nama ILIKE $1 LIMIT 1`,
-        [trimmed]
-      );
+    // --- Cari program studi yang sudah ada (case-insensitive) ---
+    const { data: existing } = await db
+      .from("study_programs")
+      .select("id")
+      .ilike("nama", trimmed)
+      .maybeSingle();
 
-      if (existingResult.rows.length > 0) {
-        return { id: existingResult.rows[0].id };
-      }
+    if (existing) return { id: existing.id };
 
-      // Generate kode dari nama
-      const kode = trimmed
-        .toUpperCase()
-        .replace(/[^A-Z0-9]/g, "-")
-        .replace(/-+/g, "-")
-        .replace(/^-|-$/g, "")
-        .slice(0, 10);
+    // --- Generate kode otomatis dari nama (uppercase, tanpa karakter spesial) ---
+    const kode = trimmed
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, "-")
+      .replace(/-+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 10);
 
-      const result = await query(
-        `INSERT INTO study_programs (id, nama, kode)
-         VALUES (gen_random_uuid(), $1, $2)
-         RETURNING id`,
-        [trimmed, kode]
-      );
+    // --- Buat program studi baru ---
+    const { data, error } = await db
+      .from("study_programs")
+      .insert({ nama: trimmed, kode })
+      .select("id")
+      .single();
 
-      return { id: result.rows[0].id };
-    } catch (err: any) {
-      return { error: err.message };
-    }
+    if (error) return { error: error.message };
+    revalidateTag(STUDY_PROGRAMS_TAG);
+    return { id: data.id };
   }
 
   /**
    * getStudentMentors — Ambil semua relasi siswa-pembimbing
+   * @returns Array relasi (studentId, mentorId)
    */
   async getStudentMentors(): Promise<StudentMentor[]> {
-    try {
-      const result = await query(
-        `SELECT student_id, mentor_id
-         FROM student_mentors`
-      );
+    const db = createDbClient();
 
-      return result.rows.map(mapStudentMentor);
-    } catch {
-      return [];
-    }
+    // Semua relasi memang dibutuhkan pemanggil; paginasi melewati
+    // batas max-rows PostgREST (sebelumnya terpotong diam-diam).
+    const data = await fetchAllRows<any>((from, to) =>
+      db
+        .from("student_mentors")
+        .select("student_id, mentor_id")
+        .order("student_id", { ascending: true })
+        .range(from, to)
+    );
+
+    return data.map(mapStudentMentor);
   }
 
   /**
-   * setStudentMentor — Tetapkan pembimbing untuk siswa (upsert)
+   * setStudentMentor — Tetapkan pembimbing untuk siswa
+   * @param studentId — UUID siswa
+   * @param mentorId — UUID pembimbing
    */
   async setStudentMentor(
     studentId: string,
     mentorId: string
   ): Promise<{ error?: string }> {
-    try {
-      await query(
-        `INSERT INTO student_mentors (student_id, mentor_id)
-         VALUES ($1, $2)
-         ON CONFLICT (student_id) DO UPDATE
-         SET mentor_id = EXCLUDED.mentor_id`,
-        [studentId, mentorId]
+    const db = createDbClient();
+
+    // --- Upsert: jika sudah ada relasi, akan diupdate ---
+    const { error } = await db
+      .from("student_mentors")
+      .upsert(
+        {
+          student_id: studentId,
+          mentor_id: mentorId,
+        },
+        { onConflict: "student_id" }
       );
 
-      return {};
-    } catch (err: any) {
-      return { error: err.message };
-    }
+    if (error) return { error: error.message };
+    return {};
   }
 }

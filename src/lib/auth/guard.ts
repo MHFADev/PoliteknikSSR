@@ -4,12 +4,13 @@
  * Server action adalah endpoint terbuka: siapa pun yang punya sesi
  * (bahkan belum approved) bisa memanggilnya langsung. SETIAP action
  * mutasi / data sensitif wajib memeriksa pemanggil di server:
- * sesi login + role & approved dari tabel profiles (service-role read),
+ * sesi login + role & approved dari tabel profiles (query server langsung ke Neon),
  * TIDAK PERNAH dari user_metadata atau parameter client.
  */
 
 import { cache } from "react";
-import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { createDbClient } from "@/lib/db/table";
+import { getSessionUser as getSessionUserRaw } from "./session";
 import {
   authorizeCaller,
   type Role,
@@ -51,23 +52,17 @@ export const ACCESS_DENIED =
  * User sesi dari cookie, di-dedupe per request (React cache).
  * Satu render/action yang memanggil requireCaller berkali-kali
  * (mis. action utama + createNotifications bersarang) hanya membayar
- * satu round-trip auth.getUser() + satu query profiles. Cache ini
+ * satu query sesi+profiles. Cache ini
  * per-request saja — tidak pernah lintas user/request, dan keputusan
  * otorisasi tetap authorizeCaller() atas baris profiles yang sama.
  * Diekspor agar layout/page (di luar scope file ini) bisa berbagi
  * hasil yang sama alih-alih getUser()+profiles sendiri-sendiri.
  */
-export const getSessionUser = cache(async () => {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  return user;
-});
+export const getSessionUser = cache(async () => getSessionUserRaw());
 
 /** Baris profiles pemanggil (kolom guard), di-dedupe per request. */
 export const getCallerProfile = cache(async (userId: string) => {
-  const admin = createAdminClient();
+  const admin = createDbClient();
   const { data: profile } = await admin
     .from("profiles")
     .select("role, approved, full_name, jurusan_id, kelas")
@@ -101,7 +96,7 @@ export async function requireCaller(
 /** Apakah mentorId adalah pembimbing dari studentId (student_mentors)? */
 export const isMentorOf = cache(
   async (mentorId: string, studentId: string): Promise<boolean> => {
-    const admin = createAdminClient();
+    const admin = createDbClient();
     const { data } = await admin
       .from("student_mentors")
       .select("student_id")
@@ -119,7 +114,7 @@ export const isMentorOf = cache(
  */
 export const getMentorId = cache(
   async (studentId: string): Promise<string | null> => {
-    const admin = createAdminClient();
+    const admin = createDbClient();
     const { data } = await admin
       .from("student_mentors")
       .select("mentor_id")

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useRef, useEffect } from "react";
 import { cn } from "@/lib/utils";
-import { createClient } from "@/lib/supabase/client";
+import { signOutAction } from "@/actions/auth";
 import {
   LogOut,
   ChevronUp,
@@ -65,8 +65,7 @@ export function MobileNav({ role, fullName, avatarUrl }: Props) {
   }, []);
 
   async function handleLogout() {
-    const supabase = createClient();
-    await supabase.auth.signOut();
+    await signOutAction();
     router.replace("/login");
     router.refresh();
   }

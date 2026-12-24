@@ -1,9 +1,12 @@
-import { createClient } from "@/lib/supabase/server";
+export const dynamic = "force-dynamic";
+
+import { createDbClient } from "@/lib/db/table";
 import { LeaveRequestForm } from "@/components/izin/LeaveRequestForm";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { formatDate } from "@/lib/utils";
 import styles from "@/styles/pages/dashboard/siswa/Izin.module.css";
+import { getSessionUser } from "@/lib/auth/session";
 
 const STATUS_TONE = {
   pending: "warning",
@@ -14,12 +17,10 @@ const STATUS_LABEL: Record<string, string> = { pending: "Menunggu", disetujui: "
 
 
 export default async function SiswaIzinPage() {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const db = createDbClient();
+  const user = await getSessionUser();
 
-  const { data: history } = await supabase
+  const { data: history } = await db
     .from("leave_requests")
     .select("*")
     .eq("student_id", user!.id)

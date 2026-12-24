@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/server";
+import { createDbClient } from "@/lib/db/table";
 import { requireCaller, ACCESS_DENIED, ADMIN_ROLES } from "@/lib/auth/guard";
 
 export const dynamic = "force-dynamic";
@@ -15,8 +15,9 @@ const MIME_MAP: Record<string, string> = {
 /**
  * Proxy unduh dokumen siswa. Bukan proxy URL bebas:
  * - wajib login + approved,
- * - host harus repo GitHub penyimpanan dokumen ini atau project
- *   Supabase ini (bukan *.supabase.co / github.com mana pun),
+ * - host harus storage aplikasi ini (/api/files lokal, host
+ *   S3_PUBLIC_BASE_URL/S3_ENDPOINT) atau repo GitHub lama untuk
+ *   dokumen sebelum migrasi,
  * - URL harus persis file_url dokumen terdaftar milik caller
  *   (sebagai siswa penerima atau pengirim), atau caller admin tier.
  */
@@ -40,42 +41,37 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: ACCESS_DENIED }, { status: 401 });
   }
 
-  let parsedUrl: URL;
-  try {
-    parsedUrl = new URL(url);
-  } catch {
-    return NextResponse.json({ error: "Parameter url tidak valid" }, { status: 400 });
-  }
-  if (parsedUrl.protocol !== "https:" || parsedUrl.username || parsedUrl.password) {
-    return NextResponse.json({ error: "Host tidak diizinkan" }, { status: 403 });
-  }
-
-  const host = parsedUrl.hostname;
-  let hostAllowed = false;
-  if (host === "raw.githubusercontent.com") {
-    const owner = process.env.GITHUB_OWNER;
-    const repo = process.env.GITHUB_REPO;
-    // Bila env repo diketahui, path harus di repo penyimpanan ini.
-    hostAllowed =
-      !owner || !repo
-        ? true // env tidak diketahui: gerbang kepemilikan dokumen di bawah yang menentukan
-        : parsedUrl.pathname.startsWith(`/${owner}/${repo}/`);
-  } else {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    if (supabaseUrl) {
-      try {
-        hostAllowed = host === new URL(supabaseUrl).hostname;
-      } catch {
-        hostAllowed = false;
-      }
+  const isLocalFile = url.startsWith("/api/files/");
+  if (!isLocalFile) {
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(url);
+    } catch {
+      return NextResponse.json({ error: "Parameter url tidak valid" }, { status: 400 });
     }
-  }
-  if (!hostAllowed) {
-    return NextResponse.json({ error: "Host tidak diizinkan" }, { status: 403 });
+    if (parsedUrl.protocol !== "https:" || parsedUrl.username || parsedUrl.password) {
+      return NextResponse.json({ error: "Host tidak diizinkan" }, { status: 403 });
+    }
+    const allowedHosts = new Set<string>();
+    for (const envUrl of [process.env.S3_PUBLIC_BASE_URL, process.env.S3_ENDPOINT]) {
+      if (envUrl) { try { allowedHosts.add(new URL(envUrl).hostname); } catch {} }
+    }
+    let hostAllowed = allowedHosts.has(parsedUrl.hostname);
+    if (!hostAllowed && parsedUrl.hostname === "raw.githubusercontent.com") {
+      // Dokumen lama sebelum migrasi storage.
+      const owner = process.env.GITHUB_OWNER;
+      const repo = process.env.GITHUB_REPO;
+      hostAllowed = !owner || !repo
+        ? true
+        : parsedUrl.pathname.startsWith(`/${owner}/${repo}/`);
+    }
+    if (!hostAllowed) {
+      return NextResponse.json({ error: "Host tidak diizinkan" }, { status: 403 });
+    }
   }
 
   // URL harus dokumen terdaftar yang boleh diakses caller.
-  const admin = createAdminClient();
+  const admin = createDbClient();
   let docQuery = admin
     .from("student_documents")
     .select("id, student_id, admin_id")
@@ -89,9 +85,23 @@ export async function GET(request: Request) {
   }
 
   try {
-    const res = await fetch(url);
-    if (!res.ok) {
-      return NextResponse.json({ error: "Gagal mengambil file" }, { status: 502 });
+    let body: any;
+    let upstreamLength: string | null = null;
+    if (isLocalFile) {
+      const { getStorage } = await import("@/lib/storage");
+      const pathOnly = url.split("?")[0].replace("/api/files/", "");
+      const [bucket, ...rest] = pathOnly.split("/");
+      const { data } = await getStorage().download(bucket, rest.join("/"));
+      if (!data) return NextResponse.json({ error: "Gagal mengambil file" }, { status: 502 });
+      body = new Uint8Array(data);
+      upstreamLength = String(data.length);
+    } else {
+      const res = await fetch(url);
+      if (!res.ok) {
+        return NextResponse.json({ error: "Gagal mengambil file" }, { status: 502 });
+      }
+      body = res.body;
+      upstreamLength = res.headers.get("content-length");
     }
 
     const ext = "." + filename.split(".").pop()?.toLowerCase();
@@ -101,9 +111,6 @@ export async function GET(request: Request) {
       "Content-Type": contentType,
       "X-Content-Type-Options": "nosniff",
     };
-    // Stream body apa adanya (tidak menampung seluruh file di memori);
-    // Content-Length hanya bila upstream menyediakannya.
-    const upstreamLength = res.headers.get("content-length");
     if (upstreamLength) headers["Content-Length"] = upstreamLength;
 
     if (mode === "preview") {
@@ -114,7 +121,7 @@ export async function GET(request: Request) {
       headers["Cache-Control"] = "no-cache";
     }
 
-    return new NextResponse(res.body, { status: 200, headers });
+    return new NextResponse(body, { status: 200, headers });
   } catch {
     return NextResponse.json({ error: "Gagal mengunduh file" }, { status: 500 });
   }

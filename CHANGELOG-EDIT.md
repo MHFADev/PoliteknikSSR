@@ -1,5 +1,51 @@
 # CHANGELOG-EDIT
 
+## 2026-12-24 — Fix impor migrasi: seed bentrok natural-key
+
+- Impor gagal 500 duplicate key `classes_nama_key`: seed skema
+  (classes/study_programs/inv_units/inv_locations/inv_categories) id
+  acak, data Supabase nama/kode/code sama id beda, upsert per-PK
+  meledak di unique non-PK. Endpoint migrasi kini dalam transaksi
+  yang sama: rename seed bentrok ke nilai sementara, upsert baris
+  sumber id asli, remap FK seed->sumber, hapus seed. Seed tak bentrok
+  dibiarkan; idempotent. Sama persis di neon-migration/scripts.
+- Verifikasi: unit matcher endpoint 9/9, tsc bersih; PGlite seed+impor
+  5 master + FK remap + impor ulang di neon-migration 32/32.
+
+## 2026-12-24 — Stub sisa Supabase branch neon-migrasi
+
+- Build Preview gagal Module not found paket Supabase lama dari file
+  yatim warisan main (push-files tidak bisa menghapus file repo):
+  `src/app/api/auth/callback/route.ts` (kini stub redirect /login),
+  `src/lib/supabase/*`, `src/lib/repositories/supabase/*`, dan
+  `src/lib/repositories/github/GitHubStorageProvider.ts` dikosongkan
+  jadi stub `export {}`. Grep import Supabase di src/scripts nol;
+  endpoint migrasi tetap REST fetch langsung.
+- Verifikasi: build produksi lokal env dummy DATABASE_URL +
+  SESSION_SECRET (bukan mode demo) hijau, tsc bersih, npm test hijau.
+
+## 2026-12-24 — Migrasi Neon (salinan pkl-neon, belum deploy)
+
+- Data layer: Neon Postgres via pg 8.22.0 pin exact (pooled, pool
+  max 5), repository postgresql + query builder server-only
+  whitelist; skema `db/neon-schema.sql`. Supabase dihapus total.
+- Auth sendiri: bcryptjs 3.0.3, sesi cookie httpOnly (hash token di
+  DB), claims HMAC middleware, Google GIS verifikasi JWKS server +
+  relink, reset password token + MAIL_WEBHOOK_URL, gerbang
+  approved/complete-profile/role setara lama.
+- Storage: adapter GitHub existing (dipertahankan, default bila
+  GITHUB_* terisi) + lokal signed URL + S3 SigV4. Realtime kalender/
+  dokumen diganti polling 20 detik. Discord report tetap.
+- Mode demo PKL_DEMO_MODE=1 (data contoh) + mode setup tanpa
+  DATABASE_URL (pesan jelas, tidak crash).
+- Verifikasi: tsc bersih, build hijau, unit guard 9 + attendance 13
+  + status 7 + layer Neon 11 (termasuk GitHub mock upload), harness
+  demo login siswa/admin/pending + upload guard/tipe/bucket +
+  anon 401/redirect, harness setup mode.
+- Belum teruji: Neon asli (URI tidak tersedia), migrasi data live,
+  email reset asli, Google login asli, HP fisik. Detail + batas:
+  docs/MIGRASI-NEON.md.
+
 ## 2026-12-23 — Kalender presensi berwarna (lokal, belum deploy)
 
 - Sumber kebenaran warna+aturan status baru src/lib/attendance-status.ts
@@ -285,3 +331,51 @@
 
 ## 2026-12-24 — Warna Sakit kalender bukan pink
 - Sakit pink/rose -> biru langit/sky #0284C7 (permintaan Hilmi jangan pink); Event biru -> indigo/biru tua #4338CA agar beda jelas dari Sakit sky. Satu sumber attendance-status.ts + breakdown admin + kalender admin/siswa disamakan.
+
+## 2026-12-24 — Skema Neon kanonis bersama (users/profiles/sessions)
+- Identitas dipisah: `users` (email+password_hash+lockout, bersama
+  antar-app), `profiles.id` FK `users(id)` (role/approved/metadata/
+  profile_completed saja), `oauth_accounts`, `sessions` bertanda
+  `app='pkl'`, `password_reset_tokens`, `login_attempts`. Nama/kolom
+  cocok neon-migration (auth_* -> tanpa prefix); `db/neon-schema.sql`
+  jadi subset kanonisnya.
+- Penulisan akun transaksional di `src/lib/auth/accounts.ts`
+  (register/Google relink/reset/admin create-reset-delete; Neon
+  BEGIN/COMMIT, demo snapshot-rollback). Login mencatat
+  login_attempts + lockout 10x/15mnt; reset/ganti password mencabut
+  sesi pkl saja. Baca email via embed `users(email)`.
+- Upload aset GitHub existing tidak diubah (path/URL raw sama,
+  dibuktikan test mock storage github).
+- Verifikasi: npm test (9+13+17), attendance-status 7/7, tsc bersih,
+  build demo, skema dijalankan 2x di PGlite + FK/cascade dicek.
+  Belum deploy, belum diuji ke Neon asli.
+
+## 2026-12-24 — Rekonsiliasi kontrak kanonis final (induk/PKL/inventaris)
+- `db/neon-schema.sql`: `sessions.app` NOT NULL check
+  ('pkl'|'inventaris') TANPA default (sebelumnya default 'pkl' + check
+  longgar), index sessions/password_reset disamakan induk, `profiles`
+  persis induk + `profile_completed`/`metadata` (full_name default '',
+  ada `avatar_file_id`; FK storage_files dipasang induk). Blok
+  rekonsiliasi mengunci bentuk subset lama di tempat.
+- Logout/force-logout/reset/ganti password: revoke = update
+  `revoked_at`, bukan delete baris sesi (sama inventaris), termasuk
+  mode demo. Insert sesi tetap eksplisit `app='pkl'`.
+- Verifikasi: npm test hijau (guard+attendance+neon-layer), build
+  hijau, PGlite subset sendiri + campur induk/inventaris urutan apa
+  pun kolom persis. Belum deploy, belum Neon asli.
+
+## 2026-12-24 — Endpoint migrasi sekali pakai + smoke checklist
+- `POST /api/migrate-neon` (Preview branch neon-migrasi saja):
+  header `x-migration-token` timing-safe vs env `MIGRATION_TOKEN`,
+  env kosong/token salah/metode lain = 404 sama; default dry-run,
+  tulis hanya body eksplisit `{"dryRun":false}`; ekspor Supabase
+  (env lama) -> impor Neon idempotent + verifikasi hitung/checksum
+  target per tabel, laporan tanpa secret/PII. Port logika
+  neon-migration/scripts. WAJIB DIHAPUS sebelum cutover produksi
+  (endpoint + src/lib/migration + env MIGRATION_TOKEN +
+  SUPABASE_SERVICE_ROLE_KEY).
+- `docs/SMOKE-TEST-NEON.md`: checklist login/register/Google, role,
+  presensi GPS/QR, upload GitHub, kalender, Lapor, syarat cutover.
+- Verifikasi: test migrasi 7/7 masuk npm test, tsc bersih.
+
+- Preview: Google Client ID env + origin preview (redeploy).

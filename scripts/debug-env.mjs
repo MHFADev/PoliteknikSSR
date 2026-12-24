@@ -1,10 +1,19 @@
+// Cek env terisi atau tidak TANPA mencetak nilai secret.
 import { config } from "dotenv";
 import { fileURLToPath } from "url";
 import { dirname, resolve } from "path";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-const result = config({ path: resolve(__dirname, "../.env.local") });
-console.log("Dotenv Result:", result);
-console.log("\nNEXT_PUBLIC_SUPABASE_URL:", process.env.NEXT_PUBLIC_SUPABASE_URL);
-console.log("SUPABASE_SERVICE_ROLE_KEY (start):", process.env.SUPABASE_SERVICE_ROLE_KEY?.slice(0, 20));
+const __dirname = dirname(fileURLToPath(import.meta.url));
+config({ path: resolve(__dirname, "../.env.local") });
+
+for (const key of [
+  "DATABASE_URL", "PKL_DEMO_MODE", "SESSION_SECRET", "QR_SIGNING_SECRET",
+  "NEXT_PUBLIC_GOOGLE_CLIENT_ID", "STORAGE_PROVIDER",
+  "GITHUB_TOKEN", "GITHUB_OWNER", "GITHUB_REPO",
+  "S3_ENDPOINT", "S3_BUCKET", "MAIL_WEBHOOK_URL", "DISCORD_REPORT_WEBHOOK",
+]) {
+  console.log(`${key}: ${process.env[key] ? "terisi" : "kosong"}`);
+}
+if (process.env.GITHUB_OWNER && process.env.GITHUB_REPO) {
+  console.log(`Repo aset GitHub: ${process.env.GITHUB_OWNER}/${process.env.GITHUB_REPO}`);
+}

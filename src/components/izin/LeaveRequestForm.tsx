@@ -6,7 +6,6 @@ import {
   CloudUpload as UploadCloud,
   CircleCheck as CheckCircle2,
 } from "@coolicons/react";
-import { createClient } from "@/lib/supabase/client";
 import { createLeaveRequest } from "@/actions/leave";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
@@ -36,12 +35,6 @@ export function LeaveRequestForm() {
     setIsSubmitting(true);
 
     try {
-      const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) throw new Error("Sesi login tidak ditemukan.");
-
       let proof_path: string | null = null;
       let proof_url: string | null = null;
 
@@ -56,7 +49,6 @@ export function LeaveRequestForm() {
         const fd = new FormData();
         fd.append("file", compressed);
         fd.append("bucket", "leave-proofs");
-        fd.append("userId", user.id);
         const res = await fetch("/api/upload", { method: "POST", body: fd });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Gagal upload bukti");

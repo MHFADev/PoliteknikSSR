@@ -19,10 +19,10 @@ const ZOOM_MAX = 4;
 const IMAGE_EXTENSIONS = [".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg", ".bmp", ".avif"];
 
 /** Cek apakah URL mengarah ke file gambar. */
-/** Hanya host Supabase yang terdaftar di images.remotePatterns next.config. */
+/** Hanya file lokal /api/files yang dioptimasi Next Image. */
 function isOptimizableUrl(url: string): boolean {
   try {
-    return new URL(url).hostname.endsWith(".supabase.co");
+    return url.startsWith("/api/files/");
   } catch {
     return false;
   }

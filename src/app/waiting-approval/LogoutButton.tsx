@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { signOutAction } from "@/actions/auth";
 import {
   LogOut,
 } from "@coolicons/react";
@@ -10,8 +10,7 @@ export function LogoutButton() {
   const router = useRouter();
 
   async function handleLogout() {
-    const supabase = createClient();
-    await supabase.auth.signOut();
+    await signOutAction();
     router.replace("/login");
     router.refresh();
   }

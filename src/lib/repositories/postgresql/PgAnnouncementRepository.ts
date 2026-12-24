@@ -1,148 +1,164 @@
 // ============================================================
 // PgAnnouncementRepository — Implementasi IAnnouncementRepository
 // ============================================================
-// Menangani broadcast pengumuman dari admin ke siswa
-// dengan raw PostgreSQL queries.
+// Menangani broadcast pengumuman dari admin ke siswa.
+//
+// Dua mode broadcast:
+// 1. broadcastToAll = true → semua siswa menerima
+// 2. broadcastToAll = false → hanya siswa di studyProgramIds tertentu
+//
+// Mapping Pg (snake_case) → Domain (camelCase):
+// - broadcast_to_all → broadcastToAll
+// - created_by → createdBy
+// - created_at → createdAt
+// - study_program_id di-perpetuate sebagai string di recipients[]
 // ============================================================
 
-import { query, transaction } from "@/lib/postgres";
+import { createDbClient } from "@/lib/db/table";
 import type { Announcement, CreateAnnouncementInput } from "../types";
 import type { IAnnouncementRepository } from "../interfaces/IAnnouncementRepository";
 
+/** Mapping baris Pg ke tipe domain Announcement */
+function mapAnnouncement(row: any): Announcement {
+  const recipients: string[] = [];
+  if (row.announcement_recipients && Array.isArray(row.announcement_recipients)) {
+    for (const r of row.announcement_recipients) {
+      if (r.study_program_id) recipients.push(r.study_program_id);
+    }
+  }
+
+  return {
+    id: row.id,
+    title: row.title,
+    content: row.content,
+    createdBy: row.created_by,
+    createdAt: row.created_at,
+    broadcastToAll: row.broadcast_to_all,
+    recipients,
+  };
+}
+
+// Kolom yang benar-benar dipetakan mapAnnouncement.
+const ANNOUNCEMENT_COLUMNS =
+  "id, title, content, created_by, created_at, broadcast_to_all, announcement_recipients(study_program_id)";
+
 export class PgAnnouncementRepository implements IAnnouncementRepository {
   /**
-   * getAll — Ambil semua pengumuman beserta recipients
+   * getAll — Ambil semua pengumuman
+   * @returns Array pengumuman
    */
   async getAll(): Promise<Announcement[]> {
-    try {
-      const result = await query(
-        `SELECT a.id, a.title, a.content, a.created_by, a.created_at,
-                a.broadcast_to_all,
-                COALESCE(
-                  (SELECT array_agg(ar.study_program_id)
-                   FROM announcement_recipients ar
-                   WHERE ar.announcement_id = a.id),
-                  '{}'::text[]
-                ) AS recipients
-         FROM announcements a
-         ORDER BY a.created_at DESC`
-      );
+    const db = createDbClient();
 
-      return result.rows.map((row) => ({
-        id: row.id,
-        title: row.title,
-        content: row.content,
-        createdBy: row.created_by,
-        createdAt: row.created_at,
-        broadcastToAll: row.broadcast_to_all,
-        recipients: row.recipients || [],
-      }));
-    } catch {
-      return [];
-    }
+    const { data } = await db
+      .from("announcements")
+      .select(ANNOUNCEMENT_COLUMNS)
+      .order("created_at", { ascending: false })
+      .limit(1000);
+
+    if (!data) return [];
+    return data.map(mapAnnouncement);
   }
 
   /**
    * getForStudent — Ambil pengumuman yang relevan untuk siswa
+   *
+   * Alur:
+   * 1. Ambil semua pengumuman (termasuk recipients)
+   * 2. Filter yang dibuat dalam 2 hari terakhir
+   * 3. Filter: broadcast_to_all → tampilkan, atau siswa masuk recipient
+   *
+   * @param studentId — UUID siswa
+   * @param jurusanId — UUID program studi siswa
+   * @returns Array pengumuman (broadcast + spesifik jurusan)
    */
-  async getForStudent(
-    studentId: string,
-    jurusanId: string
-  ): Promise<Announcement[]> {
-    try {
-      const twoDaysAgo = new Date();
-      twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
-      twoDaysAgo.setHours(0, 0, 0, 0);
-      const cutoff = twoDaysAgo.toISOString();
+  async getForStudent(studentId: string, jurusanId: string): Promise<Announcement[]> {
+    const db = createDbClient();
 
-      const result = await query(
-        `SELECT a.id, a.title, a.content, a.created_by, a.created_at,
-                a.broadcast_to_all,
-                COALESCE(
-                  (SELECT array_agg(ar.study_program_id)
-                   FROM announcement_recipients ar
-                   WHERE ar.announcement_id = a.id),
-                  '{}'::text[]
-                ) AS recipients
-         FROM announcements a
-         WHERE a.created_at >= $1
-           AND (
-             a.broadcast_to_all = true
-             OR $2 = ANY(
-               SELECT ar2.study_program_id
-               FROM announcement_recipients ar2
-               WHERE ar2.announcement_id = a.id
-             )
-           )
-         ORDER BY a.created_at DESC`,
-        [cutoff, jurusanId]
+    // --- Filter pengumuman 2 hari terakhir di query, bukan ambil
+    // semua pengumuman sepanjang masa lalu buang di memori. ---
+    const twoDaysAgo = new Date();
+    twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
+    twoDaysAgo.setHours(0, 0, 0, 0);
+
+    const { data } = await db
+      .from("announcements")
+      .select(ANNOUNCEMENT_COLUMNS)
+      .gte("created_at", twoDaysAgo.toISOString())
+      .order("created_at", { ascending: false })
+      .limit(100);
+
+    if (!data) return [];
+
+    const filtered = data.filter((a: any) => {
+      const createdAt = new Date(a.created_at);
+      if (createdAt < twoDaysAgo) return false;
+
+      if (a.broadcast_to_all) return true;
+      if (!jurusanId) return false;
+      return a.announcement_recipients?.some(
+        (r: any) => r.study_program_id === jurusanId
       );
+    });
 
-      return result.rows.map((row) => ({
-        id: row.id,
-        title: row.title,
-        content: row.content,
-        createdBy: row.created_by,
-        createdAt: row.created_at,
-        broadcastToAll: row.broadcast_to_all,
-        recipients: row.recipients || [],
-      }));
-    } catch {
-      return [];
-    }
+    return filtered.map(mapAnnouncement);
   }
 
   /**
    * create — Buat pengumuman baru
+   *
+   * Alur:
+   * 1. Insert pengumuman ke tabel announcements
+   * 2. Jika tidak broadcast_to_all, insert recipients per program studi
+   *
+   * @param input — Data pengumuman (CreateAnnouncementInput)
+   *              studyProgramIds diabaikan jika broadcastToAll = true
+   * @returns ID pengumuman atau error
    */
-  async create(
-    input: CreateAnnouncementInput
-  ): Promise<{ id?: string; error?: string }> {
-    try {
-      const result = await query(
-        `INSERT INTO announcements (id, title, content, created_by, broadcast_to_all)
-         VALUES (gen_random_uuid(), $1, $2, $3, $4)
-         RETURNING id`,
-        [input.title, input.content, input.createdBy, input.broadcastToAll]
-      );
+  async create(input: CreateAnnouncementInput): Promise<{ id?: string; error?: string }> {
+    const db = createDbClient();
 
-      const announcementId = result.rows[0].id;
+    // --- Insert pengumuman ---
+    const { data: announcement, error: insertError } = await db
+      .from("announcements")
+      .insert({
+        title: input.title,
+        content: input.content,
+        broadcast_to_all: input.broadcastToAll,
+        created_by: input.createdBy,
+      })
+      .select("id")
+      .single();
 
-      // Insert recipients jika tidak broadcast ke semua
-      if (!input.broadcastToAll && input.studyProgramIds.length > 0) {
-        const values = input.studyProgramIds
-          .map((spId, i) => `($1, $${i + 2})`)
-          .join(", ");
+    if (insertError) return { error: insertError.message };
 
-        const params: any[] = [announcementId, ...input.studyProgramIds];
+    // --- Insert recipients jika tidak broadcast ke semua ---
+    if (!input.broadcastToAll && input.studyProgramIds.length > 0) {
+      const recipients = input.studyProgramIds.map((spId) => ({
+        announcement_id: announcement.id,
+        study_program_id: spId,
+      }));
 
-        await query(
-          `INSERT INTO announcement_recipients (announcement_id, study_program_id)
-           VALUES ${values}`,
-          params
-        );
-      }
+      const { error: recipientsError } = await db
+        .from("announcement_recipients")
+        .insert(recipients);
 
-      return { id: announcementId };
-    } catch (err: any) {
-      return { error: err.message };
+      if (recipientsError) return { error: recipientsError.message };
     }
+
+    return { id: announcement.id };
   }
 
   /**
    * delete — Hapus pengumuman
+   * @param id — UUID pengumuman
    */
   async delete(id: string): Promise<{ error?: string }> {
-    try {
-      // Hapus recipients terlebih dahulu
-      await query(
-        `DELETE FROM announcement_recipients WHERE announcement_id = $1`,
-        [id]
-      );
-      await query(`DELETE FROM announcements WHERE id = $1`, [id]);
-      return {};
-    } catch (err: any) {
-      return { error: err.message };
-    }
+    const db = createDbClient();
+
+    const { error } = await db.from("announcements").delete().eq("id", id);
+
+    if (error) return { error: error.message };
+    return {};
   }
 }

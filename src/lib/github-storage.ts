@@ -1,7 +1,14 @@
 import sharp from "sharp";
 
-const GITHUB_API = "https://api.github.com";
-const GITHUB_RAW = "https://raw.githubusercontent.com";
+// Jalur storage existing dipertahankan di migrasi Neon: file aset
+// (avatar, bukti izin, foto logbook, dokumen/sertifikat) tetap di
+// repo GitHub yang ditentukan env GITHUB_OWNER/GITHUB_REPO (nilai
+// persisnya hanya ada di env deployment, tidak hardcode di kode),
+// path uploads/<bucket>/<userId>/<timestamp>-<nama>, URL publik
+// https://raw.githubusercontent.com/<owner>/<repo>/main/<path>.
+// GITHUB_API_BASE/GITHUB_RAW_BASE hanya untuk uji mock lokal.
+const githubApi = () => process.env.GITHUB_API_BASE || "https://api.github.com";
+const githubRaw = () => process.env.GITHUB_RAW_BASE || "https://raw.githubusercontent.com";
 const MAX_SIZE_BYTES = 20 * 1024 * 1024; // 20MB
 
 function getConfig() {
@@ -15,7 +22,7 @@ function getConfig() {
 }
 
 export function getRawUrl(owner: string, repo: string, branch: string, path: string): string {
-  return `${GITHUB_RAW}/${owner}/${repo}/${branch}/${path}`;
+  return `${githubRaw()}/${owner}/${repo}/${branch}/${path}`;
 }
 
 async function compressBuffer(buf: Buffer, mimetype: string): Promise<Buffer> {
@@ -75,7 +82,7 @@ export async function uploadToGitHub(
   };
   if (sha) body.sha = sha;
 
-  const res = await fetch(`${GITHUB_API}/repos/${owner}/${repo}/contents/${path}`, {
+  const res = await fetch(`${githubApi()}/repos/${owner}/${repo}/contents/${path}`, {
     method: "PUT",
     headers: {
       Authorization: `Bearer ${token}`,
@@ -101,7 +108,7 @@ async function getFileSha(
   branch: string,
   token: string
 ): Promise<{ sha?: string; error?: string }> {
-  const res = await fetch(`${GITHUB_API}/repos/${owner}/${repo}/contents/${path}?ref=${branch}`, {
+  const res = await fetch(`${githubApi()}/repos/${owner}/${repo}/contents/${path}?ref=${branch}`, {
     headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" },
   });
   if (res.status === 404) return {};
@@ -118,7 +125,7 @@ export async function deleteFromGitHub(path: string): Promise<{ error?: string }
   if (shaError) return { error: shaError };
   if (!sha) return {};
 
-  const res = await fetch(`${GITHUB_API}/repos/${owner}/${repo}/contents/${path}`, {
+  const res = await fetch(`${githubApi()}/repos/${owner}/${repo}/contents/${path}`, {
     method: "DELETE",
     headers: {
       Authorization: `Bearer ${token}`,
@@ -146,7 +153,7 @@ async function fileExists(path: string): Promise<boolean> {
 export async function listFiles(folder: string): Promise<string[]> {
   const { token, repo, owner } = getConfig();
   const branch = "main";
-  const url = `${GITHUB_API}/repos/${owner}/${repo}/contents/${folder}?ref=${branch}`;
+  const url = `${githubApi()}/repos/${owner}/${repo}/contents/${folder}?ref=${branch}`;
   const res = await fetch(url, {
     headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" },
   });
@@ -160,7 +167,7 @@ export async function listFiles(folder: string): Promise<string[]> {
 export async function downloadFromGitHub(path: string): Promise<Buffer | null> {
   const { token, repo, owner } = getConfig();
   const branch = "main";
-  const url = `${GITHUB_RAW}/${owner}/${repo}/${branch}/${path}`;
+  const url = `${githubRaw()}/${owner}/${repo}/${branch}/${path}`;
   const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
   if (!res.ok) return null;
   const arrayBuffer = await res.arrayBuffer();

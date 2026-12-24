@@ -1,7 +1,7 @@
 "use server";
 
 import { Repositories } from "@/lib/repositories";
-import { createAdminClient } from "@/lib/supabase/server";
+import { createDbClient } from "@/lib/db/table";
 import { revalidatePath } from "next/cache";
 import { createNotifications } from "./notifications";
 import { requireCaller, ACCESS_DENIED, ADMIN_ROLES, STAFF_ROLES } from "@/lib/auth/guard";
@@ -83,9 +83,9 @@ export async function sendAnnouncement(
 
   // Notifikasi semua siswa tentang pengumuman baru (berpaginasi:
   // siswa > 1000 sebelumnya tidak ikut ternotifikasi)
-  const adminSupabase = createAdminClient();
+  const db = createDbClient();
   const students = await fetchAllRows<any>((from, to) =>
-    adminSupabase
+    db
       .from("profiles")
       .select("id")
       .eq("role", "siswa")

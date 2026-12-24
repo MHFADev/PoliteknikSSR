@@ -1,5 +1,4 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { updateSession } from "@/lib/supabase/middleware";
 import {
   canOpenDashboard,
   dashboardPathForRole,
@@ -7,95 +6,99 @@ import {
   type Role,
 } from "@/lib/auth/guard-rules";
 
-/**
- * Middleware otorisasi rute.
- *
- * Role + approved SELALU dibaca dari public.profiles (RLS: profil
- * sendiri), TIDAK PERNAH dari user_metadata — metadata bisa diubah
- * user sendiri, jadi mempercayainya = siswa bisa membuka UI admin.
- * Bila profil tidak terbaca (query gagal / baris belum ada), perlakukan
- * paling sempit: role siswa, belum approved. Jangan percaya metadata
- * sebagai cadangan.
+/*
+ * Middleware otorisasi rute (edge, tanpa akses DB).
+ * Sesi = cookie httpOnly opaque (pkl_session, divalidasi server) +
+ * claims bertanda tangan HMAC (pkl_claims) untuk routing saja.
+ * Layout & guard server selalu membaca ulang profiles dari Neon.
  */
-export async function middleware(request: NextRequest) {
-  let response: NextResponse;
-  let user: any = null;
-  let supabase: any = null;
-  try {
-    const result = await updateSession(request);
-    response = result.response;
-    user = result.user;
-    supabase = result.supabase;
-  } catch {
-    response = NextResponse.next();
-  }
-  const { pathname } = request.nextUrl;
 
+const SESSION_COOKIE = "pkl_session";
+const CLAIMS_COOKIE = "pkl_claims";
+
+interface Claims {
+  sub: string;
+  role: string;
+  approved: boolean;
+  pc: boolean;
+  exp: number;
+}
+
+async function verifyClaims(value: string | undefined): Promise<Claims | null> {
+  if (!value) return null;
+  const [payload, sig] = value.split(".");
+  if (!payload || !sig) return null;
+  const secret =
+    process.env.SESSION_SECRET ||
+    process.env.QR_SIGNING_SECRET ||
+    "dev-only-session-secret-ganti-di-produksi";
+  try {
+    const key = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(secret),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["verify"]
+    );
+    const sigBytes = Uint8Array.from(
+      atob(sig.replace(/-/g, "+").replace(/_/g, "/")),
+      (c) => c.charCodeAt(0)
+    );
+    const valid = await crypto.subtle.verify(
+      "HMAC", key, sigBytes, new TextEncoder().encode(payload)
+    );
+    if (!valid) return null;
+    const claims = JSON.parse(
+      atob(payload.replace(/-/g, "+").replace(/_/g, "/"))
+    ) as Claims;
+    if (!claims.sub || claims.exp < Math.floor(Date.now() / 1000)) return null;
+    return claims;
+  } catch {
+    return null;
+  }
+}
+
+export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
   const isAuthRoute = pathname === "/login";
   const isProtectedRoute = pathname.startsWith("/dashboard") || pathname === "/absen";
   const isProfileRoute = pathname === "/complete-profile";
   const isWaitingRoute = pathname === "/waiting-approval";
-  const isApiRoute = pathname.startsWith("/_next") || pathname.includes(".");
-
-  if (isApiRoute) return response;
-
-  // Redirect yang tetap membawa cookie hasil refresh sesi dari
-  // updateSession, supaya sesi tidak putus gara-gara redirect.
-  function redirectTo(path: string) {
-    const redirectResponse = NextResponse.redirect(new URL(path, request.url));
-    for (const cookie of response.cookies.getAll()) {
-      redirectResponse.cookies.set(cookie);
-    }
-    return redirectResponse;
+  if (pathname.startsWith("/_next") || pathname.includes(".")) {
+    return NextResponse.next();
   }
 
-  if (!user) {
+  const hasSession = Boolean(request.cookies.get(SESSION_COOKIE)?.value);
+  const claims = hasSession
+    ? await verifyClaims(request.cookies.get(CLAIMS_COOKIE)?.value)
+    : null;
+
+  const redirectTo = (path: string) =>
+    NextResponse.redirect(new URL(path, request.url));
+
+  if (!hasSession || !claims) {
     if (isProtectedRoute || isProfileRoute || isWaitingRoute) {
-      const redirectUrl = new URL("/login", request.url);
-      redirectUrl.searchParams.set("redirectedFrom", pathname + request.nextUrl.search);
-      const redirectResponse = NextResponse.redirect(redirectUrl);
-      for (const cookie of response.cookies.getAll()) {
-        redirectResponse.cookies.set(cookie);
-      }
-      return redirectResponse;
+      const url = new URL("/login", request.url);
+      url.searchParams.set("redirectedFrom", pathname + request.nextUrl.search);
+      return NextResponse.redirect(url);
     }
-    return response;
+    return NextResponse.next();
   }
 
-  if (isProfileRoute) {
-    // Melengkapi profil memang untuk user login yang belum approved
-    // (mis. baru masuk via Google). Approved pun dibiarkan lewat;
-    // action completeProfile sendiri yang menolak perubahan berulang.
-    // Keputusan rute ini tidak butuh role/approved, jadi query profiles
-    // dilewati (hemat 1 round-trip); gerbang login di atas tetap jalan.
-    return response;
-  }
+  const role: Role = isRole(claims.role) ? claims.role : "siswa";
+  const approved = claims.approved === true;
 
-  // Sudah login: role + approved dari profiles, bukan metadata.
-  let role: Role = "siswa";
-  let approved = false;
-  try {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role, approved")
-      .eq("id", user.id)
-      .single();
-    if (profile && isRole(profile.role)) role = profile.role;
-    approved = profile?.approved === true;
-  } catch {
-    // Query gagal: tetap paling sempit (siswa, belum approved).
+  if (!claims.pc && !isProfileRoute && (isProtectedRoute || isWaitingRoute)) {
+    return redirectTo("/complete-profile");
   }
+  if (isProfileRoute) return NextResponse.next();
 
   if (isAuthRoute) {
     return redirectTo(approved ? dashboardPathForRole(role) : "/waiting-approval");
   }
-
   if (isWaitingRoute) {
-    // Sudah approved tidak perlu menunggu; belum approved diam di sini
-    // (jangan redirect ke dashboard, itu yang bikin loop).
-    return approved ? redirectTo(dashboardPathForRole(role)) : response;
+    return approved ? redirectTo(dashboardPathForRole(role)) : NextResponse.next();
   }
-
   if (isProtectedRoute) {
     if (!approved) return redirectTo("/waiting-approval");
     if (pathname === "/absen" && role !== "siswa") {
@@ -105,8 +108,7 @@ export async function middleware(request: NextRequest) {
       return redirectTo(dashboardPathForRole(role));
     }
   }
-
-  return response;
+  return NextResponse.next();
 }
 
 export const config = {

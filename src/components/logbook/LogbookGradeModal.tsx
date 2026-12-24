@@ -116,12 +116,12 @@ export function LogbookReviewList({ initialEntries }: { initialEntries: LogbookW
                     alt="Bukti kegiatan"
                     fill
                     sizes="(max-width: 640px) 100vw, 560px"
-                    // Optimasi hanya untuk host Supabase (remotePatterns);
+                    // Optimasi hanya untuk file lokal /api/files;
                     // URL lama/eksternal tetap tampil apa adanya.
                     unoptimized={
                       !(() => {
                         try {
-                          return new URL(active.photo_url).hostname.endsWith(".supabase.co");
+                          return active.photo_url.startsWith("/api/files/");
                         } catch {
                           return false;
                         }

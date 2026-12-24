@@ -1,12 +1,14 @@
-import { createClient } from "@/lib/supabase/server";
+export const dynamic = "force-dynamic";
+
+import { createDbClient } from "@/lib/db/table";
 import { PendingLeaveApprovals } from "@/components/izin/LeaveApprovalModal";
 import styles from "@/styles/pages/dashboard/pembimbing/Izin.module.css";
 
 export default async function PembimbingIzinPage() {
-  const supabase = createClient();
+  const db = createDbClient();
 
   // RLS (is_mentor_of) otomatis membatasi hasil hanya ke siswa bimbingan pembimbing ini.
-  const { data } = await supabase
+  const { data } = await db
     .from("leave_requests")
     .select(
       "id, type, reason, start_date, end_date, proof_url, student:profiles!leave_requests_student_id_fkey(full_name, identity_number, avatar_url)"

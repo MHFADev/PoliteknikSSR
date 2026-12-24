@@ -1,5 +1,6 @@
 "use client";
 
+
 import { useState, useEffect } from "react";
 import {
   Spinner as Loader2,
@@ -7,7 +8,6 @@ import {
 } from "@coolicons/react";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
-import { createClient } from "@/lib/supabase/client";
 import { getAnnouncementsForStudent } from "@/actions/broadcast";
 import { formatDate } from "@/lib/utils";
 import styles from "@/styles/pages/dashboard/siswa/Pengumuman.module.css";
@@ -25,17 +25,16 @@ export default function SiswaPengumumanPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const supabase = createClient();
-
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (!user) return;
-      supabase.from("profiles").select("jurusan_id").eq("id", user.id).single().then(({ data: profile }) => {
-        getAnnouncementsForStudent(user.id, profile?.jurusan_id ?? null).then((data) => {
+    fetch("/api/me", { cache: "no-store" })
+      .then((r) => r.json())
+      .then(({ user }) => {
+        if (!user) { setLoading(false); return; }
+        return getAnnouncementsForStudent(user.id, user.jurusan_id ?? null).then((data) => {
           setAnnouncements(data as unknown as Announcement[]);
           setLoading(false);
         });
-      });
-    });
+      })
+      .catch(() => setLoading(false));
   }, []);
 
   return (

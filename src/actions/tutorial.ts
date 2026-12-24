@@ -1,6 +1,6 @@
 "use server"
 
-import { createClient } from "@/lib/supabase/server"
+import { updateUserMetadata } from "@/lib/auth/session";
 import { requireCaller, getSessionUser, getMentorId } from "@/lib/auth/guard"
 
 export async function checkTutorialNeeded(): Promise<boolean> {
@@ -28,14 +28,11 @@ export async function checkTutorialNeeded(): Promise<boolean> {
 export async function completeTutorial(): Promise<void> {
   const caller = await requireCaller(undefined, { allowUnapproved: true })
   if (!caller) return
-  const supabase = createClient()
   const authUser = await getSessionUser()
   if (!authUser || authUser.id !== caller.id) return
   const currentSettings = authUser.user_metadata?.settings || {}
   // Hanya flag tutorial milik sendiri yang ditulis.
-  await supabase.auth.updateUser({
-    data: {
-      settings: { ...currentSettings, tutorialCompleted: true },
-    },
+  await updateUserMetadata(caller.id, {
+    settings: { ...currentSettings, tutorialCompleted: true },
   })
 }

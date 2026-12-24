@@ -5,7 +5,14 @@ Untuk AI editor yang mengedit project ini. Baca file ini dulu sebelum mengubah a
 ## Stack tetap (jangan diganti tanpa persetujuan Hilmi)
 
 - Next.js 14.2 (App Router), React 18, Tailwind CSS 3.4, CSS Modules.
-- Supabase (auth + database `calendar_events`, `leave_requests`, dll).
+- Neon Postgres via `pg` 8.22.0 (pin exact) + auth sendiri
+  (bcryptjs 3.0.3, sesi cookie httpOnly). BUKAN Supabase lagi:
+  jangan import `@supabase/*`, jangan query DB dari browser.
+  Baca `docs/MIGRASI-NEON.md` sebelum menyentuh data/auth/storage.
+- Storage foto/dokumen: jalur GitHub repo existing dipertahankan
+  (env `GITHUB_OWNER/GITHUB_REPO/GITHUB_TOKEN`, path
+  `uploads/<bucket>/<userId>/...`, URL raw.githubusercontent.com);
+  adapter lokal/S3 di `src/lib/storage`. Jangan hilangkan jalur GitHub.
 - date-fns v3. Jangan upgrade mayor membabi buta.
 - Jangan install library UI besar baru dan jangan migrasi penuh ke shadcn/ui.
   Pola shadcn/Radix dipakai sebagai prinsip (token, focus ring, form), bukan dependency.
@@ -273,3 +280,11 @@ Zip yang dikembalikan ke Hilmi harus berisi source terbaru + `INSTRUKSI-EDIT.md`
   admin semua siswa approved, pembimbing hanya bimbingannya,
   keluaran agregat per tanggal saja (tanpa data per siswa).
 - Uji: node scripts/test-attendance-status.mjs harus hijau.
+
+## Migrasi Neon sekali pakai (hapus sebelum cutover)
+- `POST /api/migrate-neon` + `src/lib/migration/` hanya untuk
+  jendela migrasi di Preview branch `neon-migrasi`, terproteksi
+  env `MIGRATION_TOKEN` (kosong = 404). Jangan merge ke main.
+  Sesudah cutover terverifikasi wajib dihapus bersama env
+  `MIGRATION_TOKEN` + `SUPABASE_SERVICE_ROLE_KEY`.
+- Smoke test sebelum cutover: `docs/SMOKE-TEST-NEON.md`.

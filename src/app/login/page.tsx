@@ -48,6 +48,10 @@ function LoginForm() {
   const [forgotMode, setForgotMode] = useState(false);
   const [resetEmail, setResetEmail] = useState("");
   const [resetMsg, setResetMsg] = useState<string | null>(null);
+  const [dbMode, setDbMode] = useState<string | null>(null);
+  useEffect(() => {
+    fetch("/api/me").then((r) => r.json()).then((d) => setDbMode(d.mode)).catch(() => {});
+  }, []);
 
   const [currentSlide, setCurrentSlide] = useState(0);
   const hasMultipleSlides = HERO_SLIDES.length > 1;
@@ -92,7 +96,7 @@ function LoginForm() {
       return;
     }
 
-    router.replace(redirectTo);
+    router.replace((result as any).redirectTo || redirectTo);
     router.refresh();
   }
 
@@ -221,6 +225,16 @@ function LoginForm() {
           <div className={styles.formContainer}>
             {/* Accent line */}
             <div className={styles.formAccentLine} />
+            {dbMode === "setup" && (
+              <div role="alert" style={{ background: "#fef3c7", color: "#92400e", border: "1px solid #f59e0b", borderRadius: 12, padding: "12px 14px", fontSize: 14, lineHeight: 1.5, marginBottom: 16 }}>
+                <strong>Database belum terhubung.</strong> Isi <code>DATABASE_URL</code> (connection string Neon) di environment server, jalankan <code>db/neon-schema.sql</code> di Neon, lalu restart aplikasi. Untuk mencoba UI tanpa database, set <code>PKL_DEMO_MODE=1</code>.
+              </div>
+            )}
+            {dbMode === "demo" && (
+              <div role="status" style={{ background: "#dbeafe", color: "#1e40af", border: "1px solid #3b82f6", borderRadius: 12, padding: "12px 14px", fontSize: 14, lineHeight: 1.5, marginBottom: 16 }}>
+                Mode demo: login <code>siswa@demo.local</code> / <code>admin@demo.local</code> (password <code>demo1234</code>). Data contoh, hilang saat restart.
+              </div>
+            )}
 
             {/* Mobile logo */}
             <div className={styles.formLogoMobile}>

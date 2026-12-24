@@ -1,9 +1,9 @@
 "use server";
 
-import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { createDbClient } from "@/lib/db/table";
 import { revalidatePath } from "next/cache";
 import type { PrakerinRecapData } from "@/lib/types";
-import { uploadToGitHub } from "@/lib/github-storage";
+import { uploadFile } from "@/lib/storage/upload-helper";
 import {
   requireCaller,
   canReviewStudent,
@@ -17,7 +17,7 @@ import { fetchAllRows } from "@/lib/repositories/paginate";
 export type { PrakerinRecapData } from "@/lib/types";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const MAX_FILE_BYTES = 20 * 1024 * 1024; // sama dengan batas uploadToGitHub
+const MAX_FILE_BYTES = 20 * 1024 * 1024; // sama dengan batas uploadFile
 const ALLOWED_FILE_EXTS = [".pdf", ".jpg", ".jpeg", ".png", ".gif", ".webp"];
 const ALLOWED_FILE_TYPES = [
   "application/pdf",
@@ -61,7 +61,7 @@ async function validateRecipient(
   if (typeof studentId !== "string" || !UUID_RE.test(studentId)) {
     return { error: "ID siswa penerima tidak valid." };
   }
-  const { data: student } = await createAdminClient()
+  const { data: student } = await createDbClient()
     .from("profiles")
     .select("id, role")
     .eq("id", studentId)
@@ -92,11 +92,11 @@ export async function sendCertificate(
 
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
-    const result = await uploadToGitHub(buffer, file.name, "student-documents", studentId);
+    const result = await uploadFile(buffer, file.name, "student-documents", studentId);
     if (result.error) return { success: false, message: result.error };
 
-    const adminSupabase = createAdminClient();
-    const { error: dbError } = await adminSupabase
+    const db = createDbClient();
+    const { error: dbError } = await db
       .from("student_documents")
       .insert({
         student_id: studentId,
@@ -135,7 +135,7 @@ export async function sendPrakerinRecap(
       return { success: false, message: "Data rekap prakerin terlalu besar." };
     }
 
-    const adminSupabase = createAdminClient();
+    const db = createDbClient();
     let fileUrl: string | null = null;
     let fileName: string | null = null;
 
@@ -144,13 +144,13 @@ export async function sendPrakerinRecap(
       if ("error" in validFile) return { success: false, message: validFile.error };
       const arrayBuffer = await validFile.file.arrayBuffer();
       const buffer = Buffer.from(arrayBuffer);
-      const result = await uploadToGitHub(buffer, validFile.file.name, "student-documents", studentId);
+      const result = await uploadFile(buffer, validFile.file.name, "student-documents", studentId);
       if (result.error) return { success: false, message: result.error };
       fileUrl = result.url;
       fileName = validFile.file.name;
     }
 
-    const { error: dbError } = await adminSupabase
+    const { error: dbError } = await db
       .from("student_documents")
       .insert({
         student_id: studentId,
@@ -180,9 +180,9 @@ export async function getStudents(): Promise<
   const caller = await requireCaller(ADMIN_ROLES);
   if (!caller) return [];
 
-  const adminSupabase = createAdminClient();
+  const db = createDbClient();
   const data = await fetchAllRows<any>((from, to) =>
-    adminSupabase
+    db
       .from("profiles")
       .select("id, full_name, kelas, identity_number, instansi, jurusan_id, study_programs!left(nama)")
       .eq("role", "siswa")
@@ -219,8 +219,8 @@ export async function getSentDocuments(): Promise<
   const caller = await requireCaller(STAFF_ROLES);
   if (!caller) return [];
 
-  const adminSupabase = createAdminClient();
-  const { data } = await adminSupabase
+  const db = createDbClient();
+  const { data } = await db
     .from("student_documents")
     .select("id, type, file_name, is_read, is_kept, created_at, expires_at, profiles!student_documents_student_id_fkey!inner(full_name)")
     .eq("admin_id", caller.id)
@@ -244,8 +244,8 @@ export async function markAsRead(documentId: string): Promise<void> {
   if (!caller) return;
   if (typeof documentId !== "string" || !UUID_RE.test(documentId)) return;
 
-  const supabase = createClient();
-  await supabase
+  const db = createDbClient();
+  await db
     .from("student_documents")
     .update({ is_read: true })
     .eq("id", documentId)
@@ -265,8 +265,8 @@ export async function toggleKeepDocument(
     return { success: false, message: "Data tidak valid." };
   }
 
-  const supabase = createClient();
-  const { error } = await supabase
+  const db = createDbClient();
+  const { error } = await db
     .from("student_documents")
     .update({ is_kept: keep })
     .eq("id", documentId)
@@ -294,8 +294,8 @@ export async function getStudentDocuments(): Promise<
 
   await cleanupExpired(caller.id);
 
-  const supabase = createClient();
-  const { data } = await supabase
+  const db = createDbClient();
+  const { data } = await db
     .from("student_documents")
     .select("id, type, file_url, file_name, grade_data, is_read, is_kept, created_at, expires_at")
     .eq("student_id", caller.id)
@@ -317,12 +317,12 @@ export async function getStudentDocuments(): Promise<
 
 async function cleanupExpired(studentId: string): Promise<void> {
   try {
-    const adminSupabase = createAdminClient();
+    const db = createDbClient();
     const now = new Date().toISOString();
 
     // Hanya dokumen caller sendiri; cleanup global lewat
     // /api/cleanup-documents (admin/cron).
-    await adminSupabase
+    await db
       .from("student_documents")
       .delete()
       .eq("student_id", studentId)
