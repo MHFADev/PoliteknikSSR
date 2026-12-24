@@ -11,7 +11,7 @@ import { requireCaller, ACCESS_DENIED } from "@/lib/auth/guard";
  */
 const ALLOWED_BUCKETS = ["avatars", "leave-proofs", "logbook_photos"] as const;
 const ALLOWED_EXTS = [".jpg", ".jpeg", ".png", ".gif", ".webp"];
-const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp", "image/jpg"];
 const MAX_FILE_BYTES = 20 * 1024 * 1024; // batas existing uploadToGitHub
 
 export async function POST(req: NextRequest) {
