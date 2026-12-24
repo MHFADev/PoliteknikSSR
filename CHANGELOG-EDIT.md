@@ -1,5 +1,17 @@
 # CHANGELOG-EDIT
 
+## 2026-12-24 — Fix impor migrasi: seed bentrok natural-key
+
+- Impor gagal 500 duplicate key `classes_nama_key`: seed skema
+  (classes/study_programs/inv_units/inv_locations/inv_categories) id
+  acak, data Supabase nama/kode/code sama id beda, upsert per-PK
+  meledak di unique non-PK. Endpoint migrasi kini dalam transaksi
+  yang sama: rename seed bentrok ke nilai sementara, upsert baris
+  sumber id asli, remap FK seed->sumber, hapus seed. Seed tak bentrok
+  dibiarkan; idempotent. Sama persis di neon-migration/scripts.
+- Verifikasi: unit matcher endpoint 9/9, tsc bersih; PGlite seed+impor
+  5 master + FK remap + impor ulang di neon-migration 32/32.
+
 ## 2026-12-24 — Stub sisa Supabase branch neon-migrasi
 
 - Build Preview gagal Module not found paket Supabase lama dari file

@@ -58,12 +58,14 @@ interface TableSpec {
   sourceOnly?: string[];
   selfFk?: string;
   appendOnly?: boolean;
+  naturalKeys?: { cols: string[]; rootOnly?: boolean }[];
   transform?: (r: Row) => Row;
 }
 
 export const TABLES: TableSpec[] = [
-  { name: "study_programs", pk: ["id"], cols: ["id", "nama", "kode", "created_at"] },
-  { name: "classes", pk: ["id"], cols: ["id", "nama", "created_at"] },
+  { name: "study_programs", pk: ["id"],
+    naturalKeys: [{ cols: ["nama"] }, { cols: ["kode"] }], cols: ["id", "nama", "kode", "created_at"] },
+  { name: "classes", pk: ["id"], naturalKeys: [{ cols: ["nama"] }], cols: ["id", "nama", "created_at"] },
   { name: "allowed_locations", pk: ["id"], cols: ["id", "nama", "latitude", "longitude", "radius_meters", "created_at", "updated_at"] },
   { name: "profiles", pk: ["id"],
     cols: ["id", "full_name", "role", "identity_number", "instansi", "kelas", "periode", "jurusan_id", "avatar_url", "approved", "profile_completed", "metadata", "created_at", "updated_at"],
@@ -83,9 +85,12 @@ export const TABLES: TableSpec[] = [
   { name: "student_documents", pk: ["id"], cols: ["id", "student_id", "admin_id", "type", "file_url", "file_name", "grade_data", "is_kept", "is_read", "created_at", "expires_at"], jsonb: ["grade_data"] },
   { name: "inv_profiles", pk: ["id"], cols: ["id", "full_name", "role", "is_active", "created_at", "updated_at"], sourceOnly: ["email"],
     transform: (r) => ({ ...r, full_name: r.full_name ?? "" }) },
-  { name: "inv_locations", pk: ["id"], selfFk: "parent_id", cols: ["id", "parent_id", "code", "name", "notes", "deleted_at", "created_at", "updated_at"] },
-  { name: "inv_categories", pk: ["id"], selfFk: "parent_id", cols: ["id", "parent_id", "name", "default_type", "notes", "deleted_at", "created_at", "updated_at"] },
-  { name: "inv_units", pk: ["id"], selfFk: "base_unit_id", cols: ["id", "code", "name", "base_unit_id", "conversion_factor", "created_at", "updated_at"] },
+  { name: "inv_locations", pk: ["id"], selfFk: "parent_id",
+    naturalKeys: [{ cols: ["code"] }], cols: ["id", "parent_id", "code", "name", "notes", "deleted_at", "created_at", "updated_at"] },
+  { name: "inv_categories", pk: ["id"], selfFk: "parent_id",
+    naturalKeys: [{ cols: ["name"], rootOnly: true }], cols: ["id", "parent_id", "name", "default_type", "notes", "deleted_at", "created_at", "updated_at"] },
+  { name: "inv_units", pk: ["id"], selfFk: "base_unit_id",
+    naturalKeys: [{ cols: ["code"] }], cols: ["id", "code", "name", "base_unit_id", "conversion_factor", "created_at", "updated_at"] },
   { name: "inv_items", pk: ["id"], cols: ["id", "item_type", "code", "serial_number", "name", "category_id", "location_id", "unit_id", "condition", "status", "purchase_price", "salvage_value", "useful_life_months", "purchase_date", "warranty_end_date", "min_stock", "current_stock", "notes", "photo_urls", "deleted_at", "created_by", "created_at", "updated_at"] },
   { name: "inv_item_batches", pk: ["id"], cols: ["id", "item_id", "location_id", "batch_code", "expiry_date", "unit_cost", "qty_cached", "created_at", "updated_at"] },
   { name: "inv_stock_movements", pk: ["id"], appendOnly: true, cols: ["id", "item_id", "batch_id", "movement_type", "qty_delta", "from_location_id", "to_location_id", "ref_doc", "notes", "performed_by", "device_name", "created_at"] },
@@ -196,6 +201,98 @@ function rowValues(spec: TableSpec, row: Row): any[] {
     if (v !== null && spec.jsonb?.includes(c)) return JSON.stringify(v);
     return v;
   });
+}
+
+
+// Konflik natural-key seed vs data asli (port lib.mjs): seed master
+// classes/study_programs/inv_* id acak, data Supabase nama/kode/code sama
+// id beda -> upsert per-PK meledak di unique non-PK (classes_nama_key).
+// Dalam transaksi impor: quarantine rename seed bentrok, upsert sumber
+// id asli, remap FK seed->sumber, hapus seed. Idempotent.
+export interface NaturalKeyConflict { targetId: any; sourceId: any }
+export function findNaturalKeyConflicts(
+  spec: TableSpec, sourceRows: Row[], targetRows: Row[]
+): NaturalKeyConflict[] {
+  if (!spec.naturalKeys?.length) return [];
+  const pk = spec.pk[0];
+  const byTarget = new Map<string, NaturalKeyConflict>();
+  for (const src of sourceRows) {
+    for (const tgt of targetRows) {
+      if (String(tgt[pk]) === String(src[pk])) continue;
+      const hit = spec.naturalKeys.some((key) => {
+        if (key.rootOnly &&
+            (src.parent_id != null || tgt.parent_id != null ||
+             tgt.deleted_at != null)) return false;
+        return key.cols.every((c) =>
+          src[c] != null && tgt[c] != null &&
+          String(src[c]) === String(tgt[c]));
+      });
+      if (!hit) continue;
+      const prev = byTarget.get(String(tgt[pk]));
+      if (prev && String(prev.sourceId) !== String(src[pk])) {
+        throw new Error(
+          `${spec.name}: baris target ${tgt[pk]} bentrok natural-key ` +
+          `dengan dua baris sumber (${prev.sourceId} dan ${src[pk]}), ` +
+          `rekonsiliasi manual`);
+      }
+      byTarget.set(String(tgt[pk]),
+                   { targetId: tgt[pk], sourceId: src[pk] });
+    }
+  }
+  return [...byTarget.values()];
+}
+
+async function quarantineNaturalKeyConflicts(
+  client: PoolClient, spec: TableSpec, sourceRows: Row[],
+  warnings: string[]
+): Promise<NaturalKeyConflict[]> {
+  if (!spec.naturalKeys?.length || sourceRows.length === 0) return [];
+  const pk = spec.pk[0];
+  const keyCols = [...new Set(spec.naturalKeys.flatMap((k) => k.cols))];
+  const extra = spec.cols.includes("parent_id") ? ", parent_id" : "";
+  const extra2 = spec.cols.includes("deleted_at") ? ", deleted_at" : "";
+  const target = await client.query(
+    `select ${pk}, ${keyCols.join(", ")}${extra}${extra2} ` +
+    `from public.${spec.name}`);
+  const conflicts = findNaturalKeyConflicts(spec, sourceRows, target.rows);
+  for (const c of conflicts) {
+    const sets = keyCols.map((col, i) => `${col} = $${i + 2}`).join(", ");
+    await client.query(
+      `update public.${spec.name} set ${sets} where ${pk} = $1`,
+      [c.targetId, ...keyCols.map(() => `__seed_migrasi__${c.targetId}`)]);
+  }
+  if (conflicts.length) {
+    warnings.push(
+      `${spec.name}: ${conflicts.length} baris seed bentrok natural-key ` +
+      `diganti baris sumber (id sumber dipertahankan, FK di-remap)`);
+  }
+  return conflicts;
+}
+
+async function finishNaturalKeyConflicts(
+  client: PoolClient, spec: TableSpec, conflicts: NaturalKeyConflict[]
+): Promise<void> {
+  if (!conflicts.length) return;
+  const pk = spec.pk[0];
+  const refs = await client.query(
+    `select format('%I.%I', n.nspname, rel.relname) as tbl, a.attname as col
+       from pg_constraint con
+       join pg_class rel on rel.oid = con.conrelid
+       join pg_namespace n on n.oid = rel.relnamespace
+       join pg_attribute a
+         on a.attrelid = con.conrelid and a.attnum = any (con.conkey)
+      where con.contype = 'f'
+        and con.confrelid = $1::regclass`,
+    [`public.${spec.name}`]);
+  for (const c of conflicts) {
+    for (const r of refs.rows) {
+      await client.query(
+        `update ${r.tbl} set ${r.col} = $1 where ${r.col} = $2`,
+        [c.sourceId, c.targetId]);
+    }
+    await client.query(
+      `delete from public.${spec.name} where ${pk} = $1`, [c.targetId]);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -374,12 +471,15 @@ export async function runMigration(opts: { dryRun: boolean }): Promise<Migration
       if (opts.dryRun) continue;
       if (prepared.length > 0) {
         await inTxn(async () => {
+          const conflicts = await quarantineNaturalKeyConflicts(
+            client!, spec, prepared, report.warnings);
           const BATCH = 200;
           for (let i = 0; i < prepared.length; i += BATCH) {
             const chunk = prepared.slice(i, i + BATCH);
             await client!.query(buildUpsert(spec, chunk.length),
                                 chunk.flatMap((r) => rowValues(spec, r)));
           }
+          await finishNaturalKeyConflicts(client!, spec, conflicts);
         });
       }
       const target = await client!.query(

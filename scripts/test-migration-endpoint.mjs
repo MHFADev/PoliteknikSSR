@@ -80,4 +80,25 @@ ok("TABLES: urutan FK, profiles sesudah master, inv sesudah profiles", () => {
   assert.equal(names.length, 29);
 });
 
-console.log(`\n${passed}/7 test migrasi lolos`);
+ok("natural-key: seed classes nama sama id beda = konflik", () => {
+  const spec = m.TABLES.find((t) => t.name === "classes");
+  assert.deepEqual(
+    m.findNaturalKeyConflicts(spec, [{ id: "src", nama: "12" }],
+      [{ id: "seed", nama: "12" }, { id: "seed10", nama: "10" }]),
+    [{ targetId: "seed", sourceId: "src" }]);
+  assert.equal(m.findNaturalKeyConflicts(spec,
+    [{ id: "seed", nama: "12" }], [{ id: "seed", nama: "12" }]).length, 0);
+});
+ok("natural-key: study_programs bentrok kode saja + kategori root", () => {
+  const sp = m.TABLES.find((t) => t.name === "study_programs");
+  assert.equal(m.findNaturalKeyConflicts(sp,
+    [{ id: "src", nama: "Baru", kode: "D4-ANM" }],
+    [{ id: "seed", nama: "D4 Animation", kode: "D4-ANM" }]).length, 1);
+  const cat = m.TABLES.find((t) => t.name === "inv_categories");
+  assert.equal(m.findNaturalKeyConflicts(cat,
+    [{ id: "src", parent_id: "p", name: "ATK" }],
+    [{ id: "seed", parent_id: null, name: "ATK", deleted_at: null }])
+    .length, 0);
+});
+
+console.log(`\n${passed}/9 test migrasi lolos`);
