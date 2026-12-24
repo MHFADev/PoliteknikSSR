@@ -88,7 +88,7 @@ export async function middleware(request: NextRequest) {
   const role: Role = isRole(claims.role) ? claims.role : "siswa";
   const approved = claims.approved === true;
 
-  if (!claims.pc && !isProfileRoute && (isProtectedRoute || isWaitingRoute)) {
+  if (!claims.pc && !["admin","owner","root"].includes(role) && !isProfileRoute && (isProtectedRoute || isWaitingRoute)) {
     return redirectTo("/complete-profile");
   }
   if (isProfileRoute) return NextResponse.next();
