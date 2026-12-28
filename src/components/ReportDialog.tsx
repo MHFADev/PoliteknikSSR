@@ -94,7 +94,7 @@ export function ReportDialog({ open, onClose }: Props) {
           >
             <div style={s({ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "20px" })}>
               <h3 style={s({ fontSize: "18px", fontWeight: "700", color: "var(--color-deep)", display: "flex", alignItems: "center", gap: "8px", margin: "0" })}>
-                <Bug className="h-5 w-5 text-[#177e78]" />
+                <Bug className="h-5 w-5 text-[#2563eb]" />
                 Lapor
               </h3>
               <button onClick={onClose} style={s({ borderRadius: "9999px", padding: "6px", color: "var(--color-ink-subtle)", background: "none", border: "none", cursor: "pointer" })}>

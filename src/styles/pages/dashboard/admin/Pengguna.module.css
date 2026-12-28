@@ -260,8 +260,8 @@
 .dateCell{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--color-ink-muted,#475569)}
 .actionCell{width:auto;text-align:right;white-space:nowrap}
 .actionCell>span{display:inline-flex;flex-wrap:nowrap!important;justify-content:flex-end}
-.avatar{background:var(--color-teal-bg,#e6f7f6);color:var(--color-teal-dark,#0f766e)}
-.selfTag{background:var(--color-teal,#177e78)}
+.avatar{background:var(--color-teal-bg,#dbeafe);color:var(--color-teal-dark,#1d4ed8)}
+.selfTag{background:var(--color-teal,#2563eb)}
 .table td:nth-child(2){white-space:nowrap}
 
 /* ── Kartu pengguna HP kompak (<=820px) ──
@@ -329,7 +329,7 @@
     flex: 1; width: 100%; min-height: 44px;
     justify-content: center; padding: 0 12px;
     border-color: rgba(23, 126, 120, 0.45);
-    color: var(--color-teal-dark, #0f766e);
+    color: var(--color-teal-dark, #1d4ed8);
     font-size: 13.5px; font-weight: 700;
   }
 }

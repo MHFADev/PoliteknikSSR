@@ -40,14 +40,14 @@
 }
 
 /* Warna fill */
-.progressFillSky { background: #177e78; }
+.progressFillSky { background: #2563eb; }
 .progressFillLeaf { background: #22C55E; }
 .progressFillSun { background: #FBBF24; }
-.progressFillTeal { background: #2BA8A2; }
+.progressFillTeal { background: #3b82f6; }
 .progressFillGold { background: #FFD23F; }
 
 /* Warna track */
-.progressTrackSky { background: #e6f7f6; }
+.progressTrackSky { background: #dbeafe; }
 .progressTrackLeaf { background: #DCFCE7; }
 .progressTrackSun { background: #FEF3C7; }
 .progressTrackTeal { background: #E8F6F5; }

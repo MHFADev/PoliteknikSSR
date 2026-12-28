@@ -34,8 +34,8 @@
   font-weight: 500;
 }
 .gpsLoading {
-  background: #e6f7f6;
-  color: #0f766e;
+  background: #dbeafe;
+  color: #1d4ed8;
 }
 .gpsSuccess {
   background: #DCFCE7;
@@ -86,6 +86,6 @@
   }
 }
 /* === UIUX rapih 2026-12-23 === */
-.gpsSuccess{color:#166534}.gpsError{color:#b91c1c}.gpsWarning{color:#92400e}.gpsLoading{color:#0f766e}
+.gpsSuccess{color:#166534}.gpsError{color:#b91c1c}.gpsWarning{color:#92400e}.gpsLoading{color:#1d4ed8}
 .gpsBanner{flex-wrap:wrap;font-size:.875rem}
 @media(max-width:768px){.pageHeader p{font-size:.875rem}.pageHeader h1{font-size:1.25rem}}

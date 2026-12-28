@@ -403,3 +403,5 @@
 - Kartu pengguna HP kompak: badge role+status+hak sebaris wrap, daftar hak expand, aksi bawah 44px; pending approvals rapat.
 - Sapu overflow/typography/target 44px halaman siswa/pembimbing/admin.
 - Verifikasi: tsc bersih, build hijau, demo login owner/siswa/pembimbing screenshot 360/375 overflow 0. Belum: HP fisik Hilmi.
+
+- Palet dikembalikan ke biru bawaan #2563eb/#1d4ed8/#dbeafe (teal dibatalkan), warna status presensi tetap.

@@ -84,8 +84,8 @@
 }
 
 .formInput:focus {
-  border-color: #177e78;
-  box-shadow: 0 0 0 3px rgba(23,126,120, 0.15);
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37,99,235, 0.15);
 }
 
 /* Select dropdown */
@@ -107,8 +107,8 @@
 }
 
 .selectInput:focus {
-  border-color: #177e78;
-  box-shadow: 0 0 0 3px rgba(23,126,120, 0.15);
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37,99,235, 0.15);
 }
 
 /* Input number */
@@ -127,8 +127,8 @@
 }
 
 .numberInput:focus {
-  border-color: #177e78;
-  box-shadow: 0 0 0 3px rgba(23,126,120, 0.15);
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37,99,235, 0.15);
 }
 
 /* Input date */
@@ -147,8 +147,8 @@
 }
 
 .dateInput:focus {
-  border-color: #177e78;
-  box-shadow: 0 0 0 3px rgba(23,126,120, 0.15);
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37,99,235, 0.15);
 }
 
 /* Container tombol aksi (submit) */
@@ -214,7 +214,7 @@
 
 /* Toggle ON */
 .toggleActive {
-  background: #177e78;
+  background: #2563eb;
 }
 
 /* Toggle OFF */

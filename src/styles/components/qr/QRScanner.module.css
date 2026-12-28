@@ -29,7 +29,7 @@
   position: absolute;
   inset: 1.5rem;
   border-radius: 0.75rem;
-  border: 2px solid #0f766e;
+  border: 2px solid #1d4ed8;
 }
 
 /* Sudut-sudut viewfinder */
@@ -37,7 +37,7 @@
   position: absolute;
   height: 1.5rem;
   width: 1.5rem;
-  border-color: #2ba8a2;
+  border-color: #3b82f6;
 }
 
 .viewfinderCorner:nth-child(1) {
@@ -76,7 +76,7 @@
   right: 0;
   top: 0;
   height: 2px;
-  background: #2ba8a2;
+  background: #3b82f6;
   animation: scanMove 2s ease-in-out infinite;
 }
 
@@ -138,7 +138,7 @@
 
 /* Ikon izin kamera (ShieldCheck) — warna biru */
 .permissionIcon {
-  color: #177e78 !important;
+  color: #2563eb !important;
   animation: pulsePermission 1.8s ease-in-out infinite;
 }
 
@@ -160,7 +160,7 @@
   height: 2.25rem;
   border-radius: 9999px;
   border: 2px solid var(--color-outline, #d1d5db);
-  border-top-color: #2ba8a2;
+  border-top-color: #3b82f6;
   animation: spin 0.8s linear infinite;
 }
 

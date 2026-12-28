@@ -109,7 +109,7 @@
   align-items: center;
   gap: 0.5rem;
   font-size: 0.875rem;
-  color: #2BA8A2;
+  color: #3b82f6;
   text-decoration: none;
   transition: color 0.15s;
 }
@@ -133,7 +133,7 @@
 }
 
 .noteInput:focus {
-  border-color: #2BA8A2;
+  border-color: #3b82f6;
 }
 
 /* Grup tombol aksi (Tolak / Setujui) */
@@ -166,4 +166,4 @@
 .requestItem{background:var(--bg-card,#fff);border:1px solid var(--color-outline,#e2e8f0);border-radius:12px}
 .requestInfo{min-width:0}.requestName{overflow-wrap:anywhere}
 .actionBtns{flex-wrap:wrap;gap:.5rem}.actionBtns button{min-height:48px;flex:1 1 140px}
-.proofLink{display:inline-flex;align-items:center;min-height:44px;color:#177e78;font-weight:600}
+.proofLink{display:inline-flex;align-items:center;min-height:44px;color:#2563eb;font-weight:600}

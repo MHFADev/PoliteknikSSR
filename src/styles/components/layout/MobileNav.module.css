@@ -45,8 +45,8 @@
   height: 36px;
   border-radius: 50%;
   border: none;
-  background: var(--accent, #e6f7f6);
-  color: var(--accent-foreground, #0f766e);
+  background: var(--accent, #dbeafe);
+  color: var(--accent-foreground, #1d4ed8);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -54,7 +54,7 @@
   transition: background 0.15s, color 0.15s;
 }
 .aboutBtn:hover {
-  background: var(--primary, #177e78);
+  background: var(--primary, #2563eb);
   color: var(--primary-foreground, #fff);
 }
 
@@ -66,8 +66,8 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: var(--accent, #e6f7f6);
-  color: var(--accent-foreground, #0f766e);
+  background: var(--accent, #dbeafe);
+  color: var(--accent-foreground, #1d4ed8);
   transition: background 0.15s, color 0.15s;
   font-weight: 700;
   font-size: 14px;
@@ -118,7 +118,7 @@
   color: var(--color-ink-muted, #475569);
   transition: background 0.15s;
 }
-.dropdownItem:hover { background: var(--accent, #e6f7f6); color: var(--accent-foreground, #0f766e); }
+.dropdownItem:hover { background: var(--accent, #dbeafe); color: var(--accent-foreground, #1d4ed8); }
 
 .dropdownDivider {
   height: 1px;
@@ -174,7 +174,7 @@
   flex: 1;
 }
 .navItemActive {
-  color: var(--accent-foreground, #0f766e);
+  color: var(--accent-foreground, #1d4ed8);
 }
 
 .navIcon {
@@ -182,7 +182,7 @@
   height: 22px;
 }
 .navIconActive {
-  color: var(--accent-foreground, #0f766e);
+  color: var(--accent-foreground, #1d4ed8);
 }
 .navIconWrap {
   position: relative;
@@ -214,7 +214,7 @@
   line-height: 1.1;
 }
 .navLabelActive {
-  color: var(--accent-foreground, #0f766e);
+  color: var(--accent-foreground, #1d4ed8);
   font-weight: 600;
 }
 
@@ -260,10 +260,10 @@
   text-decoration: none;
   transition: background 0.15s;
 }
-.moreItem:hover { background: var(--accent, #e6f7f6); color: var(--accent-foreground, #0f766e); }
+.moreItem:hover { background: var(--accent, #dbeafe); color: var(--accent-foreground, #1d4ed8); }
 .moreItemActive {
-  background: var(--accent, #e6f7f6);
-  color: var(--accent-foreground, #0f766e);
+  background: var(--accent, #dbeafe);
+  color: var(--accent-foreground, #1d4ed8);
   font-weight: 600;
 }
 
@@ -283,7 +283,7 @@
   color: var(--color-ink-subtle, #94A3B8);
   cursor: pointer;
 }
-.moreClose:hover { background: var(--accent, #e6f7f6); color: var(--accent-foreground, #0f766e); }
+.moreClose:hover { background: var(--accent, #dbeafe); color: var(--accent-foreground, #1d4ed8); }
 /* ── Rombak UI/UX: target sentuh >=44px, label terbaca, safe-area ── */
 .topHeader { height: calc(var(--mobile-header-h, 56px) + var(--safe-top, 0px)); padding-top: var(--safe-top, 0px); z-index: var(--z-nav, 30); }
 .headerTitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -294,7 +294,7 @@
 .dropdownItem, .logoutItem { min-height: var(--touch-min, 44px); display: flex; align-items: center; }
 .bottomNav { height: calc(var(--mobile-nav-h, 64px) + var(--safe-bottom, 0px)); padding-bottom: var(--safe-bottom, 0px); z-index: var(--z-nav, 30); backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%); }
 .navItem { min-height: 52px; justify-content: center; border-radius: var(--radius, 10px); color: var(--color-ink-muted, #475569); }
-.navItemActive { color: var(--accent-foreground, #0f766e); background: var(--accent, #e6f7f6); }
+.navItemActive { color: var(--accent-foreground, #1d4ed8); background: var(--accent, #dbeafe); }
 .moreWrapper > .navItem { width: 100%; }
 @media (min-width: 640px) { .topHeader { padding-left: 16px; padding-right: 16px; } }
 .navLabel { font-size: 12px; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

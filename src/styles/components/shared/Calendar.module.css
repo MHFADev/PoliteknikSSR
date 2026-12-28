@@ -65,7 +65,7 @@
 
 /* Hover state tombol navigasi */
 .navButton:hover {
-  background-color: rgba(23,126,120, 0.1);
+  background-color: rgba(37,99,235, 0.1);
 }
 
 /* Ukuran ikon navigasi */
@@ -90,7 +90,7 @@
   font-size: 1.125rem; /* text-lg */
   line-height: 1.75rem;
   font-weight: 700; /* font-bold */
-  color: #177e78; /*ini buat judul bulan*/
+  color: #2563eb; /*ini buat judul bulan*/
 }
 
 @media (min-width: 640px) {
@@ -134,8 +134,8 @@
   text-align: center;
   font-size: 0.6875rem; /* text-xs */
   font-weight: 700;
-  color: #177e78;
-  background-color: rgba(23,126,120, 0.1);
+  color: #2563eb;
+  background-color: rgba(37,99,235, 0.1);
 }
 
 @media (min-width: 640px) {
@@ -200,7 +200,7 @@
 
 /* Hover state untuk sel tanggal — border teal dan shadow */
 .cell:hover {
-  border-color: var(--color-teal-light, #5cc5c0);
+  border-color: var(--color-teal-light, #60a5fa);
   box-shadow: var(--shadow-flip7-card, 0 2px 8px rgba(0, 0, 0, 0.08));
 }
 
@@ -298,7 +298,7 @@
 /* className="bg-gold text-teal-dark shadow-flip7-gold-glow" */
 .dayNumberToday {
   background-color: var(--color-gold, #e6b800);
-  color: var(--color-teal-dark, #1e7a75);
+  color: var(--color-teal-dark, #1d4ed8);
   box-shadow: var(--shadow-flip7-gold-glow, 0 0 8px rgba(230, 184, 0, 0.3));
 }
 
@@ -383,9 +383,9 @@
 /* Badge untuk event biasa — teal background */
 /* className="bg-teal text-white shadow-flip7-teal-glow" */
 .eventDefault {
-  background-color: var(--color-teal, #2ba8a2);
+  background-color: var(--color-teal, #3b82f6);
   color: #ffffff;
-  box-shadow: var(--shadow-flip7-teal-glow, 0 0 8px rgba(43, 168, 162, 0.3));
+  box-shadow: var(--shadow-flip7-teal-glow, 0 0 8px rgba(37, 99, 235, 0.3));
 }
 
 /* ===== LEGENDA ===== */
@@ -398,7 +398,7 @@
   align-items: center;
   gap: 0.5rem; /* gap-2 */
   padding: 0.5rem; /* p-2 */
-  background-color: var(--color-teal-bg, #e6f7f6);
+  background-color: var(--color-teal-bg, #dbeafe);
   border-radius: var(--radius-flip7-lg, 0.75rem);
 }
 
@@ -436,7 +436,7 @@
 /* className="text-xs sm:text-sm text-teal-dark font-medium" */
 .legendText {
   font-size: 12px; /* text-xs */
-  color: var(--color-teal-dark, #1e7a75);
+  color: var(--color-teal-dark, #1d4ed8);
   font-weight: 500; /* font-medium */
 }
 
@@ -515,8 +515,8 @@
   .dayCell { align-items: flex-start; text-align: left; padding: 7px 8px; }
 }
 .dayCell:hover { border-color: var(--input-border, #8fa3ba); }
-.dayCellToday { border-color: #177e78; background: var(--color-teal-bg, #e6f7f6); }
-.dayCellSelected { box-shadow: inset 0 0 0 2px #177e78; }
+.dayCellToday { border-color: #2563eb; background: var(--color-teal-bg, #dbeafe); }
+.dayCellSelected { box-shadow: inset 0 0 0 2px #2563eb; }
 .dayNumber {
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 28px; height: 28px; padding: 0 5px; border-radius: 999px;
@@ -524,7 +524,7 @@
   font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
 }
 @media (min-width: 640px) { .dayNumber { font-size: 14.5px; } }
-.dayNumberToday { background: #177e78; color: #fff; font-weight: 750; }
+.dayNumberToday { background: #2563eb; color: #fff; font-weight: 750; }
 .statusLine { display: flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; }
 .statusDot { width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0; }
 .statusLabel { font-size: 11.5px; font-weight: 600; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -559,8 +559,8 @@
   .legend { display: flex; flex-wrap: wrap; gap: 8px 20px; }
 }
 .legendItem { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
-.legendToday { width: 15px; height: 15px; border-radius: 999px; background: #177e78; display: inline-block; flex-shrink: 0; }
-.legendSelected { width: 15px; height: 15px; border-radius: 4px; box-shadow: inset 0 0 0 2px #177e78; display: inline-block; background: var(--card, #fff); flex-shrink: 0; }
+.legendToday { width: 15px; height: 15px; border-radius: 999px; background: #2563eb; display: inline-block; flex-shrink: 0; }
+.legendSelected { width: 15px; height: 15px; border-radius: 4px; box-shadow: inset 0 0 0 2px #2563eb; display: inline-block; background: var(--card, #fff); flex-shrink: 0; }
 .agenda { margin-top: 16px; border-top: 1px solid var(--border, #e2e8f0); padding-top: 14px; }
 .agendaTitle {
   font-size: 15.5px; font-weight: 750; letter-spacing: -0.01em;

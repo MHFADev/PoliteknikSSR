@@ -34,7 +34,7 @@
 }
 
 .stepCompleted:not(:last-child)::after {
-  background: #2BA8A2;
+  background: #3b82f6;
 }
 
 .stepCircle {
@@ -53,15 +53,15 @@
 }
 
 .stepActive .stepCircle {
-  background: #2BA8A2;
+  background: #3b82f6;
   color: #fff;
-  border-color: #2BA8A2;
+  border-color: #3b82f6;
 }
 
 .stepCompleted .stepCircle {
-  background: #2BA8A2;
+  background: #3b82f6;
   color: #fff;
-  border-color: #2BA8A2;
+  border-color: #3b82f6;
 }
 
 .stepCheck {
@@ -76,12 +76,12 @@
 }
 
 .stepActive .stepLabel {
-  color: #2BA8A2;
+  color: #3b82f6;
   font-weight: 600;
 }
 
 .stepCompleted .stepLabel {
-  color: #2BA8A2;
+  color: #3b82f6;
 }
 
 /* ─── Step Content ────────────────────── */
@@ -166,8 +166,8 @@
 }
 
 .inputBase:focus {
-  border-color: #2BA8A2;
-  box-shadow: 0 0 0 3px rgba(43, 168, 162, 0.1);
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
 }
 
 .textareaBase {
@@ -206,14 +206,14 @@
 }
 
 .radioItem:hover {
-  border-color: #2BA8A2;
-  background: rgba(43, 168, 162, 0.05);
+  border-color: #3b82f6;
+  background: rgba(37, 99, 235, 0.05);
 }
 
 .radioActive {
-  border-color: #2BA8A2;
-  background: rgba(43, 168, 162, 0.1);
-  color: #2BA8A2;
+  border-color: #3b82f6;
+  background: rgba(37, 99, 235, 0.1);
+  color: #3b82f6;
   font-weight: 600;
 }
 
@@ -273,8 +273,8 @@
 }
 
 .dropdownActive {
-  background: rgba(43, 168, 162, 0.1);
-  color: #2BA8A2;
+  background: rgba(37, 99, 235, 0.1);
+  color: #3b82f6;
   font-weight: 500;
 }
 
@@ -389,6 +389,6 @@
 .radioItem{min-height:44px}.radioItem:has(.radioInput:focus-visible){outline:3px solid var(--ring,#2563eb);outline-offset:2px}
 .dropdownToggle{min-width:44px;min-height:44px}.dropdownItem{min-height:44px;display:flex;align-items:center}
 .dropdown{z-index:var(--z-sheet,40);background:var(--bg-card,#fff);color:var(--color-ink,#0f172a)}
-.stepLabel{font-size:.75rem;color:var(--color-ink-muted,#475569)}.stepActive .stepLabel{color:#177e78}
+.stepLabel{font-size:.75rem;color:var(--color-ink-muted,#475569)}.stepActive .stepLabel{color:#2563eb}
 .errorText{color:#b91c1c}.successText{color:#166534}.label{font-size:.875rem}
 @media(max-width:640px){.inputHalfGrid{grid-template-columns:1fr}.stepLabel{font-size:.6875rem}}

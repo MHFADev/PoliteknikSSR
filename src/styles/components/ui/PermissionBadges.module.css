@@ -1,13 +1,13 @@
 .wrap{display:flex;flex-direction:column;gap:5px;max-width:100%;min-width:0}
 .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.pill{display:inline-flex;align-items:center;gap:5px;background:var(--color-teal-bg,#e6f7f6);color:var(--color-teal-dark,#0f766e);border:1px solid rgba(23,126,120,.35);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:5px;background:var(--color-teal-bg,#dbeafe);color:var(--color-teal-dark,#1d4ed8);border:1px solid rgba(37,99,235,.35);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap}
 .pillEmpty{background:var(--bg-muted,#f4f6fb);color:var(--color-ink-muted,#475569);border-color:var(--color-outline,#e2e8f0)}
 .source{font-size:12px;font-weight:650;color:var(--color-ink-muted,#475569);white-space:nowrap}
-.sourceCustom{color:var(--color-teal-dark,#0f766e)}
+.sourceCustom{color:var(--color-teal-dark,#1d4ed8)}
 .list{font-size:12.5px;line-height:1.5;color:var(--color-ink-muted,#475569);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .listOpen{-webkit-line-clamp:unset}
-.more{align-self:flex-start;min-height:32px;padding:2px 0;border:0;background:transparent;color:var(--color-teal-dark,#0f766e);font-size:12.5px;font-weight:700;cursor:pointer}
-.more:focus-visible{outline:3px solid var(--color-teal-light,#3cc4bd);outline-offset:2px;border-radius:6px}
+.more{align-self:flex-start;min-height:32px;padding:2px 0;border:0;background:transparent;color:var(--color-teal-dark,#1d4ed8);font-size:12.5px;font-weight:700;cursor:pointer}
+.more:focus-visible{outline:3px solid var(--color-teal-light,#60a5fa);outline-offset:2px;border-radius:6px}
 
 /* Label pendek khusus HP; desktop pakai label penuh. */
 .labelShort{display:none}
@@ -33,9 +33,9 @@
   .more{
     order:3;flex:1 1 118px;min-height:44px;padding:0 12px;
     display:inline-flex;align-items:center;justify-content:center;
-    border:1px solid rgba(23,126,120,.45);border-radius:10px;
-    background:transparent;color:var(--color-teal-dark,#0f766e);
+    border:1px solid rgba(37,99,235,.45);border-radius:10px;
+    background:transparent;color:var(--color-teal-dark,#1d4ed8);
     font-size:13.5px;font-weight:700;white-space:nowrap;
   }
-  .more:active{background:var(--color-teal-bg,#e6f7f6)}
+  .more:active{background:var(--color-teal-bg,#dbeafe)}
 }

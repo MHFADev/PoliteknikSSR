@@ -95,7 +95,7 @@ export function CardHeader({ title, subtitle, action, icon }: CardHeaderProps) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
       <div className="flex min-w-0 items-start gap-3">
-        {icon && <div className="shrink-0 text-[#177e78]">{icon}</div>}
+        {icon && <div className="shrink-0 text-[#2563eb]">{icon}</div>}
         <div>
           {title && (
             <h3 className="font-display text-lg font-semibold text-ink">
@@ -141,7 +141,7 @@ export function LessonCard({
       className={cn(
         "rounded-skylearn-xl border border-outline p-5 transition-all cursor-pointer",
         !locked &&
-          "hover:shadow-[0_12px_32px_rgba(23,126,120,0.15)] hover:border-[#177e78] hover:-translate-y-1",
+          "hover:shadow-[0_12px_32px_rgba(37,99,235,0.15)] hover:border-[#2563eb] hover:-translate-y-1",
         locked && "opacity-60 cursor-not-allowed",
         styles.lessonCard /* 🔥 bg dari CSS Module biar ngikut dark mode */,
         className,
@@ -151,7 +151,7 @@ export function LessonCard({
         <div
           className={cn(
             "w-16 h-16 rounded-skylearn-lg flex items-center justify-center text-3xl",
-            locked ? "text-sun" : "text-[#177e78]",
+            locked ? "text-sun" : "text-[#2563eb]",
           )}
         >
           {icon}

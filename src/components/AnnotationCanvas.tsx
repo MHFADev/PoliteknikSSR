@@ -280,7 +280,7 @@ export function AnnotationCanvas({ width, height, onSave, pdfBackgroundUrl }: Pr
           Bersihkan
         </button>
         <button onClick={handleSave}
-          className="min-h-[44px] text-xs px-3 py-1 rounded bg-[#177e78] text-white font-medium hover:bg-[#0f766e] transition-colors">
+          className="min-h-[44px] text-xs px-3 py-1 rounded bg-[#2563eb] text-white font-medium hover:bg-[#1d4ed8] transition-colors">
           Simpan
         </button>
       </div>

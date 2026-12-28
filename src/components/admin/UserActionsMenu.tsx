@@ -47,7 +47,7 @@ const ROLE_LABEL: Record<string, string> = {
   root: "Root",
 };
 const ROLE_DOT: Record<string, string> = {
-  siswa: "#177e78",
+  siswa: "#2563eb",
   pembimbing: "#15803d",
   admin: "#dc2626",
   owner: "#ea580c",

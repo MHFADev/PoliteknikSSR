@@ -77,10 +77,10 @@
   gap: 4px;
   font-size: 0.75rem;
   font-weight: 700;
-  color: var(--accent-foreground, #0f766e);
+  color: var(--accent-foreground, #1d4ed8);
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  background: var(--accent, #e6f7f6);
+  background: var(--accent, #dbeafe);
   padding: 3px 8px;
   border-radius: 6px;
   margin-bottom: 12px;
@@ -117,7 +117,7 @@
   height: 52px;
   border-radius: 50%;
   object-fit: cover;
-  border: 2px solid var(--accent, #e6f7f6);
+  border: 2px solid var(--accent, #dbeafe);
 }
 
 .devInfo {
@@ -145,7 +145,7 @@
   margin-top: 4px;
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--accent-foreground, #0f766e);
+  color: var(--accent-foreground, #1d4ed8);
   text-decoration: none;
   min-height: var(--touch-min, 44px);
   align-items: center;

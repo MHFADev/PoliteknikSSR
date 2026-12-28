@@ -65,8 +65,8 @@
   align-items: center;
   justify-content: center;
   border-radius: 0.5rem;
-  background: rgba(23,126,120,0.1);
-  color: #177e78;
+  background: rgba(37,99,235,0.1);
+  color: #2563eb;
   margin-top: 0.125rem;
 }
 
@@ -128,7 +128,7 @@
 }
 
 .formInput:focus {
-  border-color: #2BA8A2;
+  border-color: #3b82f6;
 }
 
 .formTextarea {
@@ -144,7 +144,7 @@
 }
 
 .formTextarea:focus {
-  border-color: #2BA8A2;
+  border-color: #3b82f6;
 }
 
 .formError {
@@ -197,7 +197,7 @@
 .formInput,.formTextarea{min-height:48px;font-size:16px;border:1px solid var(--input-border,#8fa3ba);border-radius:10px;background:var(--bg-card,#fff);color:var(--color-ink,#0f172a)}
 .formError{color:#b91c1c;font-size:.875rem}
 .checkboxLabel,.programCheckbox{min-height:44px;display:flex;align-items:center;gap:.5rem}
-.checkboxLabel input,.programCheckbox input{width:20px;height:20px;accent-color:#177e78;flex-shrink:0}
+.checkboxLabel input,.programCheckbox input{width:20px;height:20px;accent-color:#2563eb;flex-shrink:0}
 .announcementItem{min-width:0}.announcementContent{min-width:0;overflow-wrap:anywhere}
 .emptyState{color:var(--color-ink-muted,#475569);font-size:.875rem}
 @media(max-width:640px){.pageHeader{flex-direction:column;align-items:stretch}}

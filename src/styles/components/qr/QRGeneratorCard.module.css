@@ -13,8 +13,8 @@
 /* Gambar QR */
 .qrImage {
   border-radius: 0.75rem;
-  border: 1px solid #177e78;
-  box-shadow: 0 4px 24px rgba(23,126,120,.35);
+  border: 1px solid #2563eb;
+  box-shadow: 0 4px 24px rgba(37,99,235,.35);
 }
 
 /* Placeholder saat QR belum digenerate */
@@ -25,7 +25,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 0.75rem;
-  border: 1px dashed #0f766e;
+  border: 1px dashed #1d4ed8;
   font-size: 0.875rem;
   color: var(--color-ink-muted, #94a3b8);
   text-align: center;

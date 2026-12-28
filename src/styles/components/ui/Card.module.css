@@ -60,7 +60,7 @@
 }
 .headerIcon {
   flex-shrink: 0;
-  color: #177e78;
+  color: #2563eb;
 }
 .headerTitle {
   font-family: var(--font-jakarta), sans-serif;
@@ -85,7 +85,7 @@
 }
 .lessonCard:hover {
   box-shadow: var(--shadow-md);
-  border-color: #177e78;
+  border-color: #2563eb;
   transform: translateY(-2px);
 }
 .lessonCardLocked {
@@ -112,8 +112,8 @@
   color: var(--color-gold-dark, #fbbf24);
 }
 .lessonIconActive {
-  background: var(--color-teal-bg, #e6f7f6);
-  color: #0f766e;
+  background: var(--color-teal-bg, #dbeafe);
+  color: #1d4ed8;
 }
 
 .lessonTitle {

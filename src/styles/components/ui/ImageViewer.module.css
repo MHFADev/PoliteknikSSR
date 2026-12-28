@@ -49,7 +49,7 @@
   align-items: center;
   gap: 0.375rem;
   font-size: 0.875rem;
-  color: #2BA8A2;
+  color: #3b82f6;
   text-decoration: none;
 }
 .fileLink:hover {
@@ -169,7 +169,7 @@
 }
 /* Rombak: target sentuh, safe-area, affordance sentuh */
 .thumbOverlay { opacity: 1; align-items: flex-end; justify-content: flex-start; padding: 8px; background: linear-gradient(transparent 55%, rgba(15,23,42,0.55)); }
-.fileLink { min-height: 44px; color: #0f766e; font-weight: 600; }
+.fileLink { min-height: 44px; color: #1d4ed8; font-weight: 600; }
 .overlay { z-index: var(--z-modal, 50); }
 .closeBtn { top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px; }
 .image { max-height: 85dvh; }

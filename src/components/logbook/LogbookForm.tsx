@@ -164,7 +164,7 @@ export function LogbookForm({ userId, existingContent, existingPhotoUrl }: { use
             <CheckCircle2 className="h-4 w-4" /> Kegiatan tersimpan.
           </motion.div>
         )}
-        <Button type="submit" isLoading={isSubmitting || isCompressing} className="w-full bg-[#177e78] hover:bg-[#0f766e] text-white h-14 rounded-skylearn-lg text-lg">
+        <Button type="submit" isLoading={isSubmitting || isCompressing} className="w-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white h-14 rounded-skylearn-lg text-lg">
           Simpan Kegiatan
         </Button>
       </form>

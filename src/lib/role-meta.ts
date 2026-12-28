@@ -1,6 +1,6 @@
 export type AppRole = "siswa" | "pembimbing" | "admin" | "owner" | "root";
 export const ROLE_META: Record<AppRole, { label: string; color: string; bg: string }> = {
-  siswa: { label: "Siswa", color: "#0F766E", bg: "#E6F7F6" },
+  siswa: { label: "Siswa", color: "#1d4ed8", bg: "#dbeafe" },
   pembimbing: { label: "Pembimbing", color: "#0369A1", bg: "#F0F9FF" },
   admin: { label: "Admin", color: "#B45309", bg: "#FFFBEB" },
   owner: { label: "Owner", color: "#6D28D9", bg: "#F5F3FF" },

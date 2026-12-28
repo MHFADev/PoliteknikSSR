@@ -25,7 +25,7 @@ export function RouteProgressBar() {
     >
       <div className="h-full w-full overflow-hidden">
         <div
-          className="h-full w-1/3 rounded-full bg-gradient-to-r from-[#177e78] via-[#0f766e] to-[#3cc4bd] animate-loading-bar"
+          className="h-full w-1/3 rounded-full bg-gradient-to-r from-[#2563eb] via-[#1d4ed8] to-[#60a5fa] animate-loading-bar"
         />
       </div>
     </div>

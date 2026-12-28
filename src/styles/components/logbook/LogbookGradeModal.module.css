@@ -82,7 +82,7 @@
 .gradeSlider {
   margin-top: 0.5rem;
   width: 100%;
-  accent-color: #177e78;
+  accent-color: #2563eb;
 }
 
 /* Angka nilai ditampilkan besar */
@@ -91,7 +91,7 @@
   font-family: var(--font-jakarta), sans-serif;
   font-size: 1.5rem;
   font-weight: 600;
-  color: #177e78;
+  color: #2563eb;
   margin-top: 0.25rem;
 }
 
@@ -110,7 +110,7 @@
 }
 
 .feedbackInput:focus {
-  border-color: #177e78;
+  border-color: #2563eb;
 }
 
 /* Tombol simpan penilaian */
@@ -118,7 +118,7 @@
   width: 100%;
   height: 3rem;
   border-radius: 0.75rem;
-  background: #177e78;
+  background: #2563eb;
   color: #fff;
   border: none;
   font-weight: 500;
@@ -127,7 +127,7 @@
 }
 
 .saveBtn:hover {
-  background: #0f766e;
+  background: #1d4ed8;
 }
 
 /* ----- Responsive ----- */

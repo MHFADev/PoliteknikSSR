@@ -57,8 +57,8 @@
   align-items: center;
   justify-content: center;
   border-radius: 0.5rem;
-  background: rgba(43,168,162,0.1);
-  color: #2BA8A2;
+  background: rgba(37,99,235,0.1);
+  color: #3b82f6;
   margin-top: 0.125rem;
 }
 
@@ -102,7 +102,7 @@
 }
 
 .formInput:focus {
-  border-color: #2BA8A2;
+  border-color: #3b82f6;
 }
 
 .formError {

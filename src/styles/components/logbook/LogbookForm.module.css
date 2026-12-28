@@ -20,8 +20,8 @@
 }
 
 .textArea:focus {
-  border-color: #177e78;
-  box-shadow: 0 0 0 2px rgba(23,126,120, 0.2);
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37,99,235, 0.2);
 }
 
 /* Bagian upload foto */
@@ -83,8 +83,8 @@
 }
 
 .uploadPlaceholder:hover {
-  border-color: rgba(23,126,120, 0.5);
-  background: rgba(23,126,120, 0.05);
+  border-color: rgba(37,99,235, 0.5);
+  background: rgba(37,99,235, 0.05);
 }
 
 /* Ikon upload */

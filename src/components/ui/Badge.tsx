@@ -32,7 +32,7 @@ const skylearnToneClasses: Record<SkylearnTone, string> = {
   success: "bg-green-100 text-green-800",
   warning: "bg-amber-100 text-amber-800",
   danger: "bg-red-100 text-red-800",
-  sky: "bg-[#e6f7f6] text-[#0f766e]",
+  sky: "bg-[#dbeafe] text-[#1d4ed8]",
   leaf: "bg-emerald-100 text-emerald-800",
   sun: "bg-amber-100 text-amber-800",
   berry: "bg-purple-100 text-purple-800",

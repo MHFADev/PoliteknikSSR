@@ -26,9 +26,9 @@
 
 /* Tombol aktif (terpilih) */
 .typeBtnActive {
-  border-color: #177e78;
-  background: rgba(23,126,120, 0.1);
-  color: #177e78;
+  border-color: #2563eb;
+  background: rgba(37,99,235, 0.1);
+  color: #2563eb;
 }
 
 /* Tombol non-aktif */
@@ -64,7 +64,7 @@
 }
 
 .inputBase:focus {
-  border-color: #177e78;
+  border-color: #2563eb;
 }
 
 /* Textarea alasan */
@@ -84,7 +84,7 @@
 }
 
 .textArea:focus {
-  border-color: #177e78;
+  border-color: #2563eb;
 }
 
 /* Area upload file */
@@ -117,10 +117,10 @@
   align-items: center;
   gap: 0.5rem;
   border-radius: 0.75rem;
-  background: var(--color-teal-bg, rgba(43, 168, 162, 0.1));
+  background: var(--color-teal-bg, rgba(37, 99, 235, 0.1));
   padding: 0.5rem 0.75rem;
   font-size: 0.875rem;
-  color: var(--color-teal, #2ba8a2);
+  color: var(--color-teal, #3b82f6);
 }
 
 /* ----- Responsive ----- */

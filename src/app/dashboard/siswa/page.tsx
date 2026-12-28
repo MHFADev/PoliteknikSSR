@@ -148,7 +148,7 @@ export default async function SiswaOverviewPage() {
       {/* ─── Reminder Banner ─────────────────────────────────── */}
       {!todayEntry && (
         <div className={styles.reminderBanner} data-tour="dash-reminder">
-          <NotebookPen className="h-5 w-5 text-[#177e78] shrink-0" />
+          <NotebookPen className="h-5 w-5 text-[#2563eb] shrink-0" />
           <div className="min-w-0 flex-1">
             <h3>Jangan Lupa Isi Kegiatan Hari Ini!</h3>
             <p>Catat kegiatan PKL kamu sebelum batas waktu.</p>
@@ -194,7 +194,7 @@ export default async function SiswaOverviewPage() {
             ? "1px solid #86EFAC"
             : "1px solid #FCD34D",
         }}>
-          <span style={{ color: todayRecord.status === "hadir" ? "#0F766E" : "#4B5563", display: "inline-flex" }}><StatusIcon status={todayRecord.status} className="h-6 w-6" /></span>
+          <span style={{ color: todayRecord.status === "hadir" ? "#1d4ed8" : "#4B5563", display: "inline-flex" }}><StatusIcon status={todayRecord.status} className="h-6 w-6" /></span>
           <div className="min-w-0 flex-1">
             <h3 style={{
               color: todayRecord.status === "hadir" ? "#16A34A" : "#D97706",

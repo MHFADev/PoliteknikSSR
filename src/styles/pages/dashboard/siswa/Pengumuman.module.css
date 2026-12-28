@@ -55,8 +55,8 @@
   align-items: center;
   justify-content: center;
   border-radius: 12px;
-  background: var(--color-teal-bg, #e6f7f6);
-  color: #177e78;
+  background: var(--color-teal-bg, #dbeafe);
+  color: #2563eb;
 }
 
 .announcementContent {

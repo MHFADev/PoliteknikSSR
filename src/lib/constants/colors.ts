@@ -52,8 +52,8 @@ export const COLORS = {
 
   // Flip7 Design System
   teal: {
-    DEFAULT: "#2BA8A2",
-    light: "#3CC4BD",
+    DEFAULT: "#3b82f6",
+    light: "#60a5fa",
     dark: "#1E8C86",
     bg: "#E8F6F5",
   },

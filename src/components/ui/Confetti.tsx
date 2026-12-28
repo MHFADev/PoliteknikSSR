@@ -6,12 +6,12 @@ import { cn } from "@/lib/utils";
 import styles from "@/styles/components/ui/Confetti.module.css";
 
 const CONFETTI_COLORS = [
-  "#3CC4BD", // teal
+  "#60a5fa", // teal
   "#FBBF24", // sun
   "#22C55E", // leaf
   "#A855F7", // berry
   "#EF4444", // red
-  "#2BA8A2", // teal
+  "#3b82f6", // teal
   "#FFD23F", // gold
   "#EF6C4A", // flip7 coral
 ];

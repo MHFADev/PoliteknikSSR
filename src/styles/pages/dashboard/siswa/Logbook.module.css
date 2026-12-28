@@ -79,7 +79,7 @@
   color: var(--color-ink-subtle, #94A3B8);
   margin-top: 0.75rem;
   font-style: italic;
-  border-left: 2px solid var(--color-teal-bg, #e6f7f6);
+  border-left: 2px solid var(--color-teal-bg, #dbeafe);
   padding-left: 0.75rem;
 }
 

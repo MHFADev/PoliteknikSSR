@@ -40,7 +40,7 @@ export function ConfirmDialog({
   const colorMap = {
     danger: { icon: "#B91C1C", iconBg: "#FEF2F2", confirm: "#DC2626", confirmHover: "#B91C1C" },
     warning: { icon: "#92400E", iconBg: "#FFFBEB", confirm: "#B45309", confirmHover: "#92400E" },
-    info: { icon: "#0F766E", iconBg: "#E6F7F6", confirm: "#177e78", confirmHover: "#0F766E" },
+    info: { icon: "#1d4ed8", iconBg: "#dbeafe", confirm: "#2563eb", confirmHover: "#1d4ed8" },
   };
 
   const colors = colorMap[variant];

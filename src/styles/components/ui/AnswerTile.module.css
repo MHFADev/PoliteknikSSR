@@ -20,8 +20,8 @@
 }
 
 .answerTileIdle:hover {
-  border-color: #177e78;
-  box-shadow: 0 12px 32px rgba(23,126,120,0.15);
+  border-color: #2563eb;
+  box-shadow: 0 12px 32px rgba(37,99,235,0.15);
 }
 
 .answerTileCorrect {
@@ -36,7 +36,7 @@
 }
 
 .answerTileSelected {
-  border-color: #177e78;
+  border-color: #2563eb;
   background: rgba(219,234,254,0.3);
 }
 
@@ -70,10 +70,10 @@
 /* Rombak: permukaan ikut token (aman dark mode), status tidak cuma warna */
 .answerTile { border-radius: var(--radius-lg, 14px); }
 .answerTileIdle { background: var(--card, #fff); border-color: var(--border, #e2e8f0); }
-.answerTileIdle:hover { border-color: #177e78; box-shadow: var(--shadow-sm); }
+.answerTileIdle:hover { border-color: #2563eb; box-shadow: var(--shadow-sm); }
 .answerTileCorrect { background: #dcfce7; border-color: #15803d; box-shadow: none; }
 .answerTileIncorrect { background: #fee2e2; border-color: #b91c1c; }
-.answerTileSelected { border-color: #177e78; background: var(--color-teal-bg, #e6f7f6); }
+.answerTileSelected { border-color: #2563eb; background: var(--color-teal-bg, #dbeafe); }
 .answerTileCorrect .answerTileText, .answerTileIncorrect .answerTileText { color: #0f172a; }
 .answerTileIconCorrect { color: #15803d; }
 .answerTileIconIncorrect { color: #b91c1c; }

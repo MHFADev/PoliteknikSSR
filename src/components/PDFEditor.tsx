@@ -154,7 +154,7 @@ export function PDFEditor({ pdfUrl, title, onClose, onExportPdf, onExportAnnotat
               <option value={2}>200%</option>
             </select>
             <button onClick={() => setShowAnnotation(!showAnnotation)}
-              className={`min-h-[44px] text-xs px-2.5 py-1 rounded font-medium transition-colors ${showAnnotation ? "bg-[#177e78] text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>
+              className={`min-h-[44px] text-xs px-2.5 py-1 rounded font-medium transition-colors ${showAnnotation ? "bg-[#2563eb] text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>
               {showAnnotation ? "Selesai Anotasi" : "Anotasi"}
             </button>
             <button onClick={onClose} aria-label="Tutup editor PDF" className="flex h-11 w-11 items-center justify-center text-slate-600 hover:text-slate-600 text-lg leading-none">&times;</button>

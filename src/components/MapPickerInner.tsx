@@ -94,10 +94,10 @@ export function MapPickerInner({
             center={[value.latitude, value.longitude]}
             radius={accuracy}
             pathOptions={{
-              color: "#3cc4bd",
+              color: "#60a5fa",
               weight: 1,
               dashArray: "4 4",
-              fillColor: "#3cc4bd",
+              fillColor: "#60a5fa",
               fillOpacity: 0.08,
             }}
           />
@@ -105,7 +105,7 @@ export function MapPickerInner({
         <Circle
           center={[value.latitude, value.longitude]}
           radius={value.radius_meters}
-          pathOptions={{ color: "#0f766e", weight: 2, fillColor: "#2BA8A2", fillOpacity: 0.15 }}
+          pathOptions={{ color: "#1d4ed8", weight: 2, fillColor: "#3b82f6", fillOpacity: 0.15 }}
         />
         <Marker
           position={[value.latitude, value.longitude]}
