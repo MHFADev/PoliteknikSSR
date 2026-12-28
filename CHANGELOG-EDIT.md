@@ -379,3 +379,5 @@
 - Verifikasi: test migrasi 7/7 masuk npm test, tsc bersih.
 
 - Preview: Google Client ID env + origin preview (redeploy).
+
+- Foto profil: modal crop lingkaran geser/zoom/pinch/keyboard, output 512px JPEG.

@@ -36,6 +36,7 @@ import { Button } from "@/components/ui/Button";
 import { getProfile, updateProfile, changePassword } from "@/actions/profile";
 import type { User as UserType } from "@/lib/repositories/types";
 import styles from "@/styles/components/profile/Profile.module.css";
+import { AvatarCropModal } from "./AvatarCropModal";
 
 /**
  * ProfileForm — Komponen utama form profil
@@ -71,6 +72,7 @@ export function ProfileForm() {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [cropFile, setCropFile] = useState<File | null>(null);
 
   // ----------------------------------------------------------
   // Fetch data user saat komponen dimount
@@ -190,68 +192,32 @@ export function ProfileForm() {
   // Alur: pilih file → kompres → upload ke Supabase Storage →
   //        update avatar_url di database via server action
   // ----------------------------------------------------------
-  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    if (fileInputRef.current) fileInputRef.current.value = "";
     if (!file) return;
-
-    // Validasi tipe file
-    const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-    if (!allowedTypes.includes(file.type)) {
-      setError("Tipe file tidak didukung. Gunakan JPG, PNG, WebP, atau GIF.");
-      return;
+    if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type)) {
+      setError("Tipe file tidak didukung. Gunakan JPG, PNG, WebP, atau GIF."); return;
     }
+    if (file.size > 10 * 1024 * 1024) { setError("Ukuran file terlalu besar. Maksimal 10MB."); return; }
+    setError(null); setSuccess(null); setCropFile(file);
+  };
 
-    // Validasi ukuran (max 5MB sebelum kompresi)
-    if (file.size > 5 * 1024 * 1024) {
-      setError("Ukuran file terlalu besar. Maksimal 5MB.");
-      return;
-    }
-
+  const handleCroppedAvatar = async (cropped: File) => {
     try {
       setUploadingAvatar(true);
-      setError(null);
-      setSuccess(null);
-
-      // Langkah 1: Kompres gambar secara agresif agar ukuran kecil
-      // Max 150KB, max dimensi 400x400px (avatar tidak perlu besar)
-      const { default: imageCompression } = await import("browser-image-compression");
-      const compressedFile = await imageCompression(file, {
-        maxSizeMB: 0.15,           // Maks 150KB — sangat kecil
-        maxWidthOrHeight: 400,     // Maks 400px — cukup untuk avatar
-        useWebWorker: true,
-        fileType: "image/jpeg",    // Konversi ke JPEG untuk ukuran lebih kecil
-        initialQuality: 0.6,       // Kualitas 60% — kompresi agresif
-      });
-
-      const fd = new FormData();
-      fd.append("file", compressedFile);
-      fd.append("bucket", "avatars");
+      const fd = new FormData(); fd.append("file", cropped); fd.append("bucket", "avatars");
       const res = await fetch("/api/upload", { method: "POST", body: fd });
       const data = await res.json();
-      if (!res.ok) {
-        setError("Gagal upload foto: " + (data.error || "Unknown error"));
-        return;
-      }
-
-      const avatarUrl = data.url;
-
-      // Langkah 3: Update avatar_url di database via server action
-      const result = await updateProfile({ avatarUrl });
-
+      if (!res.ok) { setError("Gagal upload foto: " + (data.error || "Unknown error")); return; }
+      const result = await updateProfile({ avatarUrl: data.url });
       if (result.success) {
         setSuccess("Foto profil berhasil diperbarui!");
-        setUser((prev) => prev ? { ...prev, avatarUrl } : prev);
-        setAvatarPreview(avatarUrl);
-      } else {
-        setError(result.error || "Gagal menyimpan foto profil.");
-      }
-    } catch (err) {
-      console.error("Error uploading avatar:", err);
-      setError("Terjadi kesalahan saat upload foto profil.");
-    } finally {
-      setUploadingAvatar(false);
-      if (fileInputRef.current) fileInputRef.current.value = "";
-    }
+        setUser((prev) => prev ? { ...prev, avatarUrl: data.url } : prev);
+        setAvatarPreview(data.url); setCropFile(null);
+      } else setError(result.error || "Gagal menyimpan foto profil.");
+    } catch { setError("Terjadi kesalahan saat upload foto profil."); }
+    finally { setUploadingAvatar(false); }
   };
 
   // ----------------------------------------------------------
@@ -563,6 +529,7 @@ export function ProfileForm() {
           </Button>
         </div>
       </Card>
+      {cropFile && <AvatarCropModal file={cropFile} onCancel={() => setCropFile(null)} onSave={handleCroppedAvatar} />}
     </div>
   );
 }
