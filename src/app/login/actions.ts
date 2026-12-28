@@ -1,7 +1,6 @@
 "use server";
 
 import { Repositories } from "@/lib/repositories";
-import { headers } from "next/headers";
 import { createPasswordResetToken } from "@/lib/auth/session";
 import { getDbMode } from "@/lib/db/mode";
 
@@ -37,11 +36,8 @@ export async function requestPasswordReset(email: string): Promise<{ success?: b
   const { token } = await createPasswordResetToken(email);
   if (!token) return generic;
 
-  const origin = (await headers()).get("origin") || "";
-  const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    origin ||
-    `https://${(await headers()).get("host") || "localhost:3000"}`;
+  // Hanya env tepercaya: Origin/Host dari request bisa dipalsukan.
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://pkl.politeknikssr.web.id";
   const resetUrl = `${siteUrl}/reset-password?token=${encodeURIComponent(token)}`;
 
   if (getDbMode() === "demo") {
@@ -56,7 +52,7 @@ export async function requestPasswordReset(email: string): Promise<{ success?: b
         body: JSON.stringify({
           to: email.trim().toLowerCase(),
           subject: "Reset password Politeknik SSR",
-          text: `Klik link berikut untuk mengatur ulang password (berlaku 1 jam): ${resetUrl}`,
+          text: `Klik link berikut untuk mengatur ulang password (berlaku 30 menit): ${resetUrl}`,
           resetUrl,
         }),
       });

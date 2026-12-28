@@ -28,10 +28,9 @@ async function verifyClaims(value: string | undefined): Promise<Claims | null> {
   if (!value) return null;
   const [payload, sig] = value.split(".");
   if (!payload || !sig) return null;
-  const secret =
-    process.env.SESSION_SECRET ||
-    process.env.QR_SIGNING_SECRET ||
-    "dev-only-session-secret-ganti-di-produksi";
+  const secret = process.env.SESSION_SECRET || process.env.QR_SIGNING_SECRET ||
+    (process.env.NODE_ENV === "production" ? "" : "dev-only-session-secret-ganti-di-produksi");
+  if (!secret) return null;
   try {
     const key = await crypto.subtle.importKey(
       "raw",

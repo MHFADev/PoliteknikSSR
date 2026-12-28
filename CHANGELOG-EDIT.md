@@ -383,3 +383,5 @@
 - Foto profil: modal crop lingkaran geser/zoom/pinch/keyboard, output 512px JPEG.
 
 - Fitur tutorial quest dihapus total atas permintaan pemilik (2026-12-28).
+
+- Keamanan login: password min 8, lockout 5x/15mnt, dummy bcrypt valid, rotasi+idle sesi 7 hari, reset 30mnt token lama mati, header keamanan+CSP, secret fail-closed produksi.

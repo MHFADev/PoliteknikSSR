@@ -20,7 +20,7 @@ export const ASSIGNABLE_ROLES = [
 export type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
 
 /** Aturan password app saat ini (register/profil/tambah siswa): min 6. */
-export const MIN_PASSWORD_LENGTH = 6;
+export const MIN_PASSWORD_LENGTH = 8;
 
 /**
  * Keputusan murni (tanpa I/O) supaya bisa diuji unit:

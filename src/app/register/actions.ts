@@ -37,8 +37,8 @@ export async function register(
       return { error: "Nama lengkap wajib diisi." };
     }
 
-    if (!password || password.length < 6) {
-      return { error: "Kata sandi minimal 6 karakter." };
+    if (!password || password.length < 8) {
+      return { error: "Kata sandi minimal 8 karakter." };
     }
 
     const emailValidation = validateEmail(email);

@@ -94,8 +94,8 @@ export default function RegisterPage() {
     }
     if (!password) {
       errors.password = "Kata sandi wajib diisi.";
-    } else if (password.length < 6) {
-      errors.password = "Kata sandi minimal 6 karakter.";
+    } else if (password.length < 8) {
+      errors.password = "Kata sandi minimal 8 karakter.";
     }
     if (!confirmPassword) {
       errors.confirmPassword = "Konfirmasi kata sandi wajib diisi.";

@@ -27,7 +27,7 @@ import { getDemoTables, type DemoRow } from "@/lib/db/demo-store";
 import { transaction } from "@/lib/db/pool";
 
 export const APP_ID = "pkl";
-export const MAX_FAILED_LOGINS = 10;
+export const MAX_FAILED_LOGINS = 5;
 export const LOCKOUT_MS = 15 * 60 * 1000;
 
 export interface ProfileInput {

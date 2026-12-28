@@ -153,8 +153,8 @@ export function ProfileForm() {
   };
 
   const handleChangePassword = async () => {
-    if (passwordData.newPassword.length < 6) {
-      setError("Password baru minimal 6 karakter.");
+    if (passwordData.newPassword.length < 8) {
+      setError("Password baru minimal 8 karakter.");
       return;
     }
     if (passwordData.newPassword !== passwordData.confirmPassword) {
@@ -459,7 +459,7 @@ export function ProfileForm() {
       {/* ==========================================
           SECTION 2: Ubah Password
           - Verifikasi password lama sebelum ganti
-          - Password baru minimal 6 karakter
+          - Password baru minimal 8 karakter
           ========================================== */}
       <Card variant="skylearn" data-tour="profile-password">
         <div className={styles.formSectionTitle}>
@@ -475,7 +475,7 @@ export function ProfileForm() {
         {/* Info box — tips keamanan */}
         <div className={styles.infoBox}>
           <AlertCircle className="h-5 w-5 shrink-0" />
-          <span>Password minimal 6 karakter. Gunakan kombinasi huruf dan angka untuk keamanan lebih.</span>
+          <span>Password minimal 8 karakter. Gunakan kombinasi huruf dan angka untuk keamanan lebih.</span>
         </div>
 
         {/* Password Saat Ini — untuk verifikasi */}

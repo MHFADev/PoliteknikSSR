@@ -44,9 +44,13 @@ export interface SessionClaims {
 }
 
 function claimsSecret(): string {
-  return process.env.SESSION_SECRET || process.env.QR_SIGNING_SECRET ||
-    "dev-only-session-secret-ganti-di-produksi";
+  const secret = process.env.SESSION_SECRET || process.env.QR_SIGNING_SECRET;
+  if (secret) return secret;
+  if (process.env.NODE_ENV === "production") throw new Error("SESSION_SECRET wajib di produksi");
+  return "dev-only-session-secret-ganti-di-produksi";
 }
+export const SESSION_IDLE_MS = 7 * 24 * 60 * 60 * 1000; // idle 7 hari, absolut 30 hari
+export const PASSWORD_MIN_LENGTH = 8;
 
 export function signClaims(claims: SessionClaims): string {
   const payload = Buffer.from(JSON.stringify(claims)).toString("base64url");
@@ -117,10 +121,14 @@ function cookieOptions(maxAge: number) {
 
 /** Buat sesi untuk user + set cookie. Panggil hanya dari server action/route. */
 export async function createSession(userId: string): Promise<void> {
+  // Rotasi: sesi lama di browser ini dicabut sebelum sesi baru terbit.
+  const old = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (old) await destroySession();
   const token = newToken();
   const expires = new Date(Date.now() + SESSION_MAX_AGE_S * 1000);
   const db = createDbClient();
   const { error } = await db.from("sessions").insert({
+    last_seen_at: new Date().toISOString(),
     user_id: userId,
     app: APP_ID,
     token_hash: hashToken(token),
@@ -167,17 +175,22 @@ export async function getSessionUserFromCookie(
   const db = createDbClient();
   const { data: session } = await db
     .from("sessions")
-    .select("user_id, expires_at, revoked_at")
+    .select("user_id, expires_at, revoked_at, last_seen_at, created_at")
     .eq("token_hash", hashToken(token))
     .eq("app", APP_ID)
     .maybeSingle();
   if (!session || session.revoked_at) return null;
-  if (new Date(session.expires_at).getTime() < Date.now()) {
+  const lastSeen = new Date(session.last_seen_at || session.created_at || 0).getTime();
+  if (new Date(session.expires_at).getTime() < Date.now() || Date.now() - lastSeen > SESSION_IDLE_MS) {
     await db.from("sessions")
       .update({ revoked_at: new Date().toISOString() })
       .eq("token_hash", hashToken(token)).eq("app", APP_ID)
       .is("revoked_at", null);
     return null;
+  }
+  if (Date.now() - lastSeen > 60 * 60 * 1000) {
+    await db.from("sessions").update({ last_seen_at: new Date().toISOString() })
+      .eq("token_hash", hashToken(token)).eq("app", APP_ID).is("revoked_at", null);
   }
   // Email dari users, metadata dari profiles PKL (satu akun gabungan).
   const account = await getAccountById(session.user_id);
@@ -213,7 +226,7 @@ export async function verifyCredentials(
   const ok = await verifyPassword(
     password,
     account?.password_hash ??
-      "$2b$12$invalidinvalidinvalidinvalidinvalidinvalidinvalidinvalidinv"
+      "$2b$12$Y2V3pqcB6xIx9RdmmGHa8elve7.85G9yhlCi.mu/PSuszT57KN2Zu"
   );
   const locked = !!account?.locked_until &&
     new Date(account.locked_until).getTime() > Date.now();
@@ -242,10 +255,14 @@ export async function createPasswordResetToken(
   const user = await getUserRowByEmail(email);
   if (!user) return { token: null, userId: null };
   const token = newToken();
+  // Token lama yang belum dipakai dimatikan: hanya link terbaru berlaku.
+  await db.from("password_reset_tokens")
+    .update({ used_at: new Date().toISOString() })
+    .eq("user_id", user.id).is("used_at", null);
   await db.from("password_reset_tokens").insert({
     user_id: user.id,
     token_hash: hashToken(token),
-    expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(), // 1 jam
+    expires_at: new Date(Date.now() + 30 * 60 * 1000).toISOString(), // 1 jam
   });
   return { token, userId: user.id };
 }
@@ -256,8 +273,8 @@ export async function consumePasswordResetToken(
   newPassword: string
 ): Promise<{ error?: string }> {
   if (!token) return { error: "Token reset tidak valid." };
-  if (!newPassword || newPassword.length < 6) {
-    return { error: "Kata sandi minimal 6 karakter." };
+  if (!newPassword || newPassword.length < PASSWORD_MIN_LENGTH) {
+    return { error: `Kata sandi minimal ${PASSWORD_MIN_LENGTH} karakter.` };
   }
   if (getDbMode() === "setup") return { error: SETUP_MESSAGE };
   // Transaksional: users.password_hash + token used + cabut sesi pkl.

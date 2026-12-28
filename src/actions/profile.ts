@@ -85,8 +85,8 @@ export async function updateProfile(data: {
 export async function changePassword(currentPassword: string, newPassword: string) {
   const caller = await requireCaller(undefined, { allowUnapproved: true });
   if (!caller?.email) return { error: ACCESS_DENIED };
-  if (typeof newPassword !== "string" || newPassword.length < 6) {
-    return { error: "Password baru minimal 6 karakter." };
+  if (typeof newPassword !== "string" || newPassword.length < 8) {
+    return { error: "Password baru minimal 8 karakter." };
   }
   const user = await getSessionUser();
   if (!user?.email || user.id !== caller.id) return { error: ACCESS_DENIED };
