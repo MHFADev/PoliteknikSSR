@@ -70,7 +70,7 @@ export function AboutButton({ children, className }: { children?: React.ReactNod
             >
               <div className={styles.header}>
                 <h3 className={styles.title}>
-                  <Sparkles className="h-5 w-5 text-blue-500" />
+                  <Sparkles className="h-5 w-5 text-teal" />
                   Tentang Aplikasi
                 </h3>
                 <button onClick={() => setOpen(false)} className={styles.closeBtn} aria-label="Tutup">

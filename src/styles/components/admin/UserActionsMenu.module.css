@@ -65,7 +65,7 @@
   .sheetAvatar {
     width: 36px; height: 36px; border-radius: 999px; flex-shrink: 0;
     display: inline-flex; align-items: center; justify-content: center;
-    background: #dbeafe; color: #1d4ed8; font-size: 14px; font-weight: 750;
+    background: #e6f7f6; color: #0f766e; font-size: 14px; font-weight: 750;
   }
   .sheetName {
     font-size: 15px; font-weight: 700; color: var(--foreground, #0f172a);
@@ -101,8 +101,8 @@
   outline: none;
 }
 .item:disabled { cursor: default; }
-.itemCurrent { background: var(--accent, #dbeafe); }
-.itemCurrent:hover:not(:disabled) { background: var(--accent, #dbeafe); }
+.itemCurrent { background: var(--color-teal-bg, #e6f7f6); }
+.itemCurrent:hover:not(:disabled) { background: var(--color-teal-bg, #e6f7f6); }
 .itemDanger { color: #b91c1c; }
 .itemDanger:hover:not(:disabled), .itemDanger:focus-visible { background: #fef2f2; }
 .itemIcon {
@@ -115,7 +115,7 @@
 .currentChip {
   font-size: 12px; font-weight: 700; line-height: 1;
   padding: 4px 7px; border-radius: 999px;
-  background: var(--primary, #2563eb); color: #fff;
+  background: #177e78; color: #fff;
   display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0;
 }
 .currentChip svg { width: 11px; height: 11px; }
@@ -147,7 +147,7 @@
   font-size: 16.5px; font-weight: 750; letter-spacing: -0.01em;
   color: var(--foreground, #0f172a); margin: 0 0 6px;
 }
-.dialogTitle svg { width: 19px; height: 19px; color: var(--primary, #2563eb); }
+.dialogTitle svg { width: 19px; height: 19px; color: #177e78; }
 .dialogDesc {
   font-size: 14px; line-height: 1.55; margin: 0 0 16px;
   color: var(--muted-foreground, #475569);
@@ -166,7 +166,7 @@
   font: inherit; font-size: 16px;
 }
 .passwordInput:focus {
-  outline: 2px solid var(--ring, #2563eb); outline-offset: 1px;
+  outline: 2px solid #177e78; outline-offset: 1px;
   border-color: transparent;
 }
 .passwordInput[aria-invalid="true"] { border-color: #dc2626; }
@@ -196,7 +196,7 @@
 }
 .btnCancel:hover:not(:disabled) { background: var(--secondary, #f1f5f9); }
 .btnPrimary {
-  border: none; background: var(--primary, #2563eb); color: #fff;
+  border: none; background: #177e78; color: #fff;
 }
 .btnPrimary:hover:not(:disabled) { filter: brightness(1.08); }
 .btnCancel:disabled, .btnPrimary:disabled { opacity: 0.55; cursor: not-allowed; }

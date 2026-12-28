@@ -420,7 +420,7 @@ export default async function AdminOverviewPage() {
                       {formatDate(ev.event_date)}
                     </p>
                   </div>
-                  <Badge tone={ev.tipe === "libur" ? "coral" : "teal"}>
+                  <Badge tone={ev.tipe === "libur" ? "libur" : "event"}>
                     {ev.tipe === "libur" ? "Libur" : "Event"}
                   </Badge>
                 </div>

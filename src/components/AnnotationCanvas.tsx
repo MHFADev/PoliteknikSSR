@@ -246,16 +246,16 @@ export function AnnotationCanvas({ width, height, onSave, pdfBackgroundUrl }: Pr
       <div className="flex items-center gap-1.5 p-2 bg-slate-800 rounded-lg flex-wrap">
         {tools.map((t) => (
           <button key={t.key} onClick={() => setTool(t.key)}
-            className={`text-xs px-2.5 py-1 rounded font-medium transition-colors ${tool === t.key ? "bg-white text-slate-800" : "bg-slate-600 text-white hover:bg-slate-500"}`}
+            className={`min-h-[44px] text-xs px-2.5 py-1 rounded font-medium transition-colors ${tool === t.key ? "bg-white text-slate-800" : "bg-slate-600 text-white hover:bg-slate-500"}`}
           >
             {t.label}
           </button>
         ))}
         <div className="w-px h-5 bg-slate-600 mx-1" />
         <input type="color" value={color} onChange={(e) => setColor(e.target.value)}
-          className="w-6 h-6 rounded border-0 cursor-pointer p-0" />
+          className="h-11 w-11 shrink-0 rounded border-0 cursor-pointer p-1" />
         <select value={lineWidth} onChange={(e) => setLineWidth(Number(e.target.value))}
-          className="text-xs px-1 py-0.5 rounded bg-slate-600 text-white border-0">
+          className="min-h-[44px] text-xs px-1 py-0.5 rounded bg-slate-600 text-white border-0">
           <option value={1}>1</option>
           <option value={2}>2</option>
           <option value={4}>4</option>
@@ -263,24 +263,24 @@ export function AnnotationCanvas({ width, height, onSave, pdfBackgroundUrl }: Pr
         </select>
         <div className="w-px h-5 bg-slate-600 mx-1" />
         <button onClick={undo} disabled={historyIdx <= 0}
-          className="text-xs px-2 py-1 rounded bg-slate-600 text-white hover:bg-slate-500 disabled:opacity-40 transition-colors">
+          className="min-h-[44px] text-xs px-2 py-1 rounded bg-slate-600 text-white hover:bg-slate-500 disabled:opacity-40 transition-colors">
           Undo
         </button>
         <button onClick={redo} disabled={historyIdx >= history.length - 1}
-          className="text-xs px-2 py-1 rounded bg-slate-600 text-white hover:bg-slate-500 disabled:opacity-40 transition-colors">
+          className="min-h-[44px] text-xs px-2 py-1 rounded bg-slate-600 text-white hover:bg-slate-500 disabled:opacity-40 transition-colors">
           Redo
         </button>
         <button onClick={handleDelete}
-          className="text-xs px-2 py-1 rounded bg-slate-600 text-white hover:bg-slate-500 transition-colors">
+          className="min-h-[44px] text-xs px-2 py-1 rounded bg-slate-600 text-white hover:bg-slate-500 transition-colors">
           Hapus
         </button>
         <div className="flex-1" />
         <button onClick={handleClear}
-          className="text-xs px-2 py-1 rounded bg-red-600 text-white hover:bg-red-700 transition-colors">
+          className="min-h-[44px] text-xs px-2 py-1 rounded bg-red-600 text-white hover:bg-red-700 transition-colors">
           Bersihkan
         </button>
         <button onClick={handleSave}
-          className="text-xs px-3 py-1 rounded bg-blue-600 text-white font-medium hover:bg-blue-700 transition-colors">
+          className="min-h-[44px] text-xs px-3 py-1 rounded bg-[#177e78] text-white font-medium hover:bg-[#0f766e] transition-colors">
           Simpan
         </button>
       </div>

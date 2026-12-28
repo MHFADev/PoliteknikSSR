@@ -5,9 +5,9 @@ export function LoadingAnimation({ text = "Memuat..." }: { text?: string }) {
     <div className="flex min-h-[50vh] items-center justify-center">
       <div className="flex flex-col items-center gap-4">
         <div className="relative h-12 w-12">
-          <div className="absolute inset-0 rounded-full border-4 border-sky/20" />
-          <div className="absolute inset-0 rounded-full border-4 border-transparent border-t-sky animate-spin" />
-          <div className="absolute inset-2 rounded-full border-4 border-transparent border-r-sky-deep animate-spin animation-delay-150" />
+          <div className="absolute inset-0 rounded-full border-4 border-[#177e78]/25" />
+          <div className="absolute inset-0 rounded-full border-4 border-transparent border-t-[#177e78] animate-spin" />
+          <div className="absolute inset-2 rounded-full border-4 border-transparent border-r-[#0f766e] animate-spin animation-delay-150" />
         </div>
         <div className="flex items-center gap-1">
           <span className="text-sm font-medium text-mist-dim">{text}</span>

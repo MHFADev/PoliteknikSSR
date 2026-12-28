@@ -189,7 +189,7 @@ export function AddStudentModal() {
 
   return (
     <>
-      <Button size="sm" onClick={() => setOpen(true)}>
+      <Button variant="teal" size="sm" onClick={() => setOpen(true)}>
         <Plus className="h-4 w-4" />
         Tambah Siswa
       </Button>

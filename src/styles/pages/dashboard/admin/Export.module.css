@@ -43,12 +43,12 @@
   gap: 0.375rem;
   padding: 0.375rem 0.75rem;
   border-radius: 9999px;
-  background: #EFF6FF;
-  color: #1E40AF;
+  background: #e6f7f6;
+  color: #0f766e;
   font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
-  border: 1px solid #BFDBFE;
+  border: 1px solid rgba(23,126,120,.35);
 }
 
 /* ── Controls Bar ────────────────────────────────────────────────────────── */
@@ -98,8 +98,8 @@
 }
 
 .dateInput:focus {
-  border-color: #3B82F6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+  border-color: #177e78;
+  box-shadow: 0 0 0 3px rgba(23,126,120, 0.12);
   background: #FFFFFF;
 }
 
@@ -145,14 +145,14 @@
 }
 
 .formatBtnActive {
-  background: #1E40AF;
+  background: #177e78;
   color: #FFFFFF;
   font-weight: 600;
-  box-shadow: 0 1px 2px rgba(30, 64, 175, 0.25);
+  box-shadow: 0 1px 2px rgba(15,118,110, 0.25);
 }
 
 .formatBtnActive:hover {
-  background: #1E3A8A;
+  background: #0f766e;
   color: #FFFFFF;
 }
 
@@ -206,8 +206,8 @@
 }
 
 .iconBg-blue {
-  background: #EFF6FF;
-  color: #2563EB;
+  background: #e6f7f6;
+  color: #177e78;
 }
 
 .iconBg-amber {
@@ -259,11 +259,11 @@
 }
 
 .accent-blue .exportBtn {
-  background: #1E40AF !important;
+  background: #177e78 !important;
 }
 
 .accent-blue .exportBtn:hover {
-  background: #1E3A8A !important;
+  background: #0f766e !important;
 }
 
 .accent-amber .exportBtn {
@@ -305,3 +305,5 @@
 .cardInfo p,.footerNote p{color:var(--color-ink-muted,#475569);font-size:.8125rem}
 .controlLabel,.controlLabel span{font-size:.8125rem;color:var(--color-ink-muted,#475569)}
 @media(max-width:480px){.dateRange{grid-template-columns:1fr}.dateSeparator{display:none}}
+/* === Sapu mobile-first + teal 2026-12-28 === */
+@media (max-width:640px){.pageContainer{gap:1rem}.pageHeader h1{font-size:1.25rem;line-height:1.3}.pageHeader p{font-size:.875rem}}

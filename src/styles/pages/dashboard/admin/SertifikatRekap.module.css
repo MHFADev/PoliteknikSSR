@@ -162,8 +162,8 @@
   width: 40px;
   height: 40px;
   padding: 8px;
-  background: #EFF6FF;
-  color: #2563EB;
+  background: #e6f7f6;
+  color: #177e78;
   border-radius: 10px;
   flex-shrink: 0;
 }
@@ -233,13 +233,13 @@
 }
 
 .tab:focus-visible {
-  outline: 2px solid #2563EB;
+  outline: 2px solid #177e78;
   outline-offset: 2px;
 }
 
 .tabActive {
   background: #fff;
-  color: #2563EB;
+  color: #177e78;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
   font-weight: 600;
 }
@@ -295,8 +295,8 @@
 
 .inputDate:focus,
 .textarea:focus {
-  border-color: #2563EB;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  border-color: #177e78;
+  box-shadow: 0 0 0 3px rgba(23,126,120, 0.1);
 }
 
 .textarea {
@@ -333,14 +333,14 @@
 }
 
 .selectTrigger:focus-visible {
-  border-color: #2563EB;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  border-color: #177e78;
+  box-shadow: 0 0 0 3px rgba(23,126,120, 0.1);
   outline: none;
 }
 
 .selectTriggerActive {
-  border-color: #2563EB;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  border-color: #177e78;
+  box-shadow: 0 0 0 3px rgba(23,126,120, 0.1);
 }
 
 .selectValue {
@@ -354,8 +354,8 @@
 .selectBadge {
   font-size: 0.6875rem;
   padding: 0.125rem 0.375rem;
-  background: #EFF6FF;
-  color: #2563EB;
+  background: #e6f7f6;
+  color: #177e78;
   border-radius: 9999px;
   font-weight: 500;
   white-space: nowrap;
@@ -444,8 +444,8 @@
 }
 
 .selectOptionActive {
-  background: #EFF6FF;
-  color: #2563EB;
+  background: #e6f7f6;
+  color: #177e78;
   font-weight: 500;
 }
 
@@ -492,14 +492,14 @@
 }
 
 .fileUploadLabel:hover {
-  border-color: #2563EB;
+  border-color: #177e78;
   background: #F8FAFC;
-  color: #2563EB;
+  color: #177e78;
 }
 
 .fileUploadLabel:focus-within {
-  border-color: #2563EB;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  border-color: #177e78;
+  box-shadow: 0 0 0 3px rgba(23,126,120, 0.1);
 }
 
 .fileSelected {
@@ -544,7 +544,7 @@
 .linkBtn {
   background: none;
   border: none;
-  color: #2563EB;
+  color: #177e78;
   font-size: 0.8125rem;
   font-weight: 500;
   cursor: pointer;
@@ -554,7 +554,7 @@
 }
 
 .linkBtn:hover {
-  color: #1D4ED8;
+  color: #0f766e;
 }
 
 /* ─── Form Actions ──────────────────── */
@@ -602,17 +602,17 @@
 }
 
 .btnPrimary {
-  background: #2563EB;
+  background: #177e78;
   color: #fff;
 }
 
 .btnPrimary:hover:not(:disabled) {
-  background: #1D4ED8;
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+  background: #0f766e;
+  box-shadow: 0 2px 8px rgba(23,126,120, 0.3);
 }
 
 .btnPrimary:disabled {
-  background: #93C5FD;
+  background: #8fd0cb;
   cursor: not-allowed;
 }
 
@@ -633,14 +633,14 @@
 
 .btnOutline {
   background: transparent;
-  color: #2563EB;
-  border: 1px dashed #93C5FD;
+  color: #177e78;
+  border: 1px dashed rgba(23,126,120,.45);
   font-weight: 500;
 }
 
 .btnOutline:hover {
-  background: #EFF6FF;
-  border-color: #2563EB;
+  background: #e6f7f6;
+  border-color: #177e78;
   border-style: solid;
 }
 
@@ -667,7 +667,7 @@
 .btnSecondary:focus-visible,
 .btnOutline:focus-visible,
 .btnDangerSmall:focus-visible {
-  outline: 2px solid #2563EB;
+  outline: 2px solid #177e78;
   outline-offset: 2px;
 }
 
@@ -741,8 +741,8 @@
 }
 
 .gradeInput:focus {
-  border-color: #2563EB;
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
+  border-color: #177e78;
+  box-shadow: 0 0 0 2px rgba(23,126,120, 0.1);
 }
 
 .gradeSelect {
@@ -759,8 +759,8 @@
 }
 
 .gradeSelect:focus {
-  border-color: #2563EB;
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
+  border-color: #177e78;
+  box-shadow: 0 0 0 2px rgba(23,126,120, 0.1);
 }
 
 .scoreInput {
@@ -776,8 +776,8 @@
 }
 
 .scoreInput:focus {
-  border-color: #2563EB;
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
+  border-color: #177e78;
+  box-shadow: 0 0 0 2px rgba(23,126,120, 0.1);
 }
 
 .gradeValue {
@@ -786,7 +786,7 @@
   justify-content: center;
   font-size: 0.8125rem;
   font-weight: 700;
-  color: #2563EB;
+  color: #177e78;
   padding: 0.375rem;
 }
 
@@ -986,7 +986,7 @@
   }
 
   .prakerinTableRow:last-child {
-    background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%);
+    background: linear-gradient(135deg, #e6f7f6 0%, #e6f7f6 100%);
     font-weight: 700;
   }
 
@@ -1159,9 +1159,9 @@
 
 .prakerinTableRow:last-child {
   border-bottom: none;
-  background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%);
+  background: linear-gradient(135deg, #e6f7f6 0%, #e6f7f6 100%);
   font-weight: 700;
-  box-shadow: inset 0 2px 4px rgba(37, 99, 235, 0.05);
+  box-shadow: inset 0 2px 4px rgba(23,126,120, 0.05);
 }
 
 .prakerinTableRow:nth-child(even):not(:last-child) {
@@ -1225,8 +1225,8 @@
 }
 
 .prakerinInput:focus {
-  border-color: #2563EB;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  border-color: #177e78;
+  box-shadow: 0 0 0 3px rgba(23,126,120, 0.1);
   background: #FAFAFA;
 }
 
@@ -1442,3 +1442,5 @@
  .formRow2{grid-template-columns:1fr}
  .prakerinIdentityGrid{grid-template-columns:1fr}
 }
+/* === Sapu mobile-first + teal 2026-12-28 === */
+@media (max-width:640px){.gradeHeader,.gradeRow{grid-template-columns:minmax(0,1fr) 64px 52px 44px 44px;gap:.25rem}.btnDangerSmall{width:44px;min-width:44px}.gradeSelect{min-height:44px;font-size:16px}.tableWrapper{padding-inline:.75rem}}

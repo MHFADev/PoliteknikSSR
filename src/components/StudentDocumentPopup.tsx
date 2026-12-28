@@ -96,13 +96,13 @@ export function StudentDocumentPopup() {
       {unread.length > 0 && (
         <div className="fixed bottom-[calc(80px+env(safe-area-inset-bottom,0px))] right-4 z-40 flex w-[calc(100vw-32px)] max-w-sm flex-col gap-2 lg:bottom-4">
           {visible.map((doc) => (
-            <div key={doc.id} className="bg-white rounded-lg shadow-lg border border-blue-100 p-4 animate-slide-up">
+            <div key={doc.id} className="bg-white rounded-lg shadow-lg border border-[#177e78]/25 p-4 animate-slide-up">
               <div className="flex items-start justify-between mb-2">
                 <div>
                   <span className={`inline-block text-xs font-semibold px-2 py-0.5 rounded-full mb-1 ${
                     doc.type === "certificate"
                       ? "bg-orange-100 text-orange-700"
-                      : "bg-sky-100 text-sky-700"
+                      : "bg-[#e6f7f6] text-[#0f766e]"
                   }`}>
                     {doc.type === "certificate" ? "Sertifikat PKL" : "Rekap Prakerin"}
                   </span>
@@ -120,7 +120,7 @@ export function StudentDocumentPopup() {
               <div className="flex gap-2">
                 <button
                   onClick={() => openDocument(doc)}
-                  className="min-h-[44px] flex-1 px-3 py-2 bg-blue-600 text-white text-sm font-semibold rounded-md hover:bg-blue-700 transition-colors"
+                  className="min-h-[44px] flex-1 px-3 py-2 bg-[#177e78] text-white text-sm font-semibold rounded-md hover:bg-[#0f766e] transition-colors"
                 >
                   {doc.fileUrl ? "Lihat & Download" : "Lihat & Cetak"}
                 </button>
@@ -138,7 +138,7 @@ export function StudentDocumentPopup() {
           {docs.length > 1 && !showAll && (
             <button
               onClick={() => setShowAll(true)}
-              className="min-h-[44px] text-sm text-blue-700 hover:text-blue-800 font-medium text-center bg-white/90 rounded-md py-2 shadow-sm border border-blue-100"
+              className="min-h-[44px] text-sm text-[#0f766e] hover:text-[#177e78] font-medium text-center bg-white/90 rounded-md py-2 shadow-sm border border-[#177e78]/25"
             >
               +{docs.length - 1} dokumen lainnya
             </button>

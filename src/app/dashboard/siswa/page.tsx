@@ -148,7 +148,7 @@ export default async function SiswaOverviewPage() {
       {/* ─── Reminder Banner ─────────────────────────────────── */}
       {!todayEntry && (
         <div className={styles.reminderBanner} data-tour="dash-reminder">
-          <NotebookPen className="h-5 w-5 text-sky shrink-0" />
+          <NotebookPen className="h-5 w-5 text-[#177e78] shrink-0" />
           <div className="min-w-0 flex-1">
             <h3>Jangan Lupa Isi Kegiatan Hari Ini!</h3>
             <p>Catat kegiatan PKL kamu sebelum batas waktu.</p>
@@ -280,7 +280,7 @@ export default async function SiswaOverviewPage() {
                 </div>
                 {item.type === "event" ? (
                   <Badge
-                    tone={item.tipe === "libur" ? "coral" : "teal"}
+                    tone={item.tipe === "libur" ? "libur" : "event"}
                     size="sm"
                   >
                     {item.tipe === "libur" ? "Libur" : "Event"}

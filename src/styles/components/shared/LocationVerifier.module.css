@@ -59,9 +59,9 @@
   animation: spin 0.8s linear infinite;
 }
 
-/* Warna ikon loading — checking: text-blue-600, loading: text-gray-500 */
+/* Warna ikon loading — checking: teal #177e78, loading: text-gray-500 */
 .iconLoadingChecking {
-  color: #2563eb; /* blue-600 */
+  color: #177e78; /* teal */
 }
 .iconLoadingIdle {
   color: #6b7280; /* gray-500 */
@@ -141,8 +141,8 @@
 /* ===== TOMBOL RETRY ===== */
 /* Tombol untuk mencoba verifikasi lagi (muncul saat error) */
 /* className="w-full flex items-center justify-center gap-2 rounded-xl
-   bg-blue-600 px-4 py-3 text-sm font-medium text-white
-   hover:bg-blue-700 transition-colors" */
+   bg-teal px-4 py-3 text-sm font-medium text-white
+   hover:bg-teal-dark transition-colors" */
 .retryButton {
   width: 100%;
   display: flex;
@@ -150,7 +150,7 @@
   justify-content: center;
   gap: 0.5rem;                 /* gap-2 */
   border-radius: 0.75rem;      /* rounded-xl */
-  background-color: #2563eb;   /* blue-600 */
+  background-color: #177e78;   /* teal */
   padding: 0.75rem 1rem;       /* px-4 py-3 */
   font-size: 0.875rem;         /* text-sm */
   line-height: 1.25rem;
@@ -162,7 +162,7 @@
 }
 
 .retryButton:hover {
-  background-color: #1d4ed8;   /* blue-700 */
+  background-color: #0f766e;   /* teal-dark */
 }
 
 /* ===== ANIMASI SPIN ===== */

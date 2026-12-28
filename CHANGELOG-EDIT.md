@@ -395,3 +395,11 @@
 - Font <12px dinaikkan ke 12px, teks slate/gray-400 ke 600 (kontras AA), tombol Hak Akses 44px + jumlah hak, badge hak akses per pengguna (jumlah, custom/ikut role, daftar hak) di tabel+kartu Daftar Pengguna, halaman pengguna terlarang berpesan jelas, safeguard overflow global. Build hijau, login/register 360/375/768/1280 overflow 0. Belum teruji login asli per role/HP fisik.
 
 - Rapikan modal Hak Akses + tabel pengguna palet teal.
+- Sapu mobile-first halaman selain shell/nav/globals/pengguna: aksi/aksen aktif biru generik (#2563EB/bg-blue-600/sky/ocean) di dashboard siswa/pembimbing/admin (absensi, izin, kalender, logbook, QR, broadcast, export, kelas, lokasi, settings, profile, sertifikat) + komponen terkait diganti teal #177e78/hover #0f766e/teal-soft #e6f7f6; warna status resmi dipertahankan (sakit sky, libur ungu, event indigo, izin amber, alfa merah, skala grade B biru) dan badge libur/event diselaraskan ke ungu/indigo. Judul halaman 20px di HP (override @media max-640 di akhir CSS module terkait), padding ganda profile/settings dihapus, nilai StatCard 24px di HP, grid nilai sertifikat dirampingkan, tombol ikon/toolbar kecil (kalender admin, About, toast, panduan, anotasi/PDF, dokumen) target sentuh 44px. Tidak build (sesuai instruksi); parse TSX berubah + brace CSS dicek.
+
+## 2026-12-28 — Mobile-first semua halaman + palet teal
+- Header mobile sticky in-flow (tidak lagi fixed menutup judul), layout 3 role flex-col lg:flex-row, padding konten HP ringkas, bottom nav safe-area, label Dashboard jadi Beranda di bottom nav.
+- Token primary/accent/ring jadi teal brand; tombol/nav aktif/badge/aksi utama teal di semua halaman role; warna status resmi tetap (sakit sky, libur ungu, event indigo, izin amber, alfa merah).
+- Kartu pengguna HP kompak: badge role+status+hak sebaris wrap, daftar hak expand, aksi bawah 44px; pending approvals rapat.
+- Sapu overflow/typography/target 44px halaman siswa/pembimbing/admin.
+- Verifikasi: tsc bersih, build hijau, demo login owner/siswa/pembimbing screenshot 360/375 overflow 0. Belum: HP fisik Hilmi.

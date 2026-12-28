@@ -122,3 +122,5 @@
 .locationActions button{min-width:44px;min-height:44px}
 .formInput{min-height:48px;font-size:16px;border:1px solid var(--input-border,#8fa3ba);border-radius:10px;background:var(--bg-card,#fff);color:var(--color-ink,#0f172a)}
 .formError{color:#b91c1c}.formActions{flex-wrap:wrap;gap:.5rem}.formActions button{min-height:48px}
+/* === Sapu mobile-first + teal 2026-12-28 === */
+@media (max-width:640px){.pageContainer{gap:1rem}.pageHeader h1{font-size:1.25rem;line-height:1.3}.pageHeader p{font-size:.875rem}}

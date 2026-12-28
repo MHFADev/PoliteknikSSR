@@ -84,8 +84,8 @@
 }
 
 .formInput:focus {
-  border-color: var(--color-sky, #3B82F6);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+  border-color: #177e78;
+  box-shadow: 0 0 0 3px rgba(23,126,120, 0.15);
 }
 
 /* Select dropdown */
@@ -107,8 +107,8 @@
 }
 
 .selectInput:focus {
-  border-color: var(--color-sky, #3B82F6);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+  border-color: #177e78;
+  box-shadow: 0 0 0 3px rgba(23,126,120, 0.15);
 }
 
 /* Input number */
@@ -127,8 +127,8 @@
 }
 
 .numberInput:focus {
-  border-color: var(--color-sky, #3B82F6);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+  border-color: #177e78;
+  box-shadow: 0 0 0 3px rgba(23,126,120, 0.15);
 }
 
 /* Input date */
@@ -147,8 +147,8 @@
 }
 
 .dateInput:focus {
-  border-color: var(--color-sky, #3B82F6);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+  border-color: #177e78;
+  box-shadow: 0 0 0 3px rgba(23,126,120, 0.15);
 }
 
 /* Container tombol aksi (submit) */
@@ -214,7 +214,7 @@
 
 /* Toggle ON */
 .toggleActive {
-  background: var(--color-sky, #3B82F6);
+  background: #177e78;
 }
 
 /* Toggle OFF */
@@ -361,3 +361,5 @@
 }
 .toggleKnob { top: 10px; left: 2px; width: 24px; height: 24px; }
 .toggleKnobActive { transform: translateX(20px); }
+/* === Sapu mobile-first + teal 2026-12-28 === */
+@media (max-width:640px){.pageContainer{padding-inline:0}.formSection{padding:1rem}}

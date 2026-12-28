@@ -94,10 +94,10 @@ export function MapPickerInner({
             center={[value.latitude, value.longitude]}
             radius={accuracy}
             pathOptions={{
-              color: "#2563eb",
+              color: "#3cc4bd",
               weight: 1,
               dashArray: "4 4",
-              fillColor: "#2563eb",
+              fillColor: "#3cc4bd",
               fillOpacity: 0.08,
             }}
           />

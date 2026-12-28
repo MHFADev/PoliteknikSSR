@@ -44,18 +44,17 @@ export default async function SiswaLayout({ children }: { children: React.ReactN
   return (
     /* 🔥 Layout utama — bg pake var() biar otomatis ngikut mode gelap/terang */
     <NotificationProvider>
-      <div className="flex min-h-dvh">
+      <div className="flex min-h-dvh flex-col lg:flex-row">
         <BlockedWatcher />
         <StudentDocumentPopup />
         <Sidebar role="siswa" fullName={profile?.full_name ?? "Siswa"} avatarUrl={profile?.avatar_url ?? null} permissions={permissions} />
         <MobileNav role="siswa" fullName={profile?.full_name ?? "Siswa"} avatarUrl={profile?.avatar_url ?? null} permissions={permissions} />
 
-        <main className="flex-1 min-w-0 overflow-x-clip overflow-y-auto max-w-full pt-[calc(56px+env(safe-area-inset-top,0px))] lg:pt-0" style={{ backgroundColor: "var(--bg-muted, #F0F0F0)" }}>
-          <div className="flex items-center justify-between px-4 sm:px-6 lg:px-8 py-2 mb-2">
-            <div />
+        <main className="flex-1 min-w-0 overflow-x-clip overflow-y-auto max-w-full" style={{ backgroundColor: "var(--bg-muted, #F0F0F0)" }}>
+          <div className="flex items-center justify-end px-3 sm:px-6 lg:px-8 py-1 lg:py-2">
             <RealtimeClock />
           </div>
-          <div className="mx-auto w-full max-w-[1280px] px-4 pb-[calc(88px+env(safe-area-inset-bottom,0px))] sm:px-6 lg:px-8 lg:pb-8">
+          <div className="mx-auto w-full max-w-[1280px] px-3 pb-[calc(88px+env(safe-area-inset-bottom,0px))] sm:px-6 lg:px-8 lg:pb-8">
             {children}
           </div>
         </main>

@@ -255,8 +255,8 @@ export default async function PembimbingOverviewPage() {
                   <div
                     className={styles.studentAvatar}
                     style={{
-                      background: s.avatar_url ? "transparent" : "#DBEAFE",
-                      color: "#1D4ED8",
+                      background: s.avatar_url ? "transparent" : "#E6F7F6",
+                      color: "#0F766E",
                     }}
                   >
                     {s.avatar_url ? (

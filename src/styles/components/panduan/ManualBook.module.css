@@ -14,7 +14,9 @@
 .steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
 .steps li{display:flex;gap:10px;align-items:flex-start;line-height:1.55;color:var(--text,#0f172a)}
 .stepIcon{width:20px;height:20px;flex:none;color:#177e78;margin-top:2px}
-.note{margin:14px 0 0;padding:12px 14px;border-radius:10px;background:#f0f9ff;color:#0369a1;font-size:14px;line-height:1.5}
+.note{margin:14px 0 0;padding:12px 14px;border-radius:10px;background:#e6f7f6;color:#0f766e;font-size:14px;line-height:1.5}
 .footer{text-align:center;color:var(--muted,#64748b);font-size:13px;padding:8px 0 16px}
 @media(max-width:640px){.header,.legendCard,.card{padding:16px}.title{font-size:20px}.printBtn{width:100%;justify-content:center}}
 @media print{.printBtn,.toc{display:none}.wrapper{max-width:none}.card,.legendCard,.header{break-inside:avoid;border-color:#cbd5e1}}
+/* === Sapu mobile-first + teal 2026-12-28 === */
+@media (max-width:640px){.tocLink{min-height:44px}}

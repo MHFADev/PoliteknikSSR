@@ -93,7 +93,7 @@ export function PDFViewerModal({ url, title, onClose, gradeData, studentName, fi
           th, td { padding: 0.6rem 0.75rem; border: 1px solid #CBD5E1; text-align: left; font-size: 0.85rem; }
           th { background: #1E3A5F; color: #fff; font-weight: 600; }
           tr:nth-child(even) td { background: #F8FAFC; }
-          .avg-row td { background: #EFF6FF; font-weight: 700; color: #0F172A; }
+          .avg-row td { background: #E6F7F6; font-weight: 700; color: #0F172A; }
           .notes { margin-top: 1.5rem; padding: 1rem; background: #F1F5F9; border-radius: 0.5rem; font-size: 0.85rem; }
           .footer { margin-top: 2rem; font-size: 0.75rem; color: #94A3B8; }
           .grade-badge { display: inline-block; padding: 0.25rem 0.5rem; border-radius: 0.25rem; font-weight: bold; font-size: 0.8rem; }
@@ -336,7 +336,7 @@ export function PDFViewerModal({ url, title, onClose, gradeData, studentName, fi
                             );
                           })}
                           {/* Rata-rata */}
-                          <tr style={{ background: "#EFF6FF", borderBottom: `2px solid ${tc.primary}`, fontWeight: 700 }}>
+                          <tr style={{ background: "#E6F7F6", borderBottom: `2px solid ${tc.primary}`, fontWeight: 700 }}>
                             <td style={{ padding: "0.6rem 0.75rem" }} colSpan={1}></td>
                             <td style={{ padding: "0.6rem 0.75rem", color: tc.primary }}>RATA-RATA</td>
                             <td style={{ padding: "0.6rem 0.75rem", textAlign: "center", color: tc.primary, fontSize: "0.95rem" }}>{avg > 0 ? Math.round(avg) : "-"}</td>
@@ -478,7 +478,7 @@ export function PDFViewerModal({ url, title, onClose, gradeData, studentName, fi
           <div className="flex gap-2">
             {url && (
               <button onClick={handleDownload}
-                className="text-xs px-3 py-1.5 rounded bg-blue-600 text-white font-medium hover:bg-blue-700 transition-colors"
+                className="min-h-[44px] text-xs px-3 py-1.5 rounded bg-[#177e78] text-white font-medium hover:bg-[#0f766e] transition-colors"
               >
                 Download
               </button>

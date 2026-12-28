@@ -14,12 +14,12 @@ import { ProfileForm } from "@/components/profile/ProfileForm";
 
 export default function AdminProfilePage() {
   return (
-    <div style={{ padding: "1.5rem" }}>
-      <div style={{ marginBottom: "1.5rem" }}>
-        <h1 style={{ fontSize: "1.5rem", fontWeight: 700, color: "#1E293B" }}>
+    <div className="mx-auto w-full max-w-3xl">
+      <div className="mb-4 sm:mb-6">
+        <h1 className="text-xl font-bold text-ink sm:text-2xl">
           Profil Saya
         </h1>
-        <p style={{ fontSize: "0.875rem", color: "#94A3B8" }}>
+        <p className="text-sm text-ink-muted">
           Kelola data diri dan password akun kamu
         </p>
       </div>

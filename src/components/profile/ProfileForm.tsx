@@ -244,7 +244,7 @@ export function ProfileForm() {
   if (loading) {
     return (
       <div className={styles.loadingContainer}>
-        <Loader2 className="h-8 w-8 animate-spin text-sky" />
+        <Loader2 className="h-8 w-8 animate-spin text-[#177e78]" />
         <p>Memuat data profil...</p>
       </div>
     );
@@ -279,7 +279,7 @@ export function ProfileForm() {
       <Card variant="skylearn" data-tour="profile-photo">
         <div className={styles.formSectionTitle}>
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            <Camera className="h-5 w-5 text-sky" />
+            <Camera className="h-5 w-5 text-[#177e78]" />
             <span>Foto Profil</span>
           </div>
         </div>
@@ -294,8 +294,8 @@ export function ProfileForm() {
               width: "80px",
               height: "80px",
               borderRadius: "9999px",
-              background: currentAvatar ? "transparent" : "#DBEAFE",
-              color: "#1D4ED8",
+              background: currentAvatar ? "transparent" : "#E6F7F6",
+              color: "#0F766E",
               fontSize: "2rem",
               fontWeight: 700,
               display: "flex",
@@ -354,7 +354,7 @@ export function ProfileForm() {
       <Card variant="skylearn" data-tour="profile-data">
         <div className={styles.formSectionTitle}>
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            <User className="h-5 w-5 text-sky" />
+            <User className="h-5 w-5 text-[#177e78]" />
             <span>Data Profil</span>
           </div>
         </div>
@@ -463,7 +463,7 @@ export function ProfileForm() {
       <Card variant="skylearn" data-tour="profile-password">
         <div className={styles.formSectionTitle}>
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            <Key className="h-5 w-5 text-sky" />
+            <Key className="h-5 w-5 text-[#177e78]" />
             <span>Ubah Password</span>
           </div>
         </div>

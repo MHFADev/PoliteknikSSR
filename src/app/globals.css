@@ -135,7 +135,7 @@ body {
 }
 
 :focus-visible {
-  outline: 3px solid var(--ring, #2563eb);
+  outline: 3px solid var(--ring, #177e78);
   outline-offset: 2px;
   border-radius: 8px;
 }
@@ -173,7 +173,7 @@ body {
 @layer utilities {
   .scrollbar-thin {
     scrollbar-width: thin;
-    scrollbar-color: #3b82f6 transparent;
+    scrollbar-color: var(--primary, #177e78) transparent;
   }
   .scrollbar-thin::-webkit-scrollbar {
     width: 4px;
@@ -211,20 +211,21 @@ body {
   --foreground: var(--color-ink);
   --card: var(--bg-card);
   --card-foreground: var(--color-ink);
-  --primary: var(--color-sky);
+  /* Brand teal: #177e78 di putih 4.89:1, hover #0f766e 5.47:1 (teks putih AA) */
+  --primary: #177e78;
   --primary-foreground: #ffffff;
-  --primary-hover: var(--color-sky-deep);
+  --primary-hover: #0f766e;
   --secondary: var(--color-surface-sunken);
   --secondary-foreground: var(--color-ink-muted);
   --muted: var(--bg-muted);
   --muted-foreground: var(--color-ink-muted);
-  --accent: var(--color-sky-soft);
-  --accent-foreground: var(--color-sky-deep);
+  --accent: #e6f7f6;
+  --accent-foreground: #0f766e; /* 4.95:1 di atas --accent */
   --destructive: var(--color-danger);
   --destructive-foreground: #ffffff;
   --border: var(--color-outline);
   --input-border: #8fa3ba; /* ~2.9:1 di putih, batas field terlihat */
-  --ring: var(--color-sky);
+  --ring: #177e78;
 
   --radius-sm: 8px;
   --radius: 10px;
@@ -251,6 +252,14 @@ body {
   --safe-top: env(safe-area-inset-top, 0px);
 }
 .dark {
+  /* Primary brand tetap #177e78: teks putih 4.89:1 & cukup terlihat di kartu gelap;
+     accent/ring dinaikkan terang agar kontras di latar gelap. */
+  --primary: #177e78;
+  --primary-foreground: #ffffff;
+  --primary-hover: #0f766e;
+  --accent: #0f4c4a;
+  --accent-foreground: #5eead4; /* 6.59:1 di atas --accent gelap */
+  --ring: #2dd4bf;
   --input-border: #475569;
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);

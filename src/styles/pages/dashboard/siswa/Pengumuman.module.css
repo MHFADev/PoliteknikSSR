@@ -55,8 +55,8 @@
   align-items: center;
   justify-content: center;
   border-radius: 12px;
-  background: var(--color-sky-soft, rgba(59,130,246,0.1));
-  color: var(--color-sky, #3B82F6);
+  background: var(--color-teal-bg, #e6f7f6);
+  color: #177e78;
 }
 
 .announcementContent {
@@ -93,3 +93,5 @@
 .announcementBody,.announcementContent{overflow-wrap:anywhere;min-width:0}
 .announcementDate{font-size:.75rem;color:var(--color-ink-muted,#475569)}
 .emptyState{color:var(--color-ink-muted,#475569)}
+/* === Sapu mobile-first + teal 2026-12-28 === */
+@media (max-width:640px){.pageContainer{gap:1rem}.pageHeader h1{font-size:1.25rem;line-height:1.3}.pageHeader p{font-size:.875rem}}

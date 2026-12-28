@@ -34,7 +34,7 @@ export function QRGeneratorCard({
         QRCode.toDataURL(`${window.location.origin}/absen?t=${encodeURIComponent(session.token)}`, {
           margin: 1,
           width: 280,
-          color: { dark: "#3572EF" },
+          color: { dark: "#134E4A" },
         }),
       )
       .then((url) => {

@@ -143,8 +143,8 @@ export function MentorSelector({ studentJurusanId, profileMode = false, onMentor
             onClick={() => setJurusanFilter("all")}
             className={`flex min-h-[44px] shrink-0 items-center text-xs font-semibold px-3 py-1 rounded-full border transition-colors ${
               jurusanFilter === "all"
-                ? "bg-sky text-white border-sky"
-                : "bg-card text-mist-dim border-outline hover:border-sky/50"
+                ? "bg-[#177e78] text-white border-[#177e78]"
+                : "bg-card text-mist-dim border-outline hover:border-[#177e78]/50"
             }`}
           >
             Semua
@@ -155,8 +155,8 @@ export function MentorSelector({ studentJurusanId, profileMode = false, onMentor
               onClick={() => setJurusanFilter(jurusanFilter === j.id ? "all" : j.id)}
               className={`flex min-h-[44px] shrink-0 items-center text-xs font-semibold px-3 py-1 rounded-full border transition-colors ${
                 jurusanFilter === j.id
-                  ? "bg-sky text-white border-sky"
-                  : "bg-card text-mist-dim border-outline hover:border-sky/50"
+                  ? "bg-[#177e78] text-white border-[#177e78]"
+                  : "bg-card text-mist-dim border-outline hover:border-[#177e78]/50"
               }`}
             >
               {j.nama}
@@ -175,7 +175,7 @@ export function MentorSelector({ studentJurusanId, profileMode = false, onMentor
               onClick={() => handleSelectMentor(m.id)}
               disabled={selecting || m.id === myMentor?.mentorId}
               className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl border-none bg-transparent text-left transition-all hover:bg-muted disabled:opacity-40 ${
-                m.id === myMentor?.mentorId ? "bg-sky/5 ring-1 ring-sky/20" : ""
+                m.id === myMentor?.mentorId ? "bg-[#e6f7f6] ring-1 ring-[#177e78]/25" : ""
               }`}
             >
               <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center overflow-hidden shrink-0 ring-2 ring-outline">
@@ -192,7 +192,7 @@ export function MentorSelector({ studentJurusanId, profileMode = false, onMentor
                     {m.studyProgramName || "Umum"}
                   </span>
                   {m.jurusan === studentJurusanId && (
-                    <span className="inline-block text-xs font-bold px-1.5 py-0.5 rounded-full bg-sky/10 text-sky">Jurusan Anda</span>
+                    <span className="inline-block text-xs font-bold px-1.5 py-0.5 rounded-full bg-[#e6f7f6] text-[#0f766e]">Jurusan Anda</span>
                   )}
                 </span>
               </div>
@@ -212,19 +212,19 @@ export function MentorSelector({ studentJurusanId, profileMode = false, onMentor
     return (
       <>
         <div className="rounded-xl border border-outline bg-card overflow-hidden">
-          <div className="bg-gradient-to-br from-sky/10 via-sky/5 to-transparent px-5 py-4 border-b border-outline">
+          <div className="bg-gradient-to-br from-[#e6f7f6] via-[#e6f7f6]/60 to-transparent px-5 py-4 border-b border-outline">
             <div className="flex items-start gap-4">
-              <div className="w-16 h-16 rounded-full bg-card flex items-center justify-center overflow-hidden shrink-0 ring-2 ring-sky/30 shadow-sm">
+              <div className="w-16 h-16 rounded-full bg-card flex items-center justify-center overflow-hidden shrink-0 ring-2 ring-[#177e78]/30 shadow-sm">
                 {myMentor.mentorAvatarUrl ? (
                   <img src={myMentor.mentorAvatarUrl} alt={myMentor.mentorName} className="w-full h-full object-cover rounded-full" />
                 ) : (
-                  <UserCog className="h-8 w-8 text-sky" />
+                  <UserCog className="h-8 w-8 text-[#177e78]" />
                 )}
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5 mb-1">
-                  <GraduationCap className="h-4 w-4 text-sky" />
-                  <p className="text-xs font-bold text-sky uppercase tracking-wider">Pembimbing PKL</p>
+                  <GraduationCap className="h-4 w-4 text-[#177e78]" />
+                  <p className="text-xs font-bold text-[#0f766e] uppercase tracking-wider">Pembimbing PKL</p>
                 </div>
                 <h3 className="text-lg font-bold text-deep truncate">{myMentor.mentorName}</h3>
                 <p className="text-xs text-mist-dim truncate">{myMentor.studyProgramName || "Pembimbing"}</p>
@@ -318,7 +318,7 @@ export function MentorSelector({ studentJurusanId, profileMode = false, onMentor
         <div>
           {!showDropdown ? (
             <button onClick={() => setShowDropdown(true)}
-              className="w-full flex items-center justify-between px-4 py-3 bg-card border-2 border-dashed border-outline-strong rounded-xl text-sm cursor-pointer hover:border-sky hover:bg-sky/5 transition-all"
+              className="w-full flex items-center justify-between px-4 py-3 bg-card border-2 border-dashed border-outline-strong rounded-xl text-sm cursor-pointer hover:border-[#177e78] hover:bg-[#e6f7f6] transition-all"
             >
               <span className="text-mist-dim font-medium">Pilih pembimbing...</span>
               <ChevronDown className="h-4 w-4 text-mist-dim" />
@@ -352,7 +352,7 @@ function formatTime(t: string | null): string {
 }
 
 const JURUSAN_COLORS = [
-  "bg-sky/10 text-sky",
+  "bg-[#e6f7f6] text-[#0f766e]",
   "bg-violet-100 text-violet-600",
   "bg-emerald-100 text-emerald-600",
   "bg-amber-100 text-amber-600",

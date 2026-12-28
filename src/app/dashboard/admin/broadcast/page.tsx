@@ -227,7 +227,7 @@ export default function AdminBroadcastPage() {
                   type="checkbox"
                   checked={broadcastToAll}
                   onChange={(e) => handleBroadcastAllChange(e.target.checked)}
-                  className="rounded border-deep/20 text-blue-vibrant"
+                  className="h-5 w-5 shrink-0 rounded border-deep/20 accent-[#177e78]"
                 />
                 <span>Semua Jurusan</span>
               </label>
@@ -239,7 +239,7 @@ export default function AdminBroadcastPage() {
                         type="checkbox"
                         checked={selectedPrograms.includes(prog.id)}
                         onChange={() => toggleProgram(prog.id)}
-                        className="rounded border-deep/20 text-blue-vibrant"
+                        className="h-5 w-5 shrink-0 rounded border-deep/20 accent-[#177e78]"
                       />
                       <span>
                         {prog.nama} ({prog.kode})

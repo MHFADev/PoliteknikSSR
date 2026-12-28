@@ -52,3 +52,5 @@
 }
 .close .icon { color: inherit; margin: 0; }
 .close:hover { background: var(--secondary, #f1f5f9); }
+/* === Sapu mobile-first + teal 2026-12-28 === */
+@media (max-width:640px){.close{width:44px;height:44px;min-width:44px;min-height:44px;margin:-10px -8px -10px 0}}

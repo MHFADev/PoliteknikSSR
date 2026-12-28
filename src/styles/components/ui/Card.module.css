@@ -60,7 +60,7 @@
 }
 .headerIcon {
   flex-shrink: 0;
-  color: var(--primary, #2563eb);
+  color: #177e78;
 }
 .headerTitle {
   font-family: var(--font-jakarta), sans-serif;
@@ -85,7 +85,7 @@
 }
 .lessonCard:hover {
   box-shadow: var(--shadow-md);
-  border-color: var(--color-sky, #3b82f6);
+  border-color: #177e78;
   transform: translateY(-2px);
 }
 .lessonCardLocked {
@@ -112,8 +112,8 @@
   color: var(--color-gold-dark, #fbbf24);
 }
 .lessonIconActive {
-  background: var(--color-sky-soft, #dbeafe);
-  color: var(--color-sky-deep, #1d4ed8);
+  background: var(--color-teal-bg, #e6f7f6);
+  color: #0f766e;
 }
 
 .lessonTitle {
@@ -138,3 +138,5 @@
     box-shadow: 0 4px 32px rgba(239, 108, 74, 0.5);
   }
 }
+/* === Sapu mobile-first + teal 2026-12-28 === */
+@media (max-width:640px){.card,.lessonCard{padding:16px}.lessonIcon{width:52px;height:52px}}

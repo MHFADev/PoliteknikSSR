@@ -33,6 +33,7 @@ type Props = {
  * di sheet "Lainnya" serta sidebar.
  */
 const SHORT_LABEL: Record<string, string> = {
+  Dashboard: "Beranda",
   "Absensi QR": "Absensi",
   "Pengajuan Izin": "Izin",
   "Persetujuan Izin": "Izin",

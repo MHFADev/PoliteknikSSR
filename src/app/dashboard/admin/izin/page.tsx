@@ -67,8 +67,8 @@ export default async function AdminIzinPage() {
                       borderRadius: "9999px",
                       background: req.student?.avatar_url
                         ? "transparent"
-                        : "#DBEAFE",
-                      color: "#1D4ED8",
+                        : "#E6F7F6",
+                      color: "#0F766E",
                       fontSize: "0.75rem",
                       fontWeight: 700,
                       display: "flex",

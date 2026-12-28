@@ -125,7 +125,7 @@ export default function KelasPage() {
                     <>
                       <span className={styles.nama}>Kelas {c.nama}</span>
                       <div className={styles.actions}>
-                        <button onClick={() => { setEditingId(c.id); setEditNama(c.nama); }} className={styles.btnIcon} style={{ color: "#2563EB" }}><Pencil className="h-4 w-4" /></button>
+                        <button onClick={() => { setEditingId(c.id); setEditNama(c.nama); }} className={styles.btnIcon} style={{ color: "#177e78" }}><Pencil className="h-4 w-4" /></button>
                         <button onClick={() => handleDelete(c.id, c.nama)} className={styles.btnIcon} style={{ color: "#DC2626" }}><Trash2 className="h-4 w-4" /></button>
                       </div>
                     </>

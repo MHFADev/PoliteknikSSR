@@ -72,8 +72,8 @@ const DEFAULT_EVENT_TYPES: EventTypeConfig[] = [
     id: "event",
     label: "Event",
     color: "#4338CA",
-    bgColor: "#DBEAFE",
-    textColor: "#1E40AF",
+    bgColor: "#EEF2FF",
+    textColor: "#4338CA",
     dotColor: "#4338CA",
   },
 ];

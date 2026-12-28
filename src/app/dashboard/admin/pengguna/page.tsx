@@ -10,7 +10,7 @@ import { getSessionUser } from "@/lib/auth/session";
 import { RoleBadge } from "@/components/ui/RoleBadge";
 import { AccessManager } from "@/components/admin/AccessManager";
 import { PermissionBadges } from "@/components/ui/PermissionBadges";
-import { hasPermission } from "@/lib/auth/permissions";
+import { hasPermission, effectivePermissions } from "@/lib/auth/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -67,10 +67,10 @@ export default async function AdminUsersPage() {
   // pending (metadata belum approved, belum diblokir) = menunggu;
   // approved=false tanpa pending = diblokir.
   function statusOf(p: Profile) {
-    if (p.approved) return { label: "Aktif", className: styles.statusActive };
+    if (p.approved) return { label: "Aktif", short: "Aktif", className: styles.statusActive };
     if (pendingIds.has(p.id))
-      return { label: "Menunggu persetujuan", className: styles.statusPending };
-    return { label: "Diblokir", className: styles.statusBlocked };
+      return { label: "Menunggu persetujuan", short: "Menunggu", className: styles.statusPending };
+    return { label: "Diblokir", short: "Diblokir", className: styles.statusBlocked };
   }
 
   function identityLine(p: Profile) {
@@ -92,12 +92,15 @@ export default async function AdminUsersPage() {
     );
   }
 
-  function menu(p: Profile) {
+  function accessButton(p: Profile) {
+    if (myProfile?.role !== "owner" || currentUser?.id === p.id) return null;
     return (
-      <span style={{ display: "inline-flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-      {myProfile?.role === "owner" && currentUser?.id !== p.id && (
-        <AccessManager userId={p.id} userName={p.full_name} role={p.role} custom={p.custom_permissions ?? null} />
-      )}
+      <AccessManager userId={p.id} userName={p.full_name} role={p.role} custom={p.custom_permissions ?? null} />
+    );
+  }
+
+  function dotsMenu(p: Profile) {
+    return (
       <UserActionsMenu
         userId={p.id}
         userName={p.full_name}
@@ -106,6 +109,14 @@ export default async function AdminUsersPage() {
         currentUserId={currentUser?.id}
         callerRole={myProfile?.role ?? "admin"}
       />
+    );
+  }
+
+  function menu(p: Profile) {
+    return (
+      <span style={{ display: "inline-flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        {accessButton(p)}
+        {dotsMenu(p)}
       </span>
     );
   }
@@ -117,12 +128,12 @@ export default async function AdminUsersPage() {
         <p>Lihat dan kelola semua pengguna (siswa, pembimbing, dan admin)</p>
       </div>
 
-      <Card>
+      <Card className={styles.outerCard}>
         <CardHeader title="Registrasi Menunggu Persetujuan" />
         <PendingApprovals pendingUsers={pendingUsers} />
       </Card>
 
-      <Card>
+      <Card className={styles.outerCard}>
         <CardHeader title="Daftar Pengguna" action={<AddStudentModal />} />
 
         {profiles.length === 0 ? (
@@ -207,15 +218,16 @@ export default async function AdminUsersPage() {
             {/* HP: kartu per pengguna, aksi selalu terlihat */}
             <ul className={styles.cardList}>
               {profiles.map((p) => {
-                const roleBadge = ROLE_BADGES[p.role] || ROLE_BADGES.siswa;
                 const status = statusOf(p);
+                const access = accessButton(p);
+                const hasHak = effectivePermissions(p.role as never, p.custom_permissions ?? null).length > 0;
                 return (
                   <li key={p.id} className={styles.userCard}>
-                    <div className={styles.userCardMain}>
+                    <div className={styles.cardTop}>
                       {avatar(p)}
                       <span className={styles.nameText}>
                         <span className={styles.nameMain}>
-                          {p.full_name}
+                          <span className={styles.nameLabel}>{p.full_name}</span>
                           {currentUser?.id === p.id && (
                             <span className={styles.selfTag}>Kamu</span>
                           )}
@@ -223,16 +235,18 @@ export default async function AdminUsersPage() {
                         <span className={styles.nameSub}>
                           {identityLine(p) || "Belum ada NIS/kelas/jurusan"}
                         </span>
-                        <span className={styles.cardBadges}>
-                          <RoleBadge role={p.role} />
-                          <span className={`${styles.statusBadge} ${status.className}`}>
-                            {status.label}
-                          </span>
-                        </span>
-                        <PermissionBadges role={p.role} custom={p.custom_permissions ?? null} />
                       </span>
+                      <span className={styles.cardMenu}>{dotsMenu(p)}</span>
                     </div>
-                    {menu(p)}
+                    <span className={styles.cardBadges}>
+                      <RoleBadge role={p.role} />
+                      <span className={`${styles.statusBadge} ${status.className}`} title={status.label}>
+                        {status.short}
+                      </span>
+                      <PermissionBadges role={p.role} custom={p.custom_permissions ?? null} />
+                    </span>
+                    {(access || hasHak) && <span className={styles.cardBreak} aria-hidden="true" />}
+                    {access && <span className={styles.cardAccess}>{access}</span>}
                   </li>
                 );
               })}

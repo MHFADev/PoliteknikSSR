@@ -107,7 +107,7 @@ export function StudentDocuments() {
           className="flex items-center gap-3 p-3 border border-slate-200 rounded-lg bg-white hover:border-slate-300 transition-colors"
         >
           <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
-            doc.type === "certificate" ? "bg-orange-100 text-orange-600" : "bg-sky-100 text-sky-600"
+            doc.type === "certificate" ? "bg-orange-100 text-orange-600" : "bg-[#e6f7f6] text-[#0f766e]"
           }`}>
             {doc.type === "certificate" ? <Image className="h-4 w-4" aria-label="sertifikat" /> : <FileText className="h-4 w-4" aria-label="dokumen" />}
           </div>
@@ -117,7 +117,7 @@ export function StudentDocuments() {
               <span className={`text-[0.6rem] font-semibold px-1.5 py-0.5 rounded-full ${
                 doc.type === "certificate"
                   ? "bg-orange-100 text-orange-700"
-                  : "bg-sky-100 text-sky-700"
+                  : "bg-[#e6f7f6] text-[#0f766e]"
               }`}>
                 {doc.type === "certificate" ? "Sertifikat" : "Rekap Prakerin"}
               </span>
@@ -138,7 +138,7 @@ export function StudentDocuments() {
 
           <div className="flex gap-1.5 shrink-0">
             <button onClick={() => setViewDoc(doc)}
-              className="text-xs px-2.5 py-1.5 rounded-md bg-blue-50 text-blue-600 hover:bg-blue-100 font-medium transition-colors flex items-center gap-1">
+              className="min-h-[44px] text-xs px-2.5 py-1.5 rounded-md bg-[#e6f7f6] text-[#0f766e] hover:bg-[#d3efec] font-medium transition-colors flex items-center gap-1">
               <Eye className="h-4 w-4" aria-label="lihat" />
               Lihat
             </button>

@@ -39,8 +39,8 @@
 
 /* State fokus: border berubah warna teal dan muncul ring */
 .inputBase:focus {
-  border-color: var(--ring, #2563eb);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring, #2563eb) 25%, transparent);
+  border-color: #177e78;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #177e78 25%, transparent);
 }
 
 /* State disabled */

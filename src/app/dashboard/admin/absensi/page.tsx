@@ -72,7 +72,7 @@ export default function AdminAttendancePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-2xl font-semibold text-ink">
+        <h1 className="font-display text-xl sm:text-2xl font-semibold text-ink">
           Rekap Absensi 30 Hari Terakhir
         </h1>
         <p className="text-sm text-ink-muted">
@@ -197,8 +197,8 @@ export default function AdminAttendancePage() {
                             borderRadius: "9999px",
                             background: student.avatarUrl
                               ? "transparent"
-                              : "#DBEAFE",
-                            color: "#1D4ED8",
+                              : "#E6F7F6",
+                            color: "#0F766E",
                             fontSize: "0.75rem",
                             fontWeight: 700,
                             display: "flex",

@@ -98,11 +98,11 @@
   border: 1px solid var(--bg-sidebar, #FFF);
 }
 .badge:empty { display: none; }
-.activeBg { position: absolute; inset: 0; border-radius: 16px; background: var(--color-sky-soft, #DBEAFE); }
+.activeBg { position: absolute; inset: 0; border-radius: 16px; background: var(--accent, #e6f7f6); }
 .linkText { position: relative; display: flex; align-items: center; gap: 12px; border-radius: 16px; padding: 10px 12px; font-size: 14px; font-weight: 500; transition: color 150ms, background 150ms; }
-.linkActive { color: var(--color-sky, #1D4ED8); }
+.linkActive { color: var(--accent-foreground, #0f766e); }
 .linkInactive { color: var(--color-ink-muted, #475569); }
-.linkInactive:hover { color: var(--color-ink, #0F172A); background: var(--bg-muted, #F8FAFC); }
+.linkInactive:hover { color: var(--accent-foreground, #0f766e); background: var(--accent, #e6f7f6); }
 
 .groupLabel {
   font-size: 0.65rem;
@@ -128,10 +128,10 @@
   width: 100%;
   padding: 0.5rem;
   margin-top: 0.5rem;
-  border: 1px dashed #CBD5E1;
+  border: 1px dashed var(--input-border, #cbd5e1);
   border-radius: 0.5rem;
   background: transparent;
-  color: #2563EB;
+  color: var(--accent-foreground, #0f766e);
   font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
@@ -139,8 +139,8 @@
 }
 
 .showAllBtn:hover {
-  background: #EFF6FF;
-  border-color: #93C5FD;
+  background: var(--accent, #e6f7f6);
+  border-color: var(--primary, #177e78);
   border-style: solid;
 }
 
@@ -162,8 +162,8 @@
   width: 40px;
   height: 40px;
   border-radius: 9999px;
-  background: var(--color-sky-soft, #DBEAFE);
-  color: var(--color-sky-deep, #1D4ED8);
+  background: var(--accent, #e6f7f6);
+  color: var(--accent-foreground, #0f766e);
   font-size: 16px;
   font-weight: 700;
   display: flex;
@@ -218,16 +218,14 @@
   flex-shrink: 0;
   cursor: pointer;
 }
-.aboutBtn:hover { background: var(--bg-muted, #F8FAFC); color: var(--color-sky, #1D4ED8); }
+.aboutBtn:hover { background: var(--accent, #e6f7f6); color: var(--accent-foreground, #0f766e); }
 /* ── Rombak UI/UX: target sentuh, radius konsisten, teks terbaca ── */
 .linkText, .logoutBtn, .aboutBtn { min-height: var(--touch-min, 44px); border-radius: var(--radius, 10px); }
-.activeBg { border-radius: var(--radius, 10px); box-shadow: inset 3px 0 0 var(--primary, #2563eb); }
-.linkActive { color: var(--color-sky-deep, #1d4ed8); font-weight: 600; }
+.activeBg { border-radius: var(--radius, 10px); box-shadow: inset 3px 0 0 var(--primary, #177e78); }
+.linkActive { color: var(--accent-foreground, #0f766e); font-weight: 600; }
 .logoText, .groupLabel { font-size: 12px; color: var(--color-ink-muted, #475569); }
 .userRole { color: var(--color-ink-muted, #475569); }
 .badge { min-width: 18px; height: 18px; font-size: 12px; background: #be123c; }
-.showAllBtn { min-height: var(--touch-min, 44px); font-size: 13px; color: var(--color-sky-deep, #1d4ed8); }
+.showAllBtn { min-height: var(--touch-min, 44px); font-size: 13px; color: var(--accent-foreground, #0f766e); }
 .avatar { box-shadow: none; }
-@media (max-height: 700px) {
-  .linkText { min-height: 40px; }
-}
+/* Target sentuh nav tetap >=44px meski viewport pendek. */

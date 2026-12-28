@@ -138,26 +138,26 @@ export function PDFEditor({ pdfUrl, title, onClose, onExportPdf, onExportAnnotat
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
       <div className="bg-white rounded-lg shadow-xl max-w-5xl w-full mx-4 max-h-[95vh] flex flex-col">
-        <div className="flex items-center justify-between px-5 py-3 border-b border-slate-200">
-          <h3 className="font-semibold text-slate-800 text-sm truncate">{title}</h3>
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-3 border-b border-slate-200 sm:px-5">
+          <h3 className="min-w-0 flex-1 font-semibold text-slate-800 text-sm truncate">{title}</h3>
+          <div className="flex flex-wrap items-center gap-2">
             {pages.length > 0 && (
               <span className="text-xs text-slate-500">
                 Halaman {currentPage} / {pages.length}
               </span>
             )}
             <select value={scale} onChange={(e) => setScale(Number(e.target.value))}
-              className="text-xs px-2 py-1 rounded border border-slate-200 bg-white text-slate-700">
+              className="min-h-[44px] text-xs px-2 py-1 rounded border border-slate-200 bg-white text-slate-700">
               <option value={0.75}>75%</option>
               <option value={1}>100%</option>
               <option value={1.5}>150%</option>
               <option value={2}>200%</option>
             </select>
             <button onClick={() => setShowAnnotation(!showAnnotation)}
-              className={`text-xs px-2.5 py-1 rounded font-medium transition-colors ${showAnnotation ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>
+              className={`min-h-[44px] text-xs px-2.5 py-1 rounded font-medium transition-colors ${showAnnotation ? "bg-[#177e78] text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>
               {showAnnotation ? "Selesai Anotasi" : "Anotasi"}
             </button>
-            <button onClick={onClose} className="text-slate-600 hover:text-slate-600 text-lg leading-none">&times;</button>
+            <button onClick={onClose} aria-label="Tutup editor PDF" className="flex h-11 w-11 items-center justify-center text-slate-600 hover:text-slate-600 text-lg leading-none">&times;</button>
           </div>
         </div>
 

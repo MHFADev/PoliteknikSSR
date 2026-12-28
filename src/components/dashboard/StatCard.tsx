@@ -31,14 +31,14 @@ interface StatCardProps {
 
 const accentClasses: Record<string, string> = {
   deep: "bg-deep/10 text-deep",
-  ocean: "bg-ocean/20 text-deep",
-  blue: "bg-blue-vibrant20 text-blue-vibrant",
+  ocean: "bg-[#177e78]/15 text-[#0f766e]",
+  blue: "bg-[#177e78]/15 text-[#0f766e]",
   steel: "bg-steel/10 text-deep",
-  biru1: "bg-[#1D4ED8]20 text-[#1D4ED8]",
+  biru1: "bg-[#177e78]/15 text-[#0f766e]",
   kuning: "bg-[#FBBF24]20 text-[#FBBF24]",
   hijau: "bg-[#16A34A]20 text-[#16A34A]",
   ungu: "bg-[#8B5CF6]20 text-[#8B5CF6]",
-  sky: "bg-[#0EA5E9]20 text-[#0EA5E9]",
+  sky: "bg-[#177e78]/15 text-[#0f766e]",
   sun: "bg-[#F59E0B]20 text-[#F59E0B]",
   leaf: "bg-[#22C55E]20 text-[#22C55E]",
   coral: "bg-[#EF4444]20 text-[#EF4444]",

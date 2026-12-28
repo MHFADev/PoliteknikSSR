@@ -11,8 +11,8 @@
 /* ─── Reminder Banner — 🔥 pake var() biar ngikut dark mode ─── */
 .reminderBanner {
   border-radius: 12px;
-  background: linear-gradient(135deg, var(--color-sky-soft, #EFF6FF), var(--color-sky-soft, #DBEAFE));
-  border: 1px solid var(--color-sky-bright, #93C5FD);
+  background: linear-gradient(135deg, var(--color-teal-bg, #e6f7f6), var(--color-teal-bg, #e6f7f6));
+  border: 1px solid rgba(23,126,120,.4);
   padding: 0.75rem 1rem;
   display: flex;
   align-items: center;
@@ -21,7 +21,7 @@
 
 .reminderBanner h3 {
   font-weight: 700;
-  color: var(--color-sky-deep, #1E3A5F);
+  color: #0f766e;
   font-size: 0.875rem;
 }
 
@@ -32,7 +32,7 @@
 }
 
 .reminderCta {
-  background: var(--color-sky, #3B82F6);
+  background: #177e78;
   color: #FFFFFF;
   padding: 0.375rem 0.875rem;
   border-radius: 9999px;
@@ -45,7 +45,7 @@
 }
 
 .reminderCta:hover {
-  background: var(--color-sky-bright, #60A5FA);
+  background: #0f766e;
 }
 
 /* ─── Stat Row — 1 baris responsif ────────── */
@@ -206,7 +206,9 @@
   }
 }
 /* === UIUX rapih 2026-12-23 === */
-.reminderCta{display:inline-flex;align-items:center;min-height:44px;padding:.625rem 1rem;font-size:.8125rem;background:var(--color-sky,#2563eb);color:#fff}
+.reminderCta{display:inline-flex;align-items:center;min-height:44px;padding:.625rem 1rem;font-size:.8125rem;background:#177e78;color:#fff}
 .linkAll{display:inline-flex;align-items:center;min-height:44px;color:var(--color-teal,#177e78);font-weight:600}
 .announcementDate{font-size:.75rem;color:var(--color-ink-muted,#475569)}
 .activityDate{font-size:.75rem}.announcementItem,.activityRow{min-width:0;overflow-wrap:anywhere}
+/* === Sapu mobile-first + teal 2026-12-28 === */
+@media (max-width:640px){.reminderBanner{flex-wrap:wrap}.reminderCta{white-space:normal;text-align:center}}

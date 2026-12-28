@@ -26,9 +26,9 @@
 
 /* Tombol aktif (terpilih) */
 .typeBtnActive {
-  border-color: #3572ef;
-  background: rgba(53, 114, 239, 0.1);
-  color: #3572ef;
+  border-color: #177e78;
+  background: rgba(23,126,120, 0.1);
+  color: #177e78;
 }
 
 /* Tombol non-aktif */
@@ -64,7 +64,7 @@
 }
 
 .inputBase:focus {
-  border-color: var(--color-ocean, #3572ef);
+  border-color: #177e78;
 }
 
 /* Textarea alasan */
@@ -84,7 +84,7 @@
 }
 
 .textArea:focus {
-  border-color: var(--color-ocean, #3572ef);
+  border-color: #177e78;
 }
 
 /* Area upload file */

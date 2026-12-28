@@ -619,7 +619,7 @@ export default function SiswaKalenderPage() {
                         </span>
                       </div>
                       <Badge
-                        tone={ev.tipe === "libur" ? "success" : "sky"}
+                        tone={ev.tipe === "libur" ? "libur" : "event"}
                         className="text-xs"
                       >
                         {daysUntil === 0

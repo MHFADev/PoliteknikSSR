@@ -144,8 +144,8 @@
 }
 
 .calendarCellToday {
-  background: rgba(59, 130, 246, 0.05);
-  border-color: rgba(59, 130, 246, 0.3);
+  background: rgba(23,126,120, 0.05);
+  border-color: rgba(23,126,120, 0.3);
 }
 
 .calendarDayNumber {
@@ -169,13 +169,13 @@
 }
 
 .calendarDayToday {
-  background: #3b82f6;
+  background: #177e78;
   color: #ffffff;
 }
 
 .calendarDayNormal {
-  /* 🔥 Ganti warna angka tanggal menjadi biru #123ea3 untuk kontras lebih baik */
-  color: #123ea3;
+  /* 🔥 Ganti warna angka tanggal menjadi biru #0f172a untuk kontras lebih baik */
+  color: #0f172a;
 }
 
 .calendarEvents {
@@ -469,7 +469,7 @@
 }
 
 .studentPickerOptionActive {
-  background: rgba(59, 130, 246, 0.1);
+  background: rgba(23,126,120, 0.1);
   font-weight: 500;
 }
 
@@ -805,7 +805,7 @@
 }
 
 .typeEditInput:focus {
-  border-color: #2563EB;
+  border-color: #177e78;
 }
 
 .typeEditActions {
@@ -943,8 +943,8 @@
   cursor: pointer;
 }
 @media (min-width: 640px) { .calendarCell { min-height: 96px; } }
-.calendarCellToday { border-color: var(--primary, #2563eb); background: var(--accent, #dbeafe); }
-.calendarCellSelected { outline: 2px solid var(--primary, #2563eb); outline-offset: 1px; }
+.calendarCellToday { border-color: #177e78; background: var(--color-teal-bg, #e6f7f6); }
+.calendarCellSelected { outline: 2px solid #177e78; outline-offset: 1px; }
 .calendarDayNumber { width: 26px; height: 26px; font-size: 0.8125rem; }
 .calendarEventItem {
   display: block; width: 100%; min-height: 24px; text-align: left;
@@ -1001,7 +1001,7 @@
 @media (min-width: 640px) { .calendarGrid { gap: 6px; } }
 .calendarCell { padding: 6px 4px 7px; }
 @media (min-width: 640px) { .calendarCell { padding: 7px 8px; } }
-.calendarCellSelected { outline: none; box-shadow: inset 0 0 0 2px var(--primary, #2563eb); }
+.calendarCellSelected { outline: none; box-shadow: inset 0 0 0 2px #177e78; }
 .calendarDayNumber {
   width: 28px; height: 28px; font-size: 14px; font-weight: 650;
   line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
@@ -1028,3 +1028,5 @@
   .attendanceChip { padding: 0 4px; font-size: 10.5px; }
   .attendanceChipDot { width: 6px; height: 6px; }
 }
+/* === Sapu mobile-first + teal 2026-12-28 === */
+@media (max-width:640px){.typeActionBtn,.typeActionBtnDanger{width:44px;height:44px;min-width:44px;min-height:44px}}

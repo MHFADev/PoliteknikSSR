@@ -20,8 +20,8 @@ const TONE: Record<string, { bg: string; border: string; color: string }> = {
   timeout: { bg: "#FEF2F2", border: "#FECACA", color: "#991B1B" },
   unavailable: { bg: "#FEF2F2", border: "#FECACA", color: "#991B1B" },
   "no-location": { bg: "#FFFBEB", border: "#FDE68A", color: "#92400E" },
-  locating: { bg: "#EFF6FF", border: "#BFDBFE", color: "#1E40AF" },
-  idle: { bg: "#EFF6FF", border: "#BFDBFE", color: "#1E40AF" },
+  locating: { bg: "#E6F7F6", border: "rgba(23,126,120,.35)", color: "#0F766E" },
+  idle: { bg: "#E6F7F6", border: "rgba(23,126,120,.35)", color: "#0F766E" },
 };
 
 export function GpsStatusCard({

@@ -211,7 +211,7 @@ export function SettingsForm({ role }: SettingsFormProps) {
   if (loading) {
     return (
       <div className={styles.loadingContainer}>
-        <Loader2 className="h-8 w-8 animate-spin text-sky" />
+        <Loader2 className="h-8 w-8 animate-spin text-[#177e78]" />
         <p>Memuat pengaturan...</p>
       </div>
     );
@@ -247,7 +247,7 @@ export function SettingsForm({ role }: SettingsFormProps) {
           <Card variant="skylearn">
             <div className={styles.formSectionTitle}>
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                <Settings className="h-5 w-5 text-sky" />
+                <Settings className="h-5 w-5 text-[#177e78]" />
                 <span>Preferensi Tampilan</span>
               </div>
             </div>
@@ -284,7 +284,7 @@ export function SettingsForm({ role }: SettingsFormProps) {
           <Card variant="skylearn">
             <div className={styles.formSectionTitle}>
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                <FileText className="h-5 w-5 text-sky" />
+                <FileText className="h-5 w-5 text-[#177e78]" />
                 <span>Dokumen Saya</span>
               </div>
             </div>
@@ -306,7 +306,7 @@ export function SettingsForm({ role }: SettingsFormProps) {
           <Card variant="skylearn">
             <div className={styles.formSectionTitle}>
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                <Settings className="h-5 w-5 text-sky" />
+                <Settings className="h-5 w-5 text-[#177e78]" />
                 <span>Notifikasi</span>
               </div>
             </div>
@@ -335,7 +335,7 @@ export function SettingsForm({ role }: SettingsFormProps) {
           <Card variant="skylearn">
             <div className={styles.formSectionTitle}>
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                <Settings className="h-5 w-5 text-sky" />
+                <Settings className="h-5 w-5 text-[#177e78]" />
                 <span>Tampilan</span>
               </div>
             </div>
@@ -404,7 +404,7 @@ export function SettingsForm({ role }: SettingsFormProps) {
           <Card variant="skylearn">
             <div className={styles.formSectionTitle}>
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                <MapPin className="h-5 w-5 text-sky" />
+                <MapPin className="h-5 w-5 text-[#177e78]" />
                 <span>Jadwal Presensi</span>
               </div>
             </div>
@@ -429,7 +429,7 @@ export function SettingsForm({ role }: SettingsFormProps) {
           <Card variant="skylearn" data-tour="admin-presensi-settings">
             <div className={styles.formSectionTitle}>
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                <MapPin className="h-5 w-5 text-sky" />
+                <MapPin className="h-5 w-5 text-[#177e78]" />
                 <span>Presensi &amp; Lokasi GPS</span>
               </div>
             </div>
@@ -447,7 +447,7 @@ export function SettingsForm({ role }: SettingsFormProps) {
           <Card variant="skylearn">
             <div className={styles.formSectionTitle}>
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                <Settings className="h-5 w-5 text-sky" />
+                <Settings className="h-5 w-5 text-[#177e78]" />
                 <span>Notifikasi</span>
               </div>
             </div>
@@ -462,7 +462,7 @@ export function SettingsForm({ role }: SettingsFormProps) {
           <Card variant="skylearn">
             <div className={styles.formSectionTitle}>
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                <Settings className="h-5 w-5 text-sky" />
+                <Settings className="h-5 w-5 text-[#177e78]" />
                 <span>Tema Tampilan</span>
               </div>
             </div>

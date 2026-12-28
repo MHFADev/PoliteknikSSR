@@ -37,39 +37,40 @@
 
 /* Skylearn Variants */
 .btnPrimary {
-  background: var(--primary, #2563eb);
-  color: #fff;
+  background: var(--primary, #177e78);
+  color: var(--primary-foreground, #fff);
   box-shadow: var(--shadow-sm);
 }
 .btnPrimary:hover {
-  background: #1d4ed8;
+  background: var(--primary-hover, #0f766e);
 }
 
 .btnSecondary {
-  background: #f8fafc;
-  color: #475569;
-  border: 1px solid #e2e8f0;
+  background: var(--secondary, #f1f5f9);
+  color: var(--secondary-foreground, #475569);
+  border: 1px solid var(--border, #e2e8f0);
 }
 .btnSecondary:hover {
-  background: #e2e8f0;
+  background: var(--accent, #e6f7f6);
+  color: var(--accent-foreground, #0f766e);
 }
 
 .btnOutline {
-  border: 1px solid #e2e8f0;
-  color: #475569;
+  border: 1px solid var(--input-border, #8fa3ba);
+  color: var(--muted-foreground, #475569);
 }
 .btnOutline:hover {
-  background: #f8fafc;
-  border-color: #3b82f6;
-  color: #3b82f6;
+  background: var(--accent, #e6f7f6);
+  border-color: var(--primary, #177e78);
+  color: var(--accent-foreground, #0f766e);
 }
 
 .btnGhost {
-  color: #475569;
+  color: var(--muted-foreground, #475569);
 }
 .btnGhost:hover {
-  background: #f8fafc;
-  color: #3b82f6;
+  background: var(--accent, #e6f7f6);
+  color: var(--accent-foreground, #0f766e);
 }
 
 .btnDanger {
@@ -92,12 +93,12 @@
 }
 
 .btnTeal {
-  background: #177e78;
-  color: #fff;
+  background: var(--primary, #177e78);
+  color: var(--primary-foreground, #fff);
   box-shadow: var(--shadow-sm);
 }
 .btnTeal:hover {
-  background: #0f766e;
+  background: var(--primary-hover, #0f766e);
 }
 
 .btnCoral {
@@ -109,13 +110,14 @@
   background: #9a3412;
 }
 
+/* Varian lama "blue" kini mengikuti brand primary teal. */
 .btnBlue {
-  background: var(--primary, #2563eb);
-  color: #fff;
+  background: var(--primary, #177e78);
+  color: var(--primary-foreground, #fff);
   box-shadow: var(--shadow-sm);
 }
 .btnBlue:hover {
-  background: #1d4ed8;
+  background: var(--primary-hover, #0f766e);
 }
 
 .btnBoom {

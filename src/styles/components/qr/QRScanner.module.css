@@ -29,7 +29,7 @@
   position: absolute;
   inset: 1.5rem;
   border-radius: 0.75rem;
-  border: 2px solid #050c9c;
+  border: 2px solid #0f766e;
 }
 
 /* Sudut-sudut viewfinder */
@@ -138,7 +138,7 @@
 
 /* Ikon izin kamera (ShieldCheck) — warna biru */
 .permissionIcon {
-  color: #3b82f6 !important;
+  color: #177e78 !important;
   animation: pulsePermission 1.8s ease-in-out infinite;
 }
 

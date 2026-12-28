@@ -25,14 +25,14 @@ type SkylearnTone =
   | "berry"
   | "ink";
 type Flip7Tone = "teal" | "gold" | "coral" | "cream";
-type Tone = SkylearnTone | Flip7Tone;
+type Tone = SkylearnTone | Flip7Tone | "libur" | "event";
 
 const skylearnToneClasses: Record<SkylearnTone, string> = {
   neutral: "bg-slate-100 text-slate-700",
   success: "bg-green-100 text-green-800",
   warning: "bg-amber-100 text-amber-800",
   danger: "bg-red-100 text-red-800",
-  sky: "bg-blue-100 text-blue-800",
+  sky: "bg-[#e6f7f6] text-[#0f766e]",
   leaf: "bg-emerald-100 text-emerald-800",
   sun: "bg-amber-100 text-amber-800",
   berry: "bg-purple-100 text-purple-800",
@@ -63,10 +63,14 @@ export function Badge({
   size = "md",
   className,
 }: BadgeProps) {
+  const statusToneClasses: Record<string, string> = {
+    libur: "bg-[#f5f3ff] text-[#6d28d9]",
+    event: "bg-[#eef2ff] text-[#4338ca]",
+  };
   const isFlip7Tone = ["teal", "gold", "coral", "cream"].includes(tone);
   const toneClasses = isFlip7Tone
     ? flip7ToneClasses[tone as Flip7Tone]
-    : skylearnToneClasses[tone as SkylearnTone];
+    : statusToneClasses[tone] ?? skylearnToneClasses[tone as SkylearnTone];
 
   const sizeClasses =
     size === "sm" ? "px-2 py-0.5 text-xs" : "px-3 py-1 text-sm";
