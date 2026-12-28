@@ -77,7 +77,7 @@
 
 .sectionLabel {
   padding: 8px 10px 4px;
-  font-size: 11px; font-weight: 700;
+  font-size: 12px; font-weight: 700;
   letter-spacing: 0.07em; text-transform: uppercase;
   color: var(--muted-foreground, #475569);
 }
@@ -113,7 +113,7 @@
 .roleDot { width: 9px; height: 9px; border-radius: 999px; flex-shrink: 0; margin: 0 4.5px; }
 .itemLabel { flex: 1; min-width: 0; }
 .currentChip {
-  font-size: 11px; font-weight: 700; line-height: 1;
+  font-size: 12px; font-weight: 700; line-height: 1;
   padding: 4px 7px; border-radius: 999px;
   background: var(--primary, #2563eb); color: #fff;
   display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0;

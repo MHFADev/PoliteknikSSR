@@ -79,12 +79,12 @@ export function StudentDocuments() {
   };
 
   if (loading) {
-    return <div className="text-sm text-slate-400 py-4 text-center">Memuat dokumen...</div>;
+    return <div className="text-sm text-slate-600 py-4 text-center">Memuat dokumen...</div>;
   }
 
   if (docs.length === 0) {
     return (
-      <div className="text-sm text-slate-400 py-8 text-center">
+      <div className="text-sm text-slate-600 py-8 text-center">
         Belum ada sertifikat atau rekap prakerin yang diterima.
       </div>
     );

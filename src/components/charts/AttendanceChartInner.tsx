@@ -95,12 +95,12 @@ export function AttendanceChartInner({ data }: { data: AttendanceTrendPoint[] })
           />
           <XAxis
             dataKey="date"
-            tick={{ fontSize: 11, fill: "#64748b" }}
+            tick={{ fontSize: 12, fill: "#64748b" }}
             axisLine={false}
             tickLine={false}
           />
           <YAxis
-            tick={{ fontSize: 11, fill: "#64748b" }}
+            tick={{ fontSize: 12, fill: "#64748b" }}
             axisLine={false}
             tickLine={false}
             width={28}

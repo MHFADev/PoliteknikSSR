@@ -26,8 +26,8 @@ export function AccessManager({ userId, userName, role, custom }: {
   }
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 36, padding: "6px 12px", borderRadius: 10, border: "1px solid var(--border,#e2e8f0)", background: "var(--surface,#fff)", fontWeight: 600, cursor: "pointer" }}>
-        <ShieldCheck className="h-4 w-4" aria-hidden="true" /> Hak Akses
+      <button type="button" onClick={() => setOpen(true)} style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 44, padding: "6px 12px", borderRadius: 10, border: "1px solid var(--border,#e2e8f0)", background: "var(--surface,#fff)", fontWeight: 600, cursor: "pointer" }}>
+        <ShieldCheck className="h-4 w-4" aria-hidden="true" /> Hak Akses ({effectivePermissions(role as Role, custom).length})
       </button>
       {open && (
         <div role="dialog" aria-modal="true" aria-label={`Hak akses ${userName}`} style={{ position: "fixed", inset: 0, zIndex: 80, background: "rgba(15,23,42,.45)", display: "flex", alignItems: "flex-end", justifyContent: "center", padding: 12 }} onClick={() => setOpen(false)}>

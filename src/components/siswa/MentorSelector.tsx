@@ -188,16 +188,16 @@ export function MentorSelector({ studentJurusanId, profileMode = false, onMentor
               <div className="flex-1 min-w-0">
                 <span className="text-sm font-semibold text-deep block truncate">{m.fullName}</span>
                 <span className="flex items-center gap-1.5 mt-0.5">
-                  <span className={`inline-block text-[10px] font-bold px-1.5 py-0.5 rounded-full ${jurusanBadgeClass(m.studyProgramName)}`}>
+                  <span className={`inline-block text-xs font-bold px-1.5 py-0.5 rounded-full ${jurusanBadgeClass(m.studyProgramName)}`}>
                     {m.studyProgramName || "Umum"}
                   </span>
                   {m.jurusan === studentJurusanId && (
-                    <span className="inline-block text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-sky/10 text-sky">Jurusan Anda</span>
+                    <span className="inline-block text-xs font-bold px-1.5 py-0.5 rounded-full bg-sky/10 text-sky">Jurusan Anda</span>
                   )}
                 </span>
               </div>
               {m.id === myMentor?.mentorId && (
-                <span className="shrink-0 bg-leaf-soft text-leaf-deep text-[10px] font-bold px-2 py-0.5 rounded-full">Aktif</span>
+                <span className="shrink-0 bg-leaf-soft text-leaf-deep text-xs font-bold px-2 py-0.5 rounded-full">Aktif</span>
               )}
               {selecting && <Loader2 className="h-4 w-4 animate-spin text-mist-dim shrink-0" />}
             </button>
@@ -224,7 +224,7 @@ export function MentorSelector({ studentJurusanId, profileMode = false, onMentor
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5 mb-1">
                   <GraduationCap className="h-4 w-4 text-sky" />
-                  <p className="text-[10px] font-bold text-sky uppercase tracking-wider">Pembimbing PKL</p>
+                  <p className="text-xs font-bold text-sky uppercase tracking-wider">Pembimbing PKL</p>
                 </div>
                 <h3 className="text-lg font-bold text-deep truncate">{myMentor.mentorName}</h3>
                 <p className="text-xs text-mist-dim truncate">{myMentor.studyProgramName || "Pembimbing"}</p>
@@ -390,7 +390,7 @@ function InfoRow({
     <div className="bg-card px-4 py-3 flex items-center gap-3">
       <div className={`shrink-0 ${accentClass}`}>{icon}</div>
       <div className="flex-1 min-w-0">
-        <p className="text-[10px] font-semibold text-mist-dim uppercase tracking-wider">{label}</p>
+        <p className="text-xs font-semibold text-mist-dim uppercase tracking-wider">{label}</p>
         <p className={`text-sm font-semibold truncate ${accentClass}`}>{value}</p>
       </div>
     </div>

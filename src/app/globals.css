@@ -303,3 +303,13 @@ button:disabled { cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
+
+/* === UIUX rapih 2026-12-28: teks terbaca + responsive === */
+img, video, canvas, svg { max-width: 100%; }
+p, li, td, th, span, a, button, label { overflow-wrap: break-word; }
+table { max-width: 100%; }
+@media (max-width: 640px) {
+  body { font-size: 15px; }
+  button, a[role="button"], input[type="checkbox"], input[type="radio"] { min-height: 44px; }
+  input[type="checkbox"], input[type="radio"] { min-width: 20px; }
+}

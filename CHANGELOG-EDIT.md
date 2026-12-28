@@ -390,3 +390,6 @@
 
 - Manual book Panduan siswa+pembimbing (cetak/PDF), icon role coolicons di badge/menu/profil, icon status presensi satu mapping di kalender/legenda/agenda/badge.
 - Hak akses custom per pengguna owner-only (db/custom-permissions.sql), ditegakkan server + menu sembunyi.
+
+## 2026-12-28 UI/UX rapih + hak akses jelas
+- Font <12px dinaikkan ke 12px, teks slate/gray-400 ke 600 (kontras AA), tombol Hak Akses 44px + jumlah hak, badge hak akses per pengguna (jumlah, custom/ikut role, daftar hak) di tabel+kartu Daftar Pengguna, halaman pengguna terlarang berpesan jelas, safeguard overflow global. Build hijau, login/register 360/375/768/1280 overflow 0. Belum teruji login asli per role/HP fisik.

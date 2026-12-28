@@ -9,6 +9,8 @@ import styles from "@/styles/pages/dashboard/admin/Pengguna.module.css";
 import { getSessionUser } from "@/lib/auth/session";
 import { RoleBadge } from "@/components/ui/RoleBadge";
 import { AccessManager } from "@/components/admin/AccessManager";
+import { PermissionBadges } from "@/components/ui/PermissionBadges";
+import { hasPermission } from "@/lib/auth/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +43,7 @@ export default async function AdminUsersPage() {
   const { data: myProfile } = currentUser
     ? await db
         .from("profiles")
-        .select("role")
+        .select("role, custom_permissions")
         .eq("id", currentUser.id)
         .single()
     : { data: null };
@@ -55,6 +57,9 @@ export default async function AdminUsersPage() {
   }
   const profiles = (data ?? []) as unknown as Profile[];
 
+  if (myProfile && !hasPermission(myProfile.role as never, (myProfile as {custom_permissions?: unknown}).custom_permissions ?? null, "users.manage")) {
+    return (<div className={styles.pageContainer}><div className={styles.pageHeader}><h1>Kelola Pengguna</h1><p role="alert">Kamu tidak punya hak akses “Kelola pengguna”. Minta owner mengaktifkannya lewat tombol Hak Akses di daftar pengguna.</p></div></div>);
+  }
   const pendingUsers = await getPendingUsers();
   const pendingIds = new Set(pendingUsers.map((u) => u.id));
 
@@ -141,6 +146,7 @@ export default async function AdminUsersPage() {
                     <th>Jurusan</th>
                     <th>Role</th>
                     <th>Status</th>
+                    <th>Hak Akses</th>
                     <th>Dibuat</th>
                     <th className={styles.actionHead}>
                       <span className={styles.srOnly}>Aksi</span>
@@ -181,6 +187,7 @@ export default async function AdminUsersPage() {
                             {status.label}
                           </span>
                         </td>
+                        <td><PermissionBadges role={p.role} custom={p.custom_permissions ?? null} /></td>
                         <td className={styles.tableCellMuted}>
                           {new Date(p.created_at).toLocaleDateString("id-ID", {
                             day: "numeric",
@@ -221,6 +228,7 @@ export default async function AdminUsersPage() {
                             {status.label}
                           </span>
                         </span>
+                        <PermissionBadges role={p.role} custom={p.custom_permissions ?? null} />
                       </span>
                     </div>
                     {menu(p)}

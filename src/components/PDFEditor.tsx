@@ -157,12 +157,12 @@ export function PDFEditor({ pdfUrl, title, onClose, onExportPdf, onExportAnnotat
               className={`text-xs px-2.5 py-1 rounded font-medium transition-colors ${showAnnotation ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>
               {showAnnotation ? "Selesai Anotasi" : "Anotasi"}
             </button>
-            <button onClick={onClose} className="text-slate-400 hover:text-slate-600 text-lg leading-none">&times;</button>
+            <button onClick={onClose} className="text-slate-600 hover:text-slate-600 text-lg leading-none">&times;</button>
           </div>
         </div>
 
         <div className="flex-1 overflow-auto p-4 bg-slate-50 flex flex-col items-center gap-4">
-          {loading && <p className="text-slate-400 text-sm py-8">Memuat PDF...</p>}
+          {loading && <p className="text-slate-600 text-sm py-8">Memuat PDF...</p>}
 
           {error && (
             <div className="bg-red-50 text-red-600 text-sm px-4 py-3 rounded-lg border border-red-200">
@@ -198,13 +198,13 @@ export function PDFEditor({ pdfUrl, title, onClose, onExportPdf, onExportAnnotat
           )}
 
           {pages.length === 0 && !loading && !error && (
-            <p className="text-slate-400 text-sm py-8">Tidak ada PDF.</p>
+            <p className="text-slate-600 text-sm py-8">Tidak ada PDF.</p>
           )}
         </div>
 
         {pages.length > 0 && (
           <div className="flex items-center justify-between px-5 py-3 border-t border-slate-200">
-            <div className="text-xs text-slate-400">
+            <div className="text-xs text-slate-600">
               {pages[currentPage - 1]?.width.toFixed(0)} x {pages[currentPage - 1]?.height.toFixed(0)} px
             </div>
             <div className="flex gap-2">

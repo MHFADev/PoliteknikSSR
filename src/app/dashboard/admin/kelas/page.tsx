@@ -66,7 +66,7 @@ export default function KelasPage() {
     load();
   };
 
-  if (loading) return <div className={styles.pageContainer}><p className="text-sm text-slate-400">Memuat...</p></div>;
+  if (loading) return <div className={styles.pageContainer}><p className="text-sm text-slate-600">Memuat...</p></div>;
 
   return (
     <div className={styles.pageContainer}>

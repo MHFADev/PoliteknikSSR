@@ -933,7 +933,7 @@ export default function PembimbingSertifikatRekapPage() {
           <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full mx-4 max-h-[90vh] flex flex-col" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between px-5 py-3 border-b border-slate-200">
               <h3 className="font-semibold text-slate-800 text-sm truncate">{imagePreviewTitle}</h3>
-              <button onClick={handleCloseImagePreview} className="text-slate-400 hover:text-slate-600 text-lg leading-none">&times;</button>
+              <button onClick={handleCloseImagePreview} className="text-slate-600 hover:text-slate-600 text-lg leading-none">&times;</button>
             </div>
             <div className="flex-1 overflow-auto p-4 bg-slate-50 flex items-center justify-center">
               <img

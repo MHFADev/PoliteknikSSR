@@ -99,7 +99,7 @@ export function StudentDocumentPopup() {
             <div key={doc.id} className="bg-white rounded-lg shadow-lg border border-blue-100 p-4 animate-slide-up">
               <div className="flex items-start justify-between mb-2">
                 <div>
-                  <span className={`inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full mb-1 ${
+                  <span className={`inline-block text-xs font-semibold px-2 py-0.5 rounded-full mb-1 ${
                     doc.type === "certificate"
                       ? "bg-orange-100 text-orange-700"
                       : "bg-sky-100 text-sky-700"

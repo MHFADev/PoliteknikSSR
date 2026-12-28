@@ -203,7 +203,7 @@ export function PDFViewerModal({ url, title, onClose, gradeData, studentName, fi
                 {mode === "pdf" ? "Lihat Nilai" : "Lihat File"}
               </button>
             )}
-            <button onClick={onClose} className="text-slate-400 hover:text-slate-600 text-lg leading-none">&times;</button>
+            <button onClick={onClose} className="text-slate-600 hover:text-slate-600 text-lg leading-none">&times;</button>
           </div>
         </div>
 
@@ -230,7 +230,7 @@ export function PDFViewerModal({ url, title, onClose, gradeData, studentName, fi
 <div className="w-full overflow-auto border border-slate-200 rounded-lg bg-white shadow-sm"
                   style={{ maxHeight: "65vh" }}>
                   {loadingPdf && !isImage && (
-                    <div className="flex items-center justify-center py-16 text-sm text-slate-400">Memuat PDF...</div>
+                    <div className="flex items-center justify-center py-16 text-sm text-slate-600">Memuat PDF...</div>
                   )}
                   {isImage ? (
                   <div style={{
@@ -470,7 +470,7 @@ export function PDFViewerModal({ url, title, onClose, gradeData, studentName, fi
             </div>
           )}
 
-          {!url && !gradeData && <p className="text-slate-400 text-sm">Tidak ada data.</p>}
+          {!url && !gradeData && <p className="text-slate-600 text-sm">Tidak ada data.</p>}
         </div>
 
         <div className="flex items-center justify-between px-5 py-3 border-t border-slate-200">

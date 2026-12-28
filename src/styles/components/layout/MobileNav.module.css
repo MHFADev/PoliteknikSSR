@@ -197,14 +197,14 @@
   border-radius: 9999px;
   background: #EF4444;
   color: #fff;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1;
   border: 1px solid var(--bg-mobile-header, #FFF);
 }
 
 .navLabel {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 500;
   text-align: center;
   line-height: 1.1;
@@ -291,8 +291,8 @@
 .bottomNav { height: calc(var(--mobile-nav-h, 64px) + var(--safe-bottom, 0px)); z-index: var(--z-nav, 30); }
 .navItem { min-height: 52px; justify-content: center; border-radius: var(--radius, 10px); color: var(--color-ink-muted, #475569); }
 .navItemActive { color: var(--color-sky-deep, #1d4ed8); background: var(--accent, #dbeafe); }
-.navLabel { font-size: 11px; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.badge { min-width: 16px; height: 16px; font-size: 10px; background: #be123c; }
+.navLabel { font-size: 12px; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.badge { min-width: 16px; height: 16px; font-size: 12px; background: #be123c; }
 .moreSheet { bottom: calc(var(--mobile-nav-h, 64px) + var(--safe-bottom, 0px) + 8px); z-index: var(--z-sheet, 40); box-shadow: var(--shadow-md); border-radius: var(--radius-lg, 14px); background: var(--card, #fff); }
 .moreSheetInner { max-height: min(60dvh, 480px); overscroll-behavior: contain; }
 .moreItem { min-height: 48px; border-radius: var(--radius, 10px); }

@@ -89,7 +89,7 @@ export function LogbookReviewList({ initialEntries }: { initialEntries: LogbookW
             <div className={styles.entryInfo}>
               <p className={styles.entryName}>{entry.student.full_name}</p>
               <p className={styles.entryContent}>{entry.content}</p>
-              {entry.photo_url && <p className="text-[10px] text-leaf mt-1">📷 Foto bukti tersedia</p>}
+              {entry.photo_url && <p className="text-xs text-leaf mt-1">📷 Foto bukti tersedia</p>}
             </div>
           </div>
           <div className={styles.entryMeta}>
