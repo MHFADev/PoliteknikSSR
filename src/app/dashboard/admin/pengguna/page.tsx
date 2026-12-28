@@ -138,6 +138,7 @@ export default async function AdminUsersPage() {
             {/* Desktop / tablet lebar: tabel */}
             <div className={styles.tableWrapper}>
               <table className={styles.table}>
+                <colgroup><col className={styles.colName}/><col className={styles.colId}/><col className={styles.colKelas}/><col className={styles.colJurusan}/><col className={styles.colRole}/><col className={styles.colStatus}/><col className={styles.colHak}/><col className={styles.colDibuat}/><col className={styles.colAksi}/></colgroup>
                 <thead>
                   <tr>
                     <th>Nama</th>
@@ -188,7 +189,7 @@ export default async function AdminUsersPage() {
                           </span>
                         </td>
                         <td><PermissionBadges role={p.role} custom={p.custom_permissions ?? null} /></td>
-                        <td className={styles.tableCellMuted}>
+                        <td className={styles.dateCell}>
                           {new Date(p.created_at).toLocaleDateString("id-ID", {
                             day: "numeric",
                             month: "short",

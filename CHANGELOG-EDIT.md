@@ -393,3 +393,5 @@
 
 ## 2026-12-28 UI/UX rapih + hak akses jelas
 - Font <12px dinaikkan ke 12px, teks slate/gray-400 ke 600 (kontras AA), tombol Hak Akses 44px + jumlah hak, badge hak akses per pengguna (jumlah, custom/ikut role, daftar hak) di tabel+kartu Daftar Pengguna, halaman pengguna terlarang berpesan jelas, safeguard overflow global. Build hijau, login/register 360/375/768/1280 overflow 0. Belum teruji login asli per role/HP fisik.
+
+- Rapikan modal Hak Akses + tabel pengguna palet teal.

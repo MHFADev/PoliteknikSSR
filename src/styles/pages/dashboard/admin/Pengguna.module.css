@@ -250,3 +250,16 @@
     display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px;
   }
 }
+
+/* ── Kolom seimbang: nama/tanggal/tombol satu baris ── */
+.table{min-width:1245px;table-layout:fixed}
+.table th,.table td{padding:14px 16px}
+.colName{width:235px}.colId{width:125px}.colKelas{width:70px}.colJurusan{width:115px}
+.colRole{width:135px}.colStatus{width:95px}.colHak{width:230px}.colDibuat{width:110px}.colAksi{width:185px}
+.nameMain{white-space:nowrap;flex-wrap:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dateCell{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--color-ink-muted,#475569)}
+.actionCell{width:auto;text-align:right;white-space:nowrap}
+.actionCell>span{display:inline-flex;flex-wrap:nowrap!important;justify-content:flex-end}
+.avatar{background:var(--color-teal-bg,#e6f7f6);color:var(--color-teal-dark,#0f766e)}
+.selfTag{background:var(--color-teal,#177e78)}
+.table td:nth-child(2){white-space:nowrap}
