@@ -381,3 +381,5 @@
 - Preview: Google Client ID env + origin preview (redeploy).
 
 - Foto profil: modal crop lingkaran geser/zoom/pinch/keyboard, output 512px JPEG.
+
+- Fitur tutorial quest dihapus total atas permintaan pemilik (2026-12-28).

@@ -16,7 +16,6 @@ import { Sidebar } from "@/components/layout/Sidebar";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { NotificationProvider } from "@/components/layout/NotificationProvider";
 import { RealtimeClock } from "@/components/RealtimeClock";
-import { TutorialWrapper } from "@/components/tutorial/TutorialWrapper";
 import { dashboardPathForRole } from "@/lib/auth/guard-rules";
 import { getSessionUser } from "@/lib/auth/session";
 
@@ -43,7 +42,6 @@ export default async function PembimbingLayout({ children }: { children: React.R
       <div className="flex min-h-dvh">
         <Sidebar role="pembimbing" fullName={profile?.full_name ?? "Pembimbing"} avatarUrl={profile?.avatar_url ?? null} />
         <MobileNav role="pembimbing" fullName={profile?.full_name ?? "Pembimbing"} avatarUrl={profile?.avatar_url ?? null} />
-        <TutorialWrapper role="pembimbing" />
 
         <main className="flex-1 min-w-0 overflow-x-clip overflow-y-auto max-w-full pt-[calc(56px+env(safe-area-inset-top,0px))] lg:pt-0" style={{ backgroundColor: "var(--bg-muted, #F0F0F0)" }}>
           <div className="flex items-center justify-between px-4 sm:px-6 lg:px-8 py-2 mb-2">

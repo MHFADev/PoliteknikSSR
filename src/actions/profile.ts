@@ -17,7 +17,6 @@ const ALLOWED_SETTINGS_KEYS = new Set([
   "dailyReminder",
   "theme",
   "defaultView",
-  "tutorialCompleted",
 ]);
 
 /**

@@ -46,7 +46,7 @@ export const ACCESS_DENIED =
 /**
  * Pemanggil sah untuk role yang diizinkan, atau null.
  * Default: wajib approved. allowUnapproved hanya untuk alur awal
- * (complete-profile, waiting-approval, cek tutorial).
+ * (complete-profile, waiting-approval).
  */
 /**
  * User sesi dari cookie, di-dedupe per request (React cache).

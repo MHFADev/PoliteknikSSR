@@ -267,7 +267,7 @@ export async function consumePasswordResetToken(
   return "error" in result ? { error: result.error } : {};
 }
 
-/** Merge metadata milik user (settings/tutorial). Bukan role/approved. */
+/** Merge metadata milik user (settings). Bukan role/approved. */
 export async function updateUserMetadata(
   userId: string,
   patch: Record<string, any>

@@ -16,7 +16,6 @@ import { Sidebar } from "@/components/layout/Sidebar";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { NotificationProvider } from "@/components/layout/NotificationProvider";
 import { RealtimeClock } from "@/components/RealtimeClock";
-import { TutorialWrapper } from "@/components/tutorial/TutorialWrapper";
 import { BlockedWatcher } from "@/components/BlockedWatcher";
 import { dashboardPathForRole } from "@/lib/auth/guard-rules";
 import { getSessionUser } from "@/lib/auth/session";
@@ -53,7 +52,6 @@ export default async function AdminLayout({
         <BlockedWatcher />
         <Sidebar role={userRole} fullName={profile?.full_name ?? "Admin"} avatarUrl={profile?.avatar_url ?? null} />
         <MobileNav role={userRole} fullName={profile?.full_name ?? "Admin"} avatarUrl={profile?.avatar_url ?? null} />
-        <TutorialWrapper role={userRole} />
 
         <main className="flex-1 min-w-0 overflow-x-clip overflow-y-auto max-w-full pt-[calc(56px+env(safe-area-inset-top,0px))] lg:pt-0" style={{ backgroundColor: "var(--bg-muted, #F0F0F0)" }}>
           <div className="flex items-center justify-between px-4 sm:px-6 lg:px-8 py-2 mb-2">

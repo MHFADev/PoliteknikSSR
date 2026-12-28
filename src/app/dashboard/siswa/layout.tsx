@@ -17,7 +17,6 @@ import { MobileNav } from "@/components/layout/MobileNav";
 import { NotificationProvider } from "@/components/layout/NotificationProvider";
 import { RealtimeClock } from "@/components/RealtimeClock";
 import { StudentDocumentPopup } from "@/components/StudentDocumentPopup";
-import { TutorialWrapper } from "@/components/tutorial/TutorialWrapper";
 import { BlockedWatcher } from "@/components/BlockedWatcher";
 import { dashboardPathForRole } from "@/lib/auth/guard-rules";
 import { getSessionUser } from "@/lib/auth/session";
@@ -46,7 +45,6 @@ export default async function SiswaLayout({ children }: { children: React.ReactN
         <StudentDocumentPopup />
         <Sidebar role="siswa" fullName={profile?.full_name ?? "Siswa"} avatarUrl={profile?.avatar_url ?? null} />
         <MobileNav role="siswa" fullName={profile?.full_name ?? "Siswa"} avatarUrl={profile?.avatar_url ?? null} />
-        <TutorialWrapper role="siswa" />
 
         <main className="flex-1 min-w-0 overflow-x-clip overflow-y-auto max-w-full pt-[calc(56px+env(safe-area-inset-top,0px))] lg:pt-0" style={{ backgroundColor: "var(--bg-muted, #F0F0F0)" }}>
           <div className="flex items-center justify-between px-4 sm:px-6 lg:px-8 py-2 mb-2">

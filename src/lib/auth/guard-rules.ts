@@ -26,7 +26,7 @@ export function isRegisterRole(value: unknown): value is RegisterRole {
 /**
  * Keputusan murni: bolehkah profil ini menjalankan aksi untuk role tsb?
  * approved wajib true kecuali allowUnapproved (mis. complete-profile,
- * waiting-approval, tutorial awal).
+ * waiting-approval).
  */
 export function authorizeCaller(
   profile: { role?: unknown; approved?: unknown } | null | undefined,
