@@ -6,6 +6,7 @@ import type { PrakerinRecapData } from "@/lib/types";
 import { uploadFile } from "@/lib/storage/upload-helper";
 import {
   requireCaller,
+  requirePermission,
   canReviewStudent,
   ACCESS_DENIED,
   ADMIN_ROLES,
@@ -80,7 +81,7 @@ export async function sendCertificate(
   formData: FormData
 ): Promise<{ success: true } | { success: false; message: string }> {
   try {
-    const caller = await requireCaller(STAFF_ROLES);
+    const caller = await requirePermission("certificates.manage");
     if (!caller) return { success: false, message: ACCESS_DENIED };
 
     const recipient = await validateRecipient(caller, studentId);
@@ -122,7 +123,7 @@ export async function sendPrakerinRecap(
   file: File | null
 ): Promise<{ success: true } | { success: false; message: string }> {
   try {
-    const caller = await requireCaller(STAFF_ROLES);
+    const caller = await requirePermission("certificates.manage");
     if (!caller) return { success: false, message: ACCESS_DENIED };
 
     const recipient = await validateRecipient(caller, studentId);
@@ -177,7 +178,7 @@ export async function getStudents(): Promise<
   // Daftar semua siswa + nomor identitas: hanya admin tier
   // (satu-satunya pemanggil halaman admin sertifikat-rekap;
   // pembimbing memakai getMyStudents untuk bimbingannya).
-  const caller = await requireCaller(ADMIN_ROLES);
+  const caller = await requirePermission("certificates.manage");
   if (!caller) return [];
 
   const db = createDbClient();
@@ -216,7 +217,7 @@ export async function getSentDocuments(): Promise<
 > {
   // Dipakai halaman admin + pembimbing sertifikat-rekap; hanya dokumen
   // yang dikirim caller sendiri (admin_id = caller).
-  const caller = await requireCaller(STAFF_ROLES);
+  const caller = await requirePermission("certificates.manage");
   if (!caller) return [];
 
   const db = createDbClient();

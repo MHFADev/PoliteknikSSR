@@ -12,24 +12,27 @@ import {
   CircleInfo as Info,
 } from "@coolicons/react";
 import { motion } from "framer-motion";
-import { NAV } from "@/lib/navigation";
+import { NAV, filterNavByPermissions } from "@/lib/navigation";
 import type { NavItem } from "@/lib/navigation";
 import { useNotificationCounts } from "@/components/layout/NotificationProvider";
 import { AboutButton } from "@/components/AboutButton";
+import { RoleIcon } from "@/components/ui/RoleBadge";
+import { roleMeta } from "@/lib/role-meta";
 import styles from "@/styles/components/layout/Sidebar.module.css";
 
 interface SidebarProps {
   role: "siswa" | "pembimbing" | "admin" | "owner" | "root";
   fullName: string;
   avatarUrl?: string | null;
+  permissions?: string[];
 }
 
 const MAX_VISIBLE = 5;
 
-export function Sidebar({ role, fullName, avatarUrl }: SidebarProps) {
+export function Sidebar({ role, fullName, avatarUrl, permissions }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const items = NAV[role];
+  const items = filterNavByPermissions(NAV[role], permissions);
   const notificationCounts = useNotificationCounts();
   const [showAll, setShowAll] = useState(false);
   const collapsed = !showAll && items.length > MAX_VISIBLE;
@@ -113,7 +116,7 @@ export function Sidebar({ role, fullName, avatarUrl }: SidebarProps) {
             </div>
             <div className="min-w-0">
               <p className={styles.userName}>{fullName}</p>
-              <p className={styles.userRole}>{role}</p>
+              <p className={styles.userRole} style={{ display: "flex", alignItems: "center", gap: 6 }}><RoleIcon role={role} /> {roleMeta(role).label}</p>
             </div>
           </div>
           <button onClick={handleLogout} className={styles.logoutBtn}>

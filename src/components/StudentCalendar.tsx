@@ -64,6 +64,7 @@ export default function StudentCalendar({
         statusLegend={ATTENDANCE_LEGEND_KEYS.filter((key) => key !== "libur").map((key) => ({
           label: ATTENDANCE_STATUS_META[key].label,
           dot: ATTENDANCE_STATUS_META[key].dot,
+          statusKey: key,
         }))}
       />
     </div>

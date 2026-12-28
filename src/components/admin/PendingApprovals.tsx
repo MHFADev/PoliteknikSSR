@@ -23,6 +23,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { toast } from "@/components/ui/Toast";
+import { RoleBadge } from "@/components/ui/RoleBadge";
 import { Badge } from "@/components/ui/Badge";
 import { approveUser, rejectUser } from "@/actions/admin";
 import styles from "@/styles/components/admin/PendingApprovals.module.css";
@@ -126,9 +127,7 @@ export function PendingApprovals({ pendingUsers }: { pendingUsers: PendingUser[]
               <span className={styles.itemName}>{user.fullName}</span>
               <span className={styles.itemEmail}>{user.email}</span>
               <div className={styles.itemMeta}>
-                <Badge tone={roleBadgeTone(user.role)} size="sm">
-                  {user.role}
-                </Badge>
+                <RoleBadge role={user.role} />
                 <span className={styles.itemDate}>
                   {new Date(user.createdAt).toLocaleDateString("id-ID")}
                 </span>

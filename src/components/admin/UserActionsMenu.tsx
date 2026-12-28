@@ -25,6 +25,7 @@ import {
   resetUserPassword, forceLogoutUser,
 } from "@/actions/admin";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { RoleIcon } from "@/components/ui/RoleBadge";
 import { toast } from "@/components/ui/Toast";
 import styles from "@/styles/components/admin/UserActionsMenu.module.css";
 
@@ -249,7 +250,7 @@ export function UserActionsMenu({
                 <span className={styles.sheetName}>{userName}</span>
                 <br />
                 <span className={styles.sheetRole}>
-                  {roleLabel} · {isApproved ? "Aktif" : "Tidak aktif"}
+                  <RoleIcon role={currentRole} /> {roleLabel} · {isApproved ? "Aktif" : "Tidak aktif"}
                 </span>
               </span>
             </div>
@@ -276,11 +277,7 @@ export function UserActionsMenu({
                     })
                   }
                 >
-                  <span
-                    className={styles.roleDot}
-                    style={{ background: ROLE_DOT[role] }}
-                    aria-hidden="true"
-                  />
+                  <span style={{ color: ROLE_DOT[role], display: "inline-flex" }}><RoleIcon role={role} className="h-5 w-5" /></span>
                   <span className={styles.itemLabel}>{ROLE_LABEL[role]}</span>
                   {isCurrent && (
                     <span className={styles.currentChip}>

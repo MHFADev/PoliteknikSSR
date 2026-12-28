@@ -4,6 +4,7 @@ import { createDbClient } from "@/lib/db/table";
 import { LeaveRequestForm } from "@/components/izin/LeaveRequestForm";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatDate } from "@/lib/utils";
 import styles from "@/styles/pages/dashboard/siswa/Izin.module.css";
 import { getSessionUser } from "@/lib/auth/session";
@@ -45,7 +46,7 @@ export default async function SiswaIzinPage() {
               history.map((req) => (
                 <div key={req.id} className={styles.historyItem}>
                   <div className={styles.historyItemHeader}>
-                    <p className={styles.historyItemTitle}>{req.type}</p>
+                    <StatusBadge status={req.type} />
                     <Badge tone={STATUS_TONE[req.status as keyof typeof STATUS_TONE]}>{STATUS_LABEL[req.status] ?? req.status}</Badge>
                   </div>
                   <p className={styles.historyItemDate}>

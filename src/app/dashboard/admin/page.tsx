@@ -42,6 +42,7 @@ import {
 } from "@coolicons/react/duotone/round";
 import { formatDate } from "@/lib/utils";
 import Link from "next/link";
+import { StatusIcon } from "@/components/ui/StatusBadge";
 import styles from "@/styles/pages/dashboard/admin/Overview.module.css";
 import { getSessionUser } from "@/lib/auth/session";
 
@@ -339,10 +340,7 @@ export default async function AdminOverviewPage() {
             return (
               <div key={key} className={styles.breakdownItem}>
                 <div className={styles.breakdownHeader}>
-                  <span
-                    className={styles.breakdownDot}
-                    style={{ backgroundColor: color }}
-                  />
+                  <span style={{ color, display: "inline-flex" }}><StatusIcon status={key} /></span>
                   <span className={styles.breakdownLabel}>{label}</span>
                   <span className={styles.breakdownCount} style={{ color }}>
                     {students.length}

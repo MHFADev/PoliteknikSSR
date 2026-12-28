@@ -35,6 +35,7 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { getProfile, updateProfile, changePassword } from "@/actions/profile";
 import type { User as UserType } from "@/lib/repositories/types";
+import { RoleBadge } from "@/components/ui/RoleBadge";
 import styles from "@/styles/components/profile/Profile.module.css";
 import { AvatarCropModal } from "./AvatarCropModal";
 
@@ -394,9 +395,7 @@ export function ProfileForm() {
           <label className={styles.formLabel}>Role</label>
           <div>
             {user?.role && (
-              <span className={`${styles.badge} ${getBadgeClass(user.role)}`}>
-                {user.role === "siswa" ? "Siswa" : user.role === "pembimbing" ? "Pembimbing" : "Admin"}
-              </span>
+              <RoleBadge role={user.role} size="md" />
             )}
           </div>
         </div>

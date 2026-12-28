@@ -35,6 +35,7 @@ import {
 } from "@coolicons/react/duotone/round";
 import Link from "next/link";
 import { getAnnouncementsForStudent } from "@/actions/broadcast";
+import { StatusIcon } from "@/components/ui/StatusBadge";
 import styles from "@/styles/pages/dashboard/siswa/Overview.module.css";
 import { getSessionUser } from "@/lib/auth/session";
 
@@ -193,14 +194,12 @@ export default async function SiswaOverviewPage() {
             ? "1px solid #86EFAC"
             : "1px solid #FCD34D",
         }}>
-          <CalendarCheck className="h-5 w-5 shrink-0" style={{
-            color: todayRecord.status === "hadir" ? "#16A34A" : "#D97706",
-          }} />
+          <span style={{ color: todayRecord.status === "hadir" ? "#0F766E" : "#4B5563", display: "inline-flex" }}><StatusIcon status={todayRecord.status} className="h-6 w-6" /></span>
           <div className="min-w-0 flex-1">
             <h3 style={{
               color: todayRecord.status === "hadir" ? "#16A34A" : "#D97706",
             }}>
-              {todayRecord.status === "hadir" ? "Hadir Hari Ini" : "Telat Hari Ini"}
+              {todayRecord.status === "hadir" ? "Masuk Hari Ini" : "Terlambat Hari Ini"}
             </h3>
             <p style={{ color: "#475569" }}>
               Scan pukul{" "}

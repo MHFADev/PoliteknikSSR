@@ -387,3 +387,6 @@
 - Keamanan login: password min 8, lockout 5x/15mnt, dummy bcrypt valid, rotasi+idle sesi 7 hari, reset 30mnt token lama mati, header keamanan+CSP, secret fail-closed produksi.
 
 - SESSION_SECRET terpasang Vercel, redeploy.
+
+- Manual book Panduan siswa+pembimbing (cetak/PDF), icon role coolicons di badge/menu/profil, icon status presensi satu mapping di kalender/legenda/agenda/badge.
+- Hak akses custom per pengguna owner-only (db/custom-permissions.sql), ditegakkan server + menu sembunyi.

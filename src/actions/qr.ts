@@ -5,7 +5,8 @@ import { Repositories } from "@/lib/repositories";
 import { generateDailyToken } from "@/lib/qr-token";
 import { revalidatePath } from "next/cache";
 import { randomUUID } from "crypto";
-import { requireCaller, ACCESS_DENIED, STAFF_ROLES } from "@/lib/auth/guard";
+import { requireCaller,
+  requirePermission, ACCESS_DENIED, STAFF_ROLES } from "@/lib/auth/guard";
 import { getAppSettings } from "@/lib/repositories/postgresql/app-settings";
 
 async function getQrExpiryHours(): Promise<number> {
@@ -28,7 +29,7 @@ async function getQrExpiryHours(): Promise<number> {
  */
 export async function generateTodaySession() {
   // Pembimbing + admin + owner + root (approved). Owner/root tidak lagi ditolak.
-  const caller = await requireCaller(STAFF_ROLES);
+  const caller = await requirePermission("qr.generate");
   if (!caller) return { error: ACCESS_DENIED };
   const user = caller;
 
@@ -82,7 +83,7 @@ export async function generateTodaySession() {
  * dipalsukan dari mana saja tanpa melihat QR fisik).
  */
 export async function getTodaySession() {
-  const caller = await requireCaller(STAFF_ROLES);
+  const caller = await requirePermission("qr.generate");
   if (!caller) return null;
   const session = await Repositories.attendance().getTodaySession();
   if (!session) return null;

@@ -15,6 +15,8 @@ import {
   authorizeCaller,
   type Role,
 } from "./guard-rules";
+import { effectivePermissions, type PermissionKey } from "./permissions";
+export { PERMISSIONS, PERMISSION_KEYS, effectivePermissions, hasPermission, sanitizeCustomPermissions, type PermissionKey, type CustomPermissions } from "./permissions";
 
 export type { Role } from "./guard-rules";
 export {
@@ -38,6 +40,7 @@ export interface Caller {
   fullName: string | null;
   jurusanId: string | null;
   kelas: string | null;
+  permissions: PermissionKey[];
 }
 
 export const ACCESS_DENIED =
@@ -63,6 +66,13 @@ export const getSessionUser = cache(async () => getSessionUserRaw());
 /** Baris profiles pemanggil (kolom guard), di-dedupe per request. */
 export const getCallerProfile = cache(async (userId: string) => {
   const admin = createDbClient();
+  const withPerms = await admin
+    .from("profiles")
+    .select("role, approved, full_name, jurusan_id, kelas, custom_permissions")
+    .eq("id", userId)
+    .single();
+  if (withPerms.data) return withPerms.data;
+  // Kolom belum dimigrasi: fallback tanpa custom_permissions (ikut role).
   const { data: profile } = await admin
     .from("profiles")
     .select("role, approved, full_name, jurusan_id, kelas")
@@ -90,6 +100,7 @@ export async function requireCaller(
     fullName: profile!.full_name ?? null,
     jurusanId: profile!.jurusan_id ?? null,
     kelas: profile!.kelas ?? null,
+    permissions: effectivePermissions(profile!.role as Role, (profile as any).custom_permissions ?? null),
   };
 }
 
@@ -134,5 +145,14 @@ export async function canReviewStudent(
 ): Promise<boolean> {
   if (["admin", "owner", "root"].includes(caller.role)) return true;
   if (caller.role === "pembimbing") return isMentorOf(caller.id, studentId);
+  // User non-staff yang diberi hak review oleh owner: scope tetap dibatasi
+  // pemanggil action (review.leave/logbook dicek di action).
   return false;
+}
+
+/** Pemanggil approved yang punya hak akses tertentu (default role + override owner). */
+export async function requirePermission(key: PermissionKey): Promise<Caller | null> {
+  const caller = await requireCaller();
+  if (!caller || !caller.permissions.includes(key)) return null;
+  return caller;
 }

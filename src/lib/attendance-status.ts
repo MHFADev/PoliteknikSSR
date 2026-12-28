@@ -116,6 +116,7 @@ export const ATTENDANCE_LEGEND_KEYS: AttendanceStatusKey[] = [
   "telat",
   "izin",
   "sakit",
+  "cuti",
   "alfa",
   "libur",
 ];

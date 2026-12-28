@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { createNotifications } from "./notifications";
 import {
   requireCaller,
+  requirePermission,
   canReviewStudent,
   ACCESS_DENIED,
   ADMIN_ROLES,
@@ -95,7 +96,7 @@ export async function getEvents(year: number, month: number, studentId?: string 
 
 export async function getAllEvents(search?: string) {
   // Hanya dipakai halaman kalender admin.
-  const caller = await requireCaller(ADMIN_ROLES);
+  const caller = await requirePermission("calendar.manage");
   if (!caller) return [];
   const cleanSearch = typeof search === "string" ? search.slice(0, 100) : undefined;
   return Repositories.calendar().getAllEvents(cleanSearch);
@@ -109,7 +110,7 @@ export async function addEvent(
   tipe: "libur" | "event",
   student_id: string | null
 ) {
-  const caller = await requireCaller(ADMIN_ROLES);
+  const caller = await requirePermission("calendar.manage");
   if (!caller) return { success: false, message: ACCESS_DENIED };
 
   const valid = validateEvent({ title, description, event_date, end_date, tipe, student_id });
@@ -163,7 +164,7 @@ export async function updateEvent(
   tipe: "libur" | "event",
   student_id: string | null
 ) {
-  const caller = await requireCaller(ADMIN_ROLES);
+  const caller = await requirePermission("calendar.manage");
   if (!caller) return { success: false, message: ACCESS_DENIED };
   if (typeof id !== "string" || !UUID_RE.test(id)) {
     return { success: false, message: "ID event tidak valid." };
@@ -190,7 +191,7 @@ export async function updateEvent(
 }
 
 export async function deleteEvent(id: string) {
-  const caller = await requireCaller(ADMIN_ROLES);
+  const caller = await requirePermission("calendar.manage");
   if (!caller) return { success: false, message: ACCESS_DENIED };
   if (typeof id !== "string" || !UUID_RE.test(id)) {
     return { success: false, message: "ID event tidak valid." };
@@ -221,14 +222,14 @@ export async function getStudentAttendanceByMonth(studentId: string, year: numbe
 }
 
 export async function getAdminCalendarStats() {
-  const caller = await requireCaller(ADMIN_ROLES);
+  const caller = await requirePermission("calendar.manage");
   if (!caller) return { totalEvents: 0, upcomingEvents: 0, totalSiswa: 0 };
   return Repositories.calendar().getAdminStats();
 }
 
 export async function getStudents() {
   // Hanya dipakai halaman kalender admin (daftar semua siswa).
-  const caller = await requireCaller(ADMIN_ROLES);
+  const caller = await requirePermission("calendar.manage");
   if (!caller) return [];
   return Repositories.users().getAllStudents();
 }
@@ -258,7 +259,7 @@ export async function getCalendarAttendanceSummary(
   workDays: number[];
 }> {
   const empty = { days: {}, totalStudents: 0, workDays: [1, 2, 3, 4, 5] };
-  const caller = await requireCaller(STAFF_ROLES);
+  const caller = await requirePermission("attendance.view");
   if (!caller) return empty;
   if (!isValidYearMonth(year, month)) return empty;
 

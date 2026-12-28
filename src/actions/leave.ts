@@ -5,7 +5,8 @@ import { createDbClient } from "@/lib/db/table";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createNotifications } from "./notifications";
-import { requireCaller, canReviewStudent, getMentorId, ACCESS_DENIED, STAFF_ROLES } from "@/lib/auth/guard";
+import { requireCaller,
+  requirePermission, canReviewStudent, getMentorId, ACCESS_DENIED, STAFF_ROLES } from "@/lib/auth/guard";
 
 const createSchema = z
   .object({
@@ -70,7 +71,7 @@ export async function reviewLeaveRequest(input: z.infer<typeof reviewSchema>) {
   const parsed = reviewSchema.safeParse(input);
   if (!parsed.success) return { error: "Data tidak valid." };
 
-  const caller = await requireCaller(STAFF_ROLES);
+  const caller = await requirePermission("review.leave");
   if (!caller) return { error: ACCESS_DENIED };
   const user = caller;
 

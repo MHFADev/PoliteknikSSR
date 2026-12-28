@@ -17,12 +17,15 @@
 import { cache } from "react";
 import { createDbClient } from "@/lib/db/table";
 import { getSessionUser, getCallerProfile } from "./guard";
+import { effectivePermissions, type PermissionKey } from "./permissions";
+import type { Role } from "./guard-rules";
 
 export type AdminRole = "admin" | "owner" | "root";
 
 export interface AdminCaller {
   id: string;
-  role: AdminRole;
+  role: Role;
+  permissions: PermissionKey[];
 }
 
 export {
@@ -34,7 +37,7 @@ export {
 export type { AssignableRole } from "./admin-guard-rules";
 
 /** Pemanggil dari sesi server + profiles. Null = bukan admin sah. */
-export async function requireAdmin(): Promise<AdminCaller | null> {
+export async function requireAdmin(permission?: PermissionKey): Promise<AdminCaller | null> {
   // Berbagi dedupe per-request dengan requireCaller (getUser + profiles
   // yang sama); keputusan di bawah tidak berubah.
   const user = await getSessionUser();
@@ -43,8 +46,12 @@ export async function requireAdmin(): Promise<AdminCaller | null> {
   const profile = await getCallerProfile(user.id);
 
   if (!profile || profile.approved !== true) return null;
-  if (!["admin", "owner", "root"].includes(profile.role)) return null;
-  return { id: user.id, role: profile.role as AdminRole };
+  const permissions = effectivePermissions(profile.role as Role, (profile as any).custom_permissions ?? null);
+  const isAdminTier = ["admin", "owner", "root"].includes(profile.role);
+  // Dengan permission: hak custom owner menentukan (bisa memberi ke
+  // pembimbing/siswa, bisa mencabut dari admin). Tanpa: admin tier lama.
+  if (permission ? !permissions.includes(permission) : !isAdminTier) return null;
+  return { id: user.id, role: profile.role as Role, permissions };
 }
 
 export const ADMIN_DENIED = "Akses ditolak: hanya admin yang bisa melakukan aksi ini.";

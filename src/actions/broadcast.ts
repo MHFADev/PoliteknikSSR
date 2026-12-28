@@ -4,7 +4,8 @@ import { Repositories } from "@/lib/repositories";
 import { createDbClient } from "@/lib/db/table";
 import { revalidatePath } from "next/cache";
 import { createNotifications } from "./notifications";
-import { requireCaller, ACCESS_DENIED, ADMIN_ROLES, STAFF_ROLES } from "@/lib/auth/guard";
+import { requireCaller,
+  requirePermission, ACCESS_DENIED, ADMIN_ROLES, STAFF_ROLES } from "@/lib/auth/guard";
 import { fetchAllRows } from "@/lib/repositories/paginate";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -46,7 +47,7 @@ export async function sendAnnouncement(
   broadcastToAll: boolean,
   studyProgramIds: string[]
 ) {
-  const caller = await requireCaller(ADMIN_ROLES);
+  const caller = await requirePermission("announcements.manage");
   if (!caller) return { success: false, message: ACCESS_DENIED };
 
   const cleanTitle = typeof title === "string" ? title.trim() : "";
@@ -109,7 +110,7 @@ export async function sendAnnouncement(
 }
 
 export async function deleteAnnouncement(id: string) {
-  const caller = await requireCaller(ADMIN_ROLES);
+  const caller = await requirePermission("announcements.manage");
   if (!caller) return { success: false, message: ACCESS_DENIED };
   if (typeof id !== "string" || !UUID_RE.test(id)) {
     return { success: false, message: "ID pengumuman tidak valid." };

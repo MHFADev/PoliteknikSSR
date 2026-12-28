@@ -3,6 +3,7 @@
 import { Repositories } from "@/lib/repositories";
 import {
   requireCaller,
+  requirePermission,
   ACCESS_DENIED,
   ADMIN_ROLES,
   isValidCoordinates,
@@ -94,7 +95,7 @@ export async function getLocations() {
 }
 
 export async function addLocation(nama: string, latitude: number, longitude: number, radius_meters: number) {
-  const caller = await requireCaller(ADMIN_ROLES);
+  const caller = await requirePermission("locations.manage");
   if (!caller) return { success: false, message: ACCESS_DENIED };
 
   const valid = validateLocation(nama, latitude, longitude, radius_meters);
@@ -111,7 +112,7 @@ export async function addLocation(nama: string, latitude: number, longitude: num
 }
 
 export async function updateLocation(id: string, nama: string, latitude: number, longitude: number, radius_meters: number) {
-  const caller = await requireCaller(ADMIN_ROLES);
+  const caller = await requirePermission("locations.manage");
   if (!caller) return { success: false, message: ACCESS_DENIED };
   if (typeof id !== "string" || !UUID_RE.test(id)) {
     return { success: false, message: "ID lokasi tidak valid." };
@@ -131,7 +132,7 @@ export async function updateLocation(id: string, nama: string, latitude: number,
 }
 
 export async function deleteLocation(id: string) {
-  const caller = await requireCaller(ADMIN_ROLES);
+  const caller = await requirePermission("locations.manage");
   if (!caller) return { success: false, message: ACCESS_DENIED };
   if (typeof id !== "string" || !UUID_RE.test(id)) {
     return { success: false, message: "ID lokasi tidak valid." };

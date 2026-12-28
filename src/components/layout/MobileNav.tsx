@@ -12,15 +12,18 @@ import {
   CircleInfo as Info,
 } from "@coolicons/react";
 import { motion, AnimatePresence } from "framer-motion";
-import { MAIN_NAV, MORE_NAV, type NavItem } from "@/lib/navigation";
+import { MAIN_NAV, MORE_NAV, filterNavByPermissions, type NavItem } from "@/lib/navigation";
 import { useNotificationCounts } from "@/components/layout/NotificationProvider";
 import { AboutButton } from "@/components/AboutButton";
+import { RoleIcon } from "@/components/ui/RoleBadge";
+import { roleMeta } from "@/lib/role-meta";
 import styles from "@/styles/components/layout/MobileNav.module.css";
 
 type Props = {
   role: "siswa" | "pembimbing" | "admin" | "owner" | "root";
   fullName: string;
   avatarUrl?: string | null;
+  permissions?: string[];
 };
 
 /**
@@ -37,7 +40,7 @@ const SHORT_LABEL: Record<string, string> = {
   "Penilaian Kegiatan": "Kegiatan",
 };
 
-export function MobileNav({ role, fullName, avatarUrl }: Props) {
+export function MobileNav({ role, fullName, avatarUrl, permissions }: Props) {
   const pathname = usePathname();
   const router = useRouter();
   const [showMore, setShowMore] = useState(false);
@@ -49,8 +52,8 @@ export function MobileNav({ role, fullName, avatarUrl }: Props) {
   // owner/root ke /dashboard/admin/profile & /settings.
   const dashboardBase = role === "owner" || role === "root" ? "admin" : role;
 
-  const mainItems = MAIN_NAV[role];
-  const moreItems = MORE_NAV[role];
+  const mainItems = filterNavByPermissions(MAIN_NAV[role], permissions);
+  const moreItems = filterNavByPermissions(MORE_NAV[role], permissions);
   const notificationCounts = useNotificationCounts();
   const moreCount = moreItems.reduce((sum, item) => sum + (notificationCounts[item.href] ?? 0), 0);
 
@@ -108,7 +111,7 @@ export function MobileNav({ role, fullName, avatarUrl }: Props) {
                 >
                   <div className={styles.dropdownUser}>
                     <span className={styles.dropdownName}>{fullName}</span>
-                    <span className={styles.dropdownRole}>{role}</span>
+                    <span className={styles.dropdownRole} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><RoleIcon role={role} /> {roleMeta(role).label}</span>
                   </div>
                   <Link
                     href={`/dashboard/${dashboardBase}/profile`}

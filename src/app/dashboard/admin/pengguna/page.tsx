@@ -7,6 +7,8 @@ import { ToastViewport } from "@/components/ui/Toast";
 import { getPendingUsers } from "@/actions/admin";
 import styles from "@/styles/pages/dashboard/admin/Pengguna.module.css";
 import { getSessionUser } from "@/lib/auth/session";
+import { RoleBadge } from "@/components/ui/RoleBadge";
+import { AccessManager } from "@/components/admin/AccessManager";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +30,7 @@ type Profile = {
   approved: boolean | null;
   created_at: string;
   avatar_url: string | null;
+  custom_permissions?: Record<string, boolean> | null;
   study_programs: { nama: string } | null;
 };
 
@@ -43,14 +46,13 @@ export default async function AdminUsersPage() {
         .single()
     : { data: null };
 
-  const { data } = await db
-    .from("profiles")
-    .select(
-      "id, full_name, identity_number, kelas, instansi, role, approved, created_at, jurusan_id, avatar_url, study_programs!left(nama)",
-    )
-    .neq("role", "owner")
-    .neq("role", "root")
-    .order("created_at", { ascending: false });
+  const baseSelect = "id, full_name, identity_number, kelas, instansi, role, approved, created_at, jurusan_id, avatar_url, study_programs!left(nama)";
+  let { data } = await db.from("profiles").select(`${baseSelect}, custom_permissions`)
+    .neq("role", "owner").neq("role", "root").order("created_at", { ascending: false });
+  if (!data) {
+    ({ data } = await db.from("profiles").select(baseSelect)
+      .neq("role", "owner").neq("role", "root").order("created_at", { ascending: false }));
+  }
   const profiles = (data ?? []) as unknown as Profile[];
 
   const pendingUsers = await getPendingUsers();
@@ -87,6 +89,10 @@ export default async function AdminUsersPage() {
 
   function menu(p: Profile) {
     return (
+      <span style={{ display: "inline-flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+      {myProfile?.role === "owner" && currentUser?.id !== p.id && (
+        <AccessManager userId={p.id} userName={p.full_name} role={p.role} custom={p.custom_permissions ?? null} />
+      )}
       <UserActionsMenu
         userId={p.id}
         userName={p.full_name}
@@ -95,6 +101,7 @@ export default async function AdminUsersPage() {
         currentUserId={currentUser?.id}
         callerRole={myProfile?.role ?? "admin"}
       />
+      </span>
     );
   }
 
@@ -167,9 +174,7 @@ export default async function AdminUsersPage() {
                           {p.study_programs?.nama || p.instansi || "-"}
                         </td>
                         <td>
-                          <span className={`${styles.roleBadge} ${roleBadge.className}`}>
-                            {roleBadge.label}
-                          </span>
+                          <RoleBadge role={p.role} />
                         </td>
                         <td>
                           <span className={`${styles.statusBadge} ${status.className}`}>
@@ -211,9 +216,7 @@ export default async function AdminUsersPage() {
                           {identityLine(p) || "Belum ada NIS/kelas/jurusan"}
                         </span>
                         <span className={styles.cardBadges}>
-                          <span className={`${styles.roleBadge} ${roleBadge.className}`}>
-                            {roleBadge.label}
-                          </span>
+                          <RoleBadge role={p.role} />
                           <span className={`${styles.statusBadge} ${status.className}`}>
                             {status.label}
                           </span>

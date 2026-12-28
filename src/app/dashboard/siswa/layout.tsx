@@ -20,6 +20,8 @@ import { StudentDocumentPopup } from "@/components/StudentDocumentPopup";
 import { BlockedWatcher } from "@/components/BlockedWatcher";
 import { dashboardPathForRole } from "@/lib/auth/guard-rules";
 import { getSessionUser } from "@/lib/auth/session";
+import { getCallerProfile } from "@/lib/auth/guard";
+import { effectivePermissions } from "@/lib/auth/permissions";
 
 export default async function SiswaLayout({ children }: { children: React.ReactNode }) {
   const db = createDbClient();
@@ -37,14 +39,16 @@ export default async function SiswaLayout({ children }: { children: React.ReactN
   // role bukan siswa -> dashboard sesuai role-nya.
   if (!profile || profile.approved !== true) redirect("/waiting-approval");
   if (profile.role !== "siswa") redirect(dashboardPathForRole(profile.role));
+  const callerProfile = await getCallerProfile(user.id);
+  const permissions = effectivePermissions(profile.role, (callerProfile as any)?.custom_permissions ?? null);
   return (
     /* 🔥 Layout utama — bg pake var() biar otomatis ngikut mode gelap/terang */
     <NotificationProvider>
       <div className="flex min-h-dvh">
         <BlockedWatcher />
         <StudentDocumentPopup />
-        <Sidebar role="siswa" fullName={profile?.full_name ?? "Siswa"} avatarUrl={profile?.avatar_url ?? null} />
-        <MobileNav role="siswa" fullName={profile?.full_name ?? "Siswa"} avatarUrl={profile?.avatar_url ?? null} />
+        <Sidebar role="siswa" fullName={profile?.full_name ?? "Siswa"} avatarUrl={profile?.avatar_url ?? null} permissions={permissions} />
+        <MobileNav role="siswa" fullName={profile?.full_name ?? "Siswa"} avatarUrl={profile?.avatar_url ?? null} permissions={permissions} />
 
         <main className="flex-1 min-w-0 overflow-x-clip overflow-y-auto max-w-full pt-[calc(56px+env(safe-area-inset-top,0px))] lg:pt-0" style={{ backgroundColor: "var(--bg-muted, #F0F0F0)" }}>
           <div className="flex items-center justify-between px-4 sm:px-6 lg:px-8 py-2 mb-2">

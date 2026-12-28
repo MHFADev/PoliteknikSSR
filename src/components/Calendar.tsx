@@ -13,6 +13,7 @@ import {
   ChevronRight,
 } from "@coolicons/react";
 import { Card } from "@/components/ui/Card";
+import { StatusIcon } from "@/components/ui/StatusBadge";
 import styles from "@/styles/components/shared/Calendar.module.css";
 
 const MONTHS = [
@@ -29,6 +30,7 @@ type CalendarEvent = {
 };
 
 type DayStatus = {
+  key?: string;
   label: string;
   dot: string;
   bg?: string;
@@ -36,7 +38,7 @@ type DayStatus = {
   border?: string;
 };
 
-export type CalendarLegendItem = { label: string; dot: string };
+export type CalendarLegendItem = { label: string; dot: string; statusKey?: string };
 
 interface CalendarProps {
   events?: CalendarEvent[];
@@ -135,11 +137,7 @@ export function Calendar({ events = [], getDayStatus, statusLegend = [] }: Calen
         </span>
         {status && (
           <span className={styles.statusLine}>
-            <span
-              className={styles.statusDot}
-              style={{ background: status.dot }}
-              aria-hidden="true"
-            />
+            {status.key ? <StatusIcon status={status.key} className="h-4 w-4" /> : <span className={styles.statusDot} style={{ background: status.dot }} aria-hidden="true" />}
             <span
               className={styles.statusLabel}
               style={status.text ? { color: status.text } : undefined}
@@ -154,7 +152,7 @@ export function Calendar({ events = [], getDayStatus, statusLegend = [] }: Calen
               key={ev.id}
               className={`${styles.chip} ${ev.tipe === "libur" ? styles.chipLibur : styles.chipEvent}`}
             >
-              {ev.title}
+              <StatusIcon status={ev.tipe} className="h-4 w-4" /> {ev.title}
             </span>
           ))}
           {dayEvents.length > 2 && (
@@ -211,19 +209,15 @@ export function Calendar({ events = [], getDayStatus, statusLegend = [] }: Calen
         <div className={styles.legend} aria-label="Keterangan warna">
           {statusLegend.map((item) => (
             <span key={item.label} className={styles.legendItem}>
-              <span
-                className={styles.eventDot}
-                style={{ background: item.dot }}
-                aria-hidden="true"
-              />{" "}
+              {item.statusKey ? <span style={{ color: item.dot, display: "inline-flex" }}><StatusIcon status={item.statusKey} /></span> : <span className={styles.eventDot} style={{ background: item.dot }} aria-hidden="true" />}{" "}
               {item.label}
             </span>
           ))}
           <span className={styles.legendItem}>
-            <span className={`${styles.eventDot} ${styles.eventDotLibur}`} aria-hidden="true" /> Libur PKL
+            <span style={{ color: "#7C3AED", display: "inline-flex" }}><StatusIcon status="libur" /></span> Libur PKL
           </span>
           <span className={styles.legendItem}>
-            <span className={`${styles.eventDot} ${styles.eventDotEvent}`} aria-hidden="true" /> Event
+            <span style={{ color: "#4338CA", display: "inline-flex" }}><StatusIcon status="event" /></span> Event
           </span>
           <span className={styles.legendItem}>
             <span className={styles.legendToday} aria-hidden="true" /> Hari ini
@@ -242,6 +236,7 @@ export function Calendar({ events = [], getDayStatus, statusLegend = [] }: Calen
           {selectedInMonth && selectedStatus && (
             <p className={styles.agendaStatus}>
               Status presensi:{" "}
+              {selectedStatus.key && <StatusIcon status={selectedStatus.key} />}{" "}
               <strong
                 style={
                   selectedStatus.text
@@ -263,10 +258,7 @@ export function Calendar({ events = [], getDayStatus, statusLegend = [] }: Calen
             <ul className={styles.agendaList}>
               {agendaItems.map(({ date, ev }) => (
                 <li key={ev.id} className={styles.agendaItem}>
-                  <span
-                    className={`${styles.eventDot} ${ev.tipe === "libur" ? styles.eventDotLibur : styles.eventDotEvent}`}
-                    aria-hidden="true"
-                  />
+                  <span style={{ color: ev.tipe === "libur" ? "#7C3AED" : "#4338CA", display: "inline-flex" }}><StatusIcon status={ev.tipe} /></span>
                   <span className={styles.agendaItemText}>
                     <strong>{ev.title}</strong>
                     <span className={styles.agendaItemMeta}>

@@ -19,6 +19,7 @@ import {
 } from "@/lib/attendance-rules";
 import {
   requireCaller,
+  requirePermission,
   ACCESS_DENIED,
   ADMIN_ROLES,
   isValidCoordinates,
@@ -141,7 +142,7 @@ export interface AttendanceScheduleInput {
  * persis apa yang belum tersimpan (bukan sukses palsu).
  */
 export async function saveAttendanceSchedule(input: AttendanceScheduleInput) {
-  const caller = await requireCaller(ADMIN_ROLES);
+  const caller = await requirePermission("attendance.view");
   if (!caller) return { error: ACCESS_DENIED };
   const schedule: AttendanceSchedule = {
     entryTime: input?.entryTime,

@@ -12,7 +12,7 @@ function validRange(from: string, to: string): boolean {
 }
 
 export async function getExportAttendance(dateFrom: string, dateTo: string) {
-  if (!(await requireAdmin())) return { error: ADMIN_DENIED, rows: [] as any[] };
+  if (!(await requireAdmin("export.data"))) return { error: ADMIN_DENIED, rows: [] as any[] };
   if (!validRange(dateFrom, dateTo)) return { error: "Rentang tanggal tidak valid.", rows: [] };
   const db = createDbClient();
   const data = await fetchAllRows<any>((from, to) =>
@@ -28,7 +28,7 @@ export async function getExportAttendance(dateFrom: string, dateTo: string) {
 }
 
 export async function getExportLeave(dateFrom: string, dateTo: string) {
-  if (!(await requireAdmin())) return { error: ADMIN_DENIED, rows: [] as any[] };
+  if (!(await requireAdmin("export.data"))) return { error: ADMIN_DENIED, rows: [] as any[] };
   if (!validRange(dateFrom, dateTo)) return { error: "Rentang tanggal tidak valid.", rows: [] };
   const db = createDbClient();
   const data = await fetchAllRows<any>((from, to) =>
@@ -44,7 +44,7 @@ export async function getExportLeave(dateFrom: string, dateTo: string) {
 }
 
 export async function getExportLogbook(dateFrom: string, dateTo: string) {
-  if (!(await requireAdmin())) return { error: ADMIN_DENIED, rows: [] as any[] };
+  if (!(await requireAdmin("export.data"))) return { error: ADMIN_DENIED, rows: [] as any[] };
   if (!validRange(dateFrom, dateTo)) return { error: "Rentang tanggal tidak valid.", rows: [] };
   const db = createDbClient();
   const data = await fetchAllRows<any>((from, to) =>

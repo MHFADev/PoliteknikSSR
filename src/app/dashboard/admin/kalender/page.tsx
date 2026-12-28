@@ -48,6 +48,7 @@ import { usePolling } from "@/lib/use-polling";
 import { formatDate } from "@/lib/utils";
 import styles from "@/styles/pages/dashboard/admin/Kalender.module.css";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { StatusIcon } from "@/components/ui/StatusBadge";
 
 interface EventTypeConfig {
   id: string;
@@ -420,10 +421,7 @@ export default function AdminKalenderPage() {
                   style={{ background: meta.bg, color: meta.text }}
                   title={`${meta.label}: ${dayCounts[key as keyof StaffDayCounts]}`}
                 >
-                  <span
-                    className={styles.attendanceChipDot}
-                    style={{ background: meta.dot }}
-                  />
+                  <StatusIcon status={key} />
                   {dayCounts[key as keyof StaffDayCounts]}
                 </span>
               );
@@ -449,7 +447,7 @@ export default function AdminKalenderPage() {
                   color: typeConfig.textColor,
                 }}
               >
-                <span className="truncate block">{ev.title}</span>
+                <span className="truncate flex items-center gap-1"><StatusIcon status={ev.tipe} />{ev.title}</span>
               </button>
             );
           })}
@@ -567,11 +565,7 @@ export default function AdminKalenderPage() {
                         className={styles.attendanceChip}
                         style={{ background: meta.bg, color: meta.text }}
                       >
-                        <span
-                          className={styles.attendanceChipDot}
-                          style={{ background: meta.dot }}
-                          aria-hidden="true"
-                        />
+                        <StatusIcon status={key} />
                         {meta.label} {count}
                       </span>
                     );
@@ -591,11 +585,7 @@ export default function AdminKalenderPage() {
                 const typeConfig = getEventTypeConfig(ev.tipe);
                 return (
                   <li key={ev.id} className={styles.agendaItem}>
-                    <span
-                      className={styles.legendDot}
-                      style={{ background: typeConfig.dotColor }}
-                      aria-hidden="true"
-                    />
+                    <span style={{ color: typeConfig.dotColor, display: "inline-flex" }}><StatusIcon status={ev.tipe} /></span>
                     <span className={styles.agendaItemText}>
                       <strong>{ev.title}</strong>
                       <span className={styles.agendaItemMeta}>
@@ -634,11 +624,7 @@ export default function AdminKalenderPage() {
           const meta = ATTENDANCE_STATUS_META[key];
           return (
             <span key={key} className={styles.legendItem}>
-              <span
-                className={styles.legendDot}
-                style={{ background: meta.dot }}
-                aria-hidden="true"
-              />{" "}
+              <span style={{ color: meta.dot, display: "inline-flex" }}><StatusIcon status={key} /></span>{" "}
               {meta.label}
             </span>
           );
@@ -647,10 +633,7 @@ export default function AdminKalenderPage() {
           .filter((et) => et.id !== "libur")
           .map((et) => (
           <span key={et.id} className={styles.legendItem}>
-            <span
-              className={styles.legendDot}
-              style={{ background: et.dotColor }}
-            />{" "}
+            <span style={{ color: et.dotColor, display: "inline-flex" }}><StatusIcon status={et.id} /></span>{" "}
             {et.label}
           </span>
         ))}
@@ -685,10 +668,7 @@ export default function AdminKalenderPage() {
               return (
                 <div key={ev.id} className={styles.eventListItem}>
                   <div className={styles.eventListInfo}>
-                    <span
-                      className={styles.eventListDot}
-                      style={{ background: typeConfig.dotColor }}
-                    />
+                    <span style={{ color: typeConfig.dotColor, display: "inline-flex" }}><StatusIcon status={ev.tipe} className="h-5 w-5" /></span>
                     <div className="min-w-0">
                       <p className={styles.eventListTitle}>{ev.title}</p>
                       <p className={styles.eventListMeta}>

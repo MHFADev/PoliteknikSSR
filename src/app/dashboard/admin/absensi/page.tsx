@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { get30DayAttendanceStats, AttendanceStats } from "@/actions/admin";
 import { Badge } from "@/components/ui/Badge";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import {
   Reload as RefreshCw,
 } from "@coolicons/react";
@@ -231,19 +232,19 @@ export default function AdminAttendancePage() {
                       {student.jurusan || "-"}
                     </td>
                     <td className="py-3 px-4 text-center">
-                      <Badge tone="leaf">{student.hadir}</Badge>
+                      <StatusBadge status="hadir" count={student.hadir} />
                     </td>
                     <td className="py-3 px-4 text-center">
-                      <Badge tone="ink">{student.telat}</Badge>
+                      <StatusBadge status="telat" count={student.telat} />
                     </td>
                     <td className="py-3 px-4 text-center">
-                      <Badge tone="sun">{student.izin}</Badge>
+                      <StatusBadge status="izin" count={student.izin} />
                     </td>
                     <td className="py-3 px-4 text-center">
-                      <Badge tone="berry">{student.sakit}</Badge>
+                      <StatusBadge status="sakit" count={student.sakit} />
                     </td>
                     <td className="py-3 px-4 text-center">
-                      <Badge tone="coral">{student.alfa}</Badge>
+                      <StatusBadge status="alfa" count={student.alfa} />
                     </td>
                     <td className="py-3 px-4 text-center text-ink font-semibold">
                       {student.total}

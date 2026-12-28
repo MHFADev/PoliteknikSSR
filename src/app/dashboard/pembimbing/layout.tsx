@@ -18,6 +18,8 @@ import { NotificationProvider } from "@/components/layout/NotificationProvider";
 import { RealtimeClock } from "@/components/RealtimeClock";
 import { dashboardPathForRole } from "@/lib/auth/guard-rules";
 import { getSessionUser } from "@/lib/auth/session";
+import { getCallerProfile } from "@/lib/auth/guard";
+import { effectivePermissions } from "@/lib/auth/permissions";
 
 export default async function PembimbingLayout({ children }: { children: React.ReactNode }) {
   const db = createDbClient();
@@ -36,12 +38,14 @@ export default async function PembimbingLayout({ children }: { children: React.R
   if (!profile || profile.approved !== true) redirect("/waiting-approval");
   if (profile.role !== "pembimbing") redirect(dashboardPathForRole(profile.role));
 
+  const callerProfile = await getCallerProfile(user.id);
+  const permissions = effectivePermissions(profile.role, (callerProfile as any)?.custom_permissions ?? null);
   return (
     /* 🔥 Layout — bg pake var() biar otomatis ngikut mode gelap/terang */
     <NotificationProvider>
       <div className="flex min-h-dvh">
-        <Sidebar role="pembimbing" fullName={profile?.full_name ?? "Pembimbing"} avatarUrl={profile?.avatar_url ?? null} />
-        <MobileNav role="pembimbing" fullName={profile?.full_name ?? "Pembimbing"} avatarUrl={profile?.avatar_url ?? null} />
+        <Sidebar role="pembimbing" fullName={profile?.full_name ?? "Pembimbing"} avatarUrl={profile?.avatar_url ?? null} permissions={permissions} />
+        <MobileNav role="pembimbing" fullName={profile?.full_name ?? "Pembimbing"} avatarUrl={profile?.avatar_url ?? null} permissions={permissions} />
 
         <main className="flex-1 min-w-0 overflow-x-clip overflow-y-auto max-w-full pt-[calc(56px+env(safe-area-inset-top,0px))] lg:pt-0" style={{ backgroundColor: "var(--bg-muted, #F0F0F0)" }}>
           <div className="flex items-center justify-between px-4 sm:px-6 lg:px-8 py-2 mb-2">

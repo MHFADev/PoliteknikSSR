@@ -47,7 +47,7 @@ async function guardTarget(
   userId: string,
   opts: { newRole?: string; selfForbidden?: boolean } = {},
 ): Promise<Fail | null> {
-  const caller = await requireAdmin();
+  const caller = await requireAdmin("users.manage");
   if (!caller) return fail(ADMIN_DENIED);
   if (!isUuid(userId)) return fail("ID pengguna tidak valid.");
   const targetRole = await getTargetRole(userId);
@@ -84,7 +84,7 @@ interface AddStudentArgs {
 export async function get30DayAttendanceStats(
   filters?: { studentId?: string; name?: string; jurusan?: string; kelas?: string }
 ): Promise<AttendanceStats[]> {
-  if (!(await requireAdmin())) return [];
+  if (!(await requireAdmin("attendance.view"))) return [];
   return Repositories.users().getAttendanceStats(filters ?? {});
 }
 
@@ -113,7 +113,7 @@ export async function addStudent({
   kelas,
   jurusanId,
 }: AddStudentArgs): Promise<{ success: true; studentId: string; permanentToken: string } | { success: false; message: string }> {
-  if (!(await requireAdmin())) return fail(ADMIN_DENIED);
+  if (!(await requireAdmin("users.manage"))) return fail(ADMIN_DENIED);
   if (!fullName?.trim()) return fail("Nama lengkap wajib diisi.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email?.trim() ?? "")) return fail("Format email tidak valid.");
   if (!password || password.length < MIN_PASSWORD_LENGTH) return fail(`Password minimal ${MIN_PASSWORD_LENGTH} karakter.`);
@@ -147,7 +147,7 @@ export async function addStudent({
 export async function ensureStudyProgram(
   nama: string
 ): Promise<{ id: string | null; error?: string }> {
-  if (!(await requireAdmin())) return { id: null, error: ADMIN_DENIED };
+  if (!(await requireAdmin("classes.manage"))) return { id: null, error: ADMIN_DENIED };
   if (!nama?.trim()) return { id: null, error: "Nama program studi tidak boleh kosong." };
   const result = await Repositories.studyProgram().ensure(nama);
   return { id: result.id ?? null, error: result.error };
@@ -160,7 +160,7 @@ export async function ensureStudyProgram(
 export async function getStudyPrograms(): Promise<
   { id: string; nama: string; kode: string }[]
 > {
-  if (!(await requireAdmin())) return [];
+  if (!(await requireAdmin("classes.manage"))) return [];
   return Repositories.studyProgram().getAll();
 }
 
@@ -174,7 +174,7 @@ export async function createStudyProgram(
   nama: string,
   kode?: string
 ): Promise<{ id: string | null; error?: string }> {
-  if (!(await requireAdmin())) return { id: null, error: ADMIN_DENIED };
+  if (!(await requireAdmin("classes.manage"))) return { id: null, error: ADMIN_DENIED };
   const trimmed = nama.trim();
   if (!trimmed) return { id: null, error: "Nama program studi tidak boleh kosong." };
 
@@ -219,7 +219,7 @@ export async function createStudyProgram(
 export async function deleteStudyProgram(
   id: string
 ): Promise<{ success: boolean; error?: string }> {
-  if (!(await requireAdmin())) return { success: false, error: ADMIN_DENIED };
+  if (!(await requireAdmin("classes.manage"))) return { success: false, error: ADMIN_DENIED };
   if (!isUuid(id)) return { success: false, error: "ID program studi tidak valid." };
   const db = createDbClient();
 
@@ -242,7 +242,7 @@ export async function deleteStudyProgram(
 export async function getPendingUsers(): Promise<
   { id: string; email: string; fullName: string; role: string; createdAt: string }[]
 > {
-  if (!(await requireAdmin())) return [];
+  if (!(await requireAdmin("users.manage"))) return [];
   return Repositories.users().getPendingUsers();
 }
 

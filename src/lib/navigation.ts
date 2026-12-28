@@ -15,6 +15,7 @@ import {
   GraduationCap as GraduationCap,
   Award as Award,
   ListOrdered as ListOrdered,
+  BookOpen as BookOpen,
 } from "@coolicons/react/duotone/round";
 import { type AppIcon } from "@/components/ui/Icon";
 
@@ -28,6 +29,7 @@ export const NAV: Record<string, NavItem[]> = {
     { href: "/dashboard/siswa/kegiatan-harian", label: "Kegiatan Harian", icon: NotebookPen, group: "Pengajuan" },
     { href: "/dashboard/siswa/kalender",     label: "Kalender",       icon: CalendarDays, group: "Info" },
     { href: "/dashboard/siswa/pengumuman",   label: "Pengumuman",     icon: Megaphone, group: "Info" },
+    { href: "/dashboard/siswa/panduan",      label: "Panduan",        icon: BookOpen, group: "Info" },
     { href: "/dashboard/siswa/profile",      label: "Profil Saya",    icon: UserCircle, group: "Akun" },
     { href: "/dashboard/siswa/settings",     label: "Pengaturan",     icon: Settings, group: "Akun" },
   ],
@@ -37,6 +39,7 @@ export const NAV: Record<string, NavItem[]> = {
     { href: "/dashboard/pembimbing/kegiatan-harian", label: "Penilaian Kegiatan", icon: NotebookPen, group: "Penilaian" },
     { href: "/dashboard/pembimbing/sertifikat-rekap", label: "Sertifikat & Nilai", icon: Award, group: "Penilaian" },
     { href: "/dashboard/pembimbing/qr",          label: "Generate QR",        icon: QrCode, group: "Penilaian" },
+    { href: "/dashboard/pembimbing/panduan",     label: "Panduan",            icon: BookOpen, group: "Info" },
     { href: "/dashboard/pembimbing/profile",     label: "Profil Saya",        icon: UserCircle, group: "Akun" },
     { href: "/dashboard/pembimbing/settings",    label: "Pengaturan",         icon: Settings, group: "Akun" },
   ],
@@ -122,3 +125,27 @@ export const MORE_NAV: Record<string, NavItem[]> = {
   owner: NAV.owner.slice(4),
   root: NAV.root.slice(4),
 };
+import type { PermissionKey } from "@/lib/auth/permissions";
+/** Menu yang butuh hak akses tertentu; tanpa hak, menu disembunyikan. */
+export const NAV_PERMISSION: Record<string, PermissionKey> = {
+  "/dashboard/admin/absensi": "attendance.view",
+  "/dashboard/admin/pengguna": "users.manage",
+  "/dashboard/admin/study-programs": "classes.manage",
+  "/dashboard/admin/kelas": "classes.manage",
+  "/dashboard/admin/sertifikat-rekap": "certificates.manage",
+  "/dashboard/pembimbing/sertifikat-rekap": "certificates.manage",
+  "/dashboard/admin/qr": "qr.generate",
+  "/dashboard/pembimbing/qr": "qr.generate",
+  "/dashboard/admin/izin": "review.leave",
+  "/dashboard/pembimbing/izin": "review.leave",
+  "/dashboard/admin/kegiatan-harian": "review.logbook",
+  "/dashboard/pembimbing/kegiatan-harian": "review.logbook",
+  "/dashboard/admin/kalender": "calendar.manage",
+  "/dashboard/admin/broadcast": "announcements.manage",
+  "/dashboard/admin/lokasi": "locations.manage",
+  "/dashboard/admin/export": "export.data",
+};
+export function filterNavByPermissions(items: NavItem[], permissions?: string[]): NavItem[] {
+  if (!permissions) return items;
+  return items.filter((i) => !NAV_PERMISSION[i.href] || permissions.includes(NAV_PERMISSION[i.href]));
+}
