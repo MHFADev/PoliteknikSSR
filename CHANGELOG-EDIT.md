@@ -1,5 +1,18 @@
 # CHANGELOG-EDIT
 
+## 2026-12-29 — Bidang Instansi dihapus, diganti Nama Sekolah Asal
+
+- Formulir pendaftaran siswa, complete-profile, dan profil: bidang
+  Instansi/Tempat PKL dihapus (daftar PKL di tempat ini, tidak perlu
+  isi nama instansi lagi); tinggal Nama Sekolah Asal di posisi itu,
+  wajib untuk siswa (validasi client + server register).
+- Kolom DB `profiles.instansi` TIDAK dihapus; data lama utuh,
+  complete-profile tidak menimpa instansi lama bila tidak dikirim.
+  Admin Kelola Pengguna tidak lagi menampilkan instansi sebagai
+  jurusan; Tambah Siswa tidak lagi mengisi instansi dengan jurusan.
+- Palet biru bawaan tidak diubah. tsc bersih, build hijau,
+  screenshot register 375/1280 overflow 0, bidang instansi nol.
+
 ## 2026-12-24 — Fix impor migrasi: seed bentrok natural-key
 
 - Impor gagal 500 duplicate key `classes_nama_key`: seed skema

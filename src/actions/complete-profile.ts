@@ -84,7 +84,7 @@ export async function completeProfile(data: {
     role: data.role,
     identity_number: data.identityNumber.trim(),
     jurusan_id: data.jurusanId || null,
-    instansi: data.instansi || null,
+    ...(data.instansi !== undefined ? { instansi: data.instansi || null } : {}),
     school_name: data.schoolName || null,
     kelas: data.kelas || null,
     profile_completed: true,

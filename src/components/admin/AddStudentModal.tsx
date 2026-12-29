@@ -166,7 +166,6 @@ export function AddStudentModal() {
       email: formData.email,
       password: formData.password,
       identityNumber: formData.identityNumber || undefined,
-      instansi: formData.jurusan || undefined,
       kelas: formData.kelas || undefined,
       jurusanId: jurusanId || undefined,
     });

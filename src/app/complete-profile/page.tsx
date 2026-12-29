@@ -21,7 +21,6 @@ export default function CompleteProfilePage() {
   const [identityNumber, setIdentityNumber] = useState("")
   const [kelas, setKelas] = useState("")
   const [jurusanId, setJurusanId] = useState("")
-  const [instansi, setInstansi] = useState("")
   const [schoolName, setSchoolName] = useState("")
   const [role, setRole] = useState<"siswa" | "pembimbing">("siswa")
   const [loading, setLoading] = useState(true)
@@ -43,7 +42,6 @@ export default function CompleteProfilePage() {
       if (profile.identity_number) setIdentityNumber(profile.identity_number)
       if (profile.kelas) setKelas(profile.kelas)
       if (profile.jurusan_id) setJurusanId(profile.jurusan_id)
-      if (profile.instansi) setInstansi(profile.instansi)
       if ((profile as any).school_name) setSchoolName((profile as any).school_name)
       setStudyPrograms(Array.isArray(programs) ? programs : [])
       setClassList(Array.isArray(classes) ? classes : [])
@@ -57,7 +55,6 @@ export default function CompleteProfilePage() {
     if (!identityNumber.trim()) { setError("Nomor induk wajib diisi."); return }
     if (role === "siswa" && !kelas.trim()) { setError("Pilih kelas."); return }
     if (!jurusanId) { setError("Pilih jurusan."); return }
-    if (role === "siswa" && !instansi.trim()) { setError("Instansi PKL wajib diisi."); return }
     if (role === "siswa" && !schoolName.trim()) { setError("Nama sekolah asal wajib diisi."); return }
 
     setSaving(true)
@@ -66,7 +63,6 @@ export default function CompleteProfilePage() {
       role,
       jurusanId,
       identityNumber: identityNumber.trim(),
-      instansi: role === "siswa" ? instansi.trim() : undefined,
       schoolName: role === "siswa" ? schoolName.trim() : undefined,
       kelas: role === "siswa" ? kelas.trim() : undefined,
     })
@@ -172,11 +168,6 @@ export default function CompleteProfilePage() {
                       <option value="" disabled>Pilih kelas</option>
                       {classList.map((c) => <option key={c.id} value={c.nama}>{c.nama}</option>)}
                     </select>
-                  </div>
-                  <div className={styles.field}>
-                    <label className={styles.label} htmlFor="instansi">Instansi / Tempat PKL</label>
-                    <input id="instansi" type="text" required value={instansi} onChange={(e) => setInstansi(e.target.value)}
-                      placeholder="Nama perusahaan / instansi tempat PKL" className={styles.input} />
                   </div>
                   <div className={styles.field}>
                     <label className={styles.label} htmlFor="schoolName">Nama Sekolah Asal</label>

@@ -58,7 +58,6 @@ export function ProfileForm() {
   const [formData, setFormData] = useState({
     fullName: "",
     identityNumber: "",
-    instansi: "",
     schoolName: "",
     kelas: "",
   });
@@ -89,7 +88,6 @@ export function ProfileForm() {
         setFormData({
           fullName: profile.fullName || "",
           identityNumber: profile.identityNumber || "",
-          instansi: profile.instansi || "",
           schoolName: (profile as any).schoolName || "",
           kelas: profile.kelas || "",
         });
@@ -129,7 +127,6 @@ export function ProfileForm() {
       const result = await updateProfile({
         fullName: formData.fullName,
         identityNumber: formData.identityNumber,
-        instansi: formData.instansi,
         schoolName: formData.schoolName,
         kelas: formData.kelas,
       });
@@ -419,19 +416,6 @@ export function ProfileForm() {
           />
         </div>
 
-        {/* Instansi — nama tempat PKL/sekolah */}
-        <div className={styles.formField}>
-          <label className={styles.formLabel} htmlFor="instansi">Instansi</label>
-          <input
-            id="instansi"
-            name="instansi"
-            type="text"
-            className={styles.formInput}
-            value={formData.instansi}
-            onChange={handleInputChange}
-            placeholder="Nama instansi/sekolah/universitas"
-          />
-        </div>
 
         {user?.role === "siswa" && (
           <div className={styles.formField}>

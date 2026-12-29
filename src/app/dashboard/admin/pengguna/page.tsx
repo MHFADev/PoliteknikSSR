@@ -79,7 +79,7 @@ export default async function AdminUsersPage() {
   }
 
   function identityLine(p: Profile) {
-    return [p.identity_number, p.kelas, p.school_name, (p.study_programs ? ((p.school_name || p.study_programs.school_name) ? `${p.study_programs.nama} — ${p.school_name || p.study_programs.school_name}` : p.study_programs.nama) : p.instansi)]
+    return [p.identity_number, p.kelas, (p.study_programs ? ((p.school_name || p.study_programs.school_name) ? `${p.study_programs.nama} — ${p.school_name || p.study_programs.school_name}` : p.study_programs.nama) : p.school_name)]
       .filter(Boolean)
       .join(" · ");
   }
@@ -194,7 +194,7 @@ export default async function AdminUsersPage() {
                         </td>
                         <td className={styles.tableCellMuted}>{p.kelas || "-"}</td>
                         <td className={styles.tableCellMuted}>
-                          {(p.study_programs ? ((p.school_name || p.study_programs.school_name) ? `${p.study_programs.nama} — ${p.school_name || p.study_programs.school_name}` : p.study_programs.nama) : p.instansi) || "-"}
+                          {(p.study_programs ? ((p.school_name || p.study_programs.school_name) ? `${p.study_programs.nama} — ${p.school_name || p.study_programs.school_name}` : p.study_programs.nama) : p.school_name) || "-"}
                         </td>
                         <td>
                           <RoleBadge role={p.role} />

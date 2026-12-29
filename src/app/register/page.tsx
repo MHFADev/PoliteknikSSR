@@ -40,7 +40,6 @@ export default function RegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [kelas, setKelas] = useState("");
   const [jurusanId, setJurusanId] = useState("");
-  const [instansi, setInstansi] = useState("");
   const [schoolName, setSchoolName] = useState("");
   const [pklStartDate, setPklStartDate] = useState("");
   const [pklEndDate, setPklEndDate] = useState("");
@@ -77,7 +76,7 @@ export default function RegisterPage() {
     setRole(next);
     if (next === "pembimbing") {
       setKelas("");
-      setInstansi("");
+      setSchoolName("");
     }
   }
 
@@ -110,9 +109,6 @@ export default function RegisterPage() {
       if (!jurusanId) {
         errors.jurusanId = "Program studi wajib dipilih.";
       }
-      if (!instansi.trim()) {
-        errors.instansi = "Instansi / tempat PKL wajib diisi.";
-      }
       if (!schoolName.trim()) {
         errors.schoolName = "Nama sekolah asal wajib diisi.";
       }
@@ -142,7 +138,7 @@ export default function RegisterPage() {
         role,
         role === "siswa" ? kelas.trim() : undefined,
         identityNumber.trim(),
-        role === "siswa" ? instansi.trim() : undefined,
+        undefined, // instansi tidak lagi diisi saat daftar
         jurusanId || undefined,
         role === "siswa" && pklStartDate && pklEndDate ? `${pklStartDate} — ${pklEndDate}` : undefined,
         role === "siswa" ? schoolName.trim() : undefined,
@@ -493,25 +489,6 @@ export default function RegisterPage() {
                     </div>
                   </div>
 
-                  <div className={styles.field}>
-                    <label className={styles.label} htmlFor="instansi">
-                      Instansi / Tempat PKL
-                    </label>
-                    <input
-                      id="instansi"
-                      type="text"
-                      required
-                      value={instansi}
-                      onChange={(e) => setInstansi(e.target.value)}
-                      placeholder="Nama perusahaan / instansi tempat PKL"
-                      className={`${styles.input} ${fieldErrors.instansi ? styles.inputError : styles.inputNormal}`}
-                    />
-                    {fieldErrors.instansi && (
-                      <span className={styles.fieldError}>
-                        {fieldErrors.instansi}
-                      </span>
-                    )}
-                  </div>
 
                   <div className={styles.field}>
                     <label className={styles.label} htmlFor="schoolName">Nama Sekolah Asal</label>
