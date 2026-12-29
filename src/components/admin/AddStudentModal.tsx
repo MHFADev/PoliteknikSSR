@@ -285,7 +285,7 @@ export function AddStudentModal() {
                         type="password"
                         value={formData.password}
                         onChange={(e) => updateField("password", e.target.value)}
-                        placeholder="Min. 6 karakter"
+                        placeholder="Min. 8 karakter"
                         className={styles.inputBase}
                         required
                         minLength={6}

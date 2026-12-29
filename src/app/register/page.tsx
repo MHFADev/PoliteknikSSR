@@ -346,7 +346,7 @@ export default function RegisterPage() {
                       required
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Min. 6 karakter"
+                      placeholder="Min. 8 karakter"
                       className={`${styles.input} ${styles.inputWithIcon} ${styles.inputPassword} ${fieldErrors.password ? styles.inputError : styles.inputNormal}`}
                     />
                     <button
