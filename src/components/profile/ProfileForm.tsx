@@ -5,7 +5,7 @@
 // ============================================================
 // Komponen ini menangani:
 // 1. Upload & ganti foto profil (dikompres otomatis)
-// 2. Mengedit Nama Lengkap, NIS/NIM, Instansi, Kelas
+// 2. Mengedit Nama Lengkap, NIS/NIM, Asal Sekolah, Kelas
 // 3. Mengganti password (dengan verifikasi password lama)
 // 4. Menampilkan pesan sukses/error setelah operasi
 //
@@ -348,7 +348,7 @@ export function ProfileForm() {
 
       {/* ==========================================
           SECTION 1: Data Profil
-          - Form edit nama, NIS/NIP, instansi, kelas
+          - Form edit nama, NIS/NIP, kelas
           - Email dan role hanya ditampilkan (readonly)
           ========================================== */}
       <Card variant="skylearn" data-tour="profile-data">

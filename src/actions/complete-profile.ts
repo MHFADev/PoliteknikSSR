@@ -12,8 +12,8 @@ const loadCurrentProfile = cache(async () => {
   if (!user) return null
 
   const db = createDbClient()
-  let res = await db.from("profiles").select("full_name, role, identity_number, jurusan_id, instansi, school_name, kelas, approved, profile_completed").eq("id", user.id).single()
-  if (res.error) res = await db.from("profiles").select("full_name, role, identity_number, jurusan_id, instansi, kelas, approved, profile_completed").eq("id", user.id).single()
+  let res = await db.from("profiles").select("full_name, role, identity_number, jurusan_id, school_name, kelas, approved, profile_completed").eq("id", user.id).single()
+  if (res.error) res = await db.from("profiles").select("full_name, role, identity_number, jurusan_id, kelas, approved, profile_completed").eq("id", user.id).single()
   const profile = res.data
 
   return profile
@@ -36,7 +36,6 @@ export async function completeProfile(data: {
   role: string
   jurusanId?: string
   identityNumber?: string
-  instansi?: string
   schoolName?: string
   kelas?: string
 }) {
@@ -84,7 +83,6 @@ export async function completeProfile(data: {
     role: data.role,
     identity_number: data.identityNumber.trim(),
     jurusan_id: data.jurusanId || null,
-    ...(data.instansi !== undefined ? { instansi: data.instansi || null } : {}),
     school_name: data.schoolName || null,
     kelas: data.kelas || null,
     profile_completed: true,

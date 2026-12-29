@@ -173,7 +173,7 @@ export async function sendPrakerinRecap(
 }
 
 export async function getStudents(): Promise<
-  { id: string; fullName: string; kelas: string | null; identityNumber: string | null; instansi: string | null; jurusanId: string | null; studyProgramName: string | null }[]
+  { id: string; fullName: string; kelas: string | null; identityNumber: string | null; schoolName: string | null; jurusanId: string | null; studyProgramName: string | null }[]
 > {
   // Daftar semua siswa + nomor identitas: hanya admin tier
   // (satu-satunya pemanggil halaman admin sertifikat-rekap;
@@ -185,7 +185,7 @@ export async function getStudents(): Promise<
   const data = await fetchAllRows<any>((from, to) =>
     db
       .from("profiles")
-      .select("id, full_name, kelas, identity_number, instansi, jurusan_id, study_programs!left(nama)")
+      .select("id, full_name, kelas, identity_number, school_name, jurusan_id, study_programs!left(nama)")
       .eq("role", "siswa")
       .order("full_name", { ascending: true })
       .order("id", { ascending: true })
@@ -197,7 +197,7 @@ export async function getStudents(): Promise<
     fullName: s.full_name,
     kelas: s.kelas,
     identityNumber: s.identity_number,
-    instansi: s.instansi,
+    schoolName: s.school_name,
     jurusanId: s.jurusan_id,
     studyProgramName: s.study_programs?.nama || null,
   }));

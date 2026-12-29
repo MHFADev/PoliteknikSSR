@@ -138,7 +138,6 @@ export default function RegisterPage() {
         role,
         role === "siswa" ? kelas.trim() : undefined,
         identityNumber.trim(),
-        undefined, // instansi tidak lagi diisi saat daftar
         jurusanId || undefined,
         role === "siswa" && pklStartDate && pklEndDate ? `${pklStartDate} — ${pklEndDate}` : undefined,
         role === "siswa" ? schoolName.trim() : undefined,
@@ -261,10 +260,6 @@ export default function RegisterPage() {
 
             <div className={styles.formHeader}>
               <h1 className={styles.formTitle}>Buat Akun Baru</h1>
-              <p className={styles.formSubtitle}>
-                Sudah punya akun?{" "}
-                <Link href="/login">Masuk di sini</Link>
-              </p>
             </div>
 
             <form onSubmit={handleSubmit} className={styles.form}>

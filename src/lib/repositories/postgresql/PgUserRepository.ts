@@ -41,7 +41,6 @@ export class PgUserRepository implements IUserRepository {
       fullName: profile.full_name || "",
       role: profile.role || "siswa",
       identityNumber: profile.identity_number || null,
-      instansi: profile.instansi || null,
       schoolName: profile.school_name || null,
       kelas: profile.kelas || null,
       jurusanId: profile.jurusan_id || null,
@@ -80,7 +79,7 @@ export class PgUserRepository implements IUserRepository {
         full_name,
         role,
         identity_number,
-        instansi,
+        school_name,
         kelas,
         jurusan_id,
         avatar_url,
@@ -116,7 +115,7 @@ export class PgUserRepository implements IUserRepository {
         full_name,
         role,
         identity_number,
-        instansi,
+        school_name,
         kelas,
         jurusan_id,
         avatar_url,
@@ -151,7 +150,7 @@ export class PgUserRepository implements IUserRepository {
         full_name,
         role,
         identity_number,
-        instansi,
+        school_name,
         kelas,
         jurusan_id,
         avatar_url,
@@ -210,7 +209,7 @@ export class PgUserRepository implements IUserRepository {
    * @returns userId jika berhasil, atau pesan error
    */
   async signUp(input: CreateUserInput): Promise<{ userId?: string; error?: string }> {
-    const { email, password, fullName, kelas, identityNumber, instansi, jurusanId, periode } = input;
+    const { email, password, fullName, kelas, identityNumber, jurusanId, periode } = input;
     if (!isRegisterRole(input.role)) {
       return { error: "Peran tidak valid. Pendaftaran hanya untuk siswa atau pembimbing." };
     }
@@ -225,7 +224,7 @@ export class PgUserRepository implements IUserRepository {
           profile_completed: true,
           identity_number: identityNumber || null,
           kelas: kelas || null,
-          instansi: instansi || null,
+          
           school_name: (input as any).schoolName || null,
           jurusan_id: jurusanId || null,
           periode: periode || null,
@@ -250,7 +249,7 @@ export class PgUserRepository implements IUserRepository {
    *
    * Alur:
    * 1. Buat user via Neon Admin API (email_confirm: true)
-   * 2. Update profil dengan data tambahan (identityNumber, instansi, kelas, jurusanId)
+   * 2. Update profil dengan data tambahan (identityNumber, kelas, jurusanId)
    * 3. Generate QR token permanen untuk presensi siswa
    *
    * @param input - Data user lengkap
@@ -268,7 +267,7 @@ export class PgUserRepository implements IUserRepository {
           approved: true,
           profile_completed: true,
           identity_number: input.identityNumber || null,
-          instansi: input.instansi || null,
+          
           school_name: input.schoolName || null,
           kelas: input.kelas || null,
           jurusan_id: input.jurusanId || null,
@@ -302,8 +301,7 @@ export class PgUserRepository implements IUserRepository {
     const updateData: Record<string, any> = {};
     if (data.fullName !== undefined) updateData.full_name = data.fullName;
     if (data.identityNumber !== undefined) updateData.identity_number = data.identityNumber;
-    if (data.instansi !== undefined) updateData.instansi = data.instansi;
-    if ((data as any).schoolName !== undefined) updateData.school_name = (data as any).schoolName;
+    if (data.schoolName !== undefined) updateData.school_name = data.schoolName;
     if (data.kelas !== undefined) updateData.kelas = data.kelas;
     if (data.jurusanId !== undefined) updateData.jurusan_id = data.jurusanId;
     if (data.role !== undefined) updateData.role = data.role;
@@ -610,7 +608,7 @@ export class PgUserRepository implements IUserRepository {
         full_name,
         role,
         identity_number,
-        instansi,
+        school_name,
         kelas,
         jurusan_id,
         avatar_url,

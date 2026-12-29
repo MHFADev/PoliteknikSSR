@@ -27,8 +27,7 @@ export interface User {
   fullName: string;
   role: UserRole;
   identityNumber: string | null;
-  instansi: string | null;
-  schoolName?: string | null;
+  schoolName: string | null;
   kelas: string | null;
   jurusanId: string | null;
   studyProgramName: string | null;
@@ -205,7 +204,6 @@ export interface CreateUserInput {
   fullName: string;
   role: UserRole;
   identityNumber?: string;
-  instansi?: string;
   schoolName?: string;
   kelas?: string;
   jurusanId?: string;

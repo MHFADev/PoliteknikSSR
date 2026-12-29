@@ -34,16 +34,15 @@ export async function getProfile() {
 }
 
 /**
- * updateProfile — Update data profil user (nama, NIS, instansi, kelas)
+ * updateProfile — Update data profil user (nama, NIS, kelas)
  * Menerima partial data profil dan menyimpannya ke database.
  *
- * @param data - Object berisi field yang akan diubah (fullName, identityNumber, instansi, kelas)
+ * @param data - Object berisi field yang akan diubah (fullName, identityNumber, kelas)
  * @returns { success: true } jika berhasil, atau { error: string } jika gagal
  */
 export async function updateProfile(data: {
   fullName?: string;
   identityNumber?: string;
-  instansi?: string;
   schoolName?: string;
   kelas?: string;
   avatarUrl?: string;
@@ -54,7 +53,7 @@ export async function updateProfile(data: {
   // Whitelist eksplisit: role/approved/jurusanId dari client DIBUANG,
   // tidak pernah diteruskan ke repository (yang bisa menulis role).
   const safe: typeof data = {};
-  for (const key of ["fullName", "identityNumber", "instansi", "schoolName", "kelas", "avatarUrl"] as const) {
+  for (const key of ["fullName", "identityNumber", "schoolName", "kelas", "avatarUrl"] as const) {
     const value = data?.[key];
     if (value === undefined) continue;
     if (typeof value !== "string" || value.length > 500) {

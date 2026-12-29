@@ -20,7 +20,7 @@ export interface StudentMentorInfo {
   assignedAt: string;
   mentorName: string;
   mentorNip: string | null;
-  mentorInstansi: string | null;
+  mentorSchoolName: string | null;
   mentorJurusan: string | null;
   mentorAvatarUrl: string | null;
   studyProgramName: string | null;
@@ -66,7 +66,7 @@ export async function getMyMentor(): Promise<StudentMentorInfo | null> {
 
   const { data } = await db
     .from("student_mentors")
-    .select("student_id, mentor_id, assigned_at, profiles!student_mentors_mentor_id_fkey!inner(full_name, identity_number, instansi, avatar_url, jurusan_id, study_programs!left(nama))")
+    .select("student_id, mentor_id, assigned_at, profiles!student_mentors_mentor_id_fkey!inner(full_name, identity_number, school_name, avatar_url, jurusan_id, study_programs!left(nama))")
     .eq("student_id", user.id)
     .single() as { data: any };
 
@@ -82,7 +82,7 @@ export async function getMyMentor(): Promise<StudentMentorInfo | null> {
     assignedAt: data.assigned_at,
     mentorName: data.profiles?.full_name,
     mentorNip: data.profiles?.identity_number || null,
-    mentorInstansi: data.profiles?.instansi || null,
+    mentorSchoolName: data.profiles?.school_name || null,
     mentorJurusan: data.profiles?.jurusan_id,
     mentorAvatarUrl: data.profiles?.avatar_url,
     studyProgramName: data.profiles?.study_programs?.nama || null,
@@ -150,7 +150,7 @@ export async function getMyStudents(): Promise<
     identityNumber: string | null;
     avatarUrl: string | null;
     studyProgramName: string | null;
-    instansi: string | null;
+  schoolName: string | null;
     assignedAt: string;
   }[]
 > {
@@ -163,7 +163,7 @@ export async function getMyStudents(): Promise<
   const data = await fetchAllRows<any>((from, to) => {
     let query = db
       .from("student_mentors")
-      .select("student_id, assigned_at, profiles!student_mentors_student_id_fkey!inner(id, full_name, kelas, identity_number, avatar_url, instansi, study_programs!left(nama))");
+      .select("student_id, assigned_at, profiles!student_mentors_student_id_fkey!inner(id, full_name, kelas, identity_number, avatar_url, school_name, study_programs!left(nama))");
     if (caller.role === "pembimbing") query = query.eq("mentor_id", caller.id);
     return query
       .order("student_id", { ascending: true })
@@ -177,7 +177,7 @@ export async function getMyStudents(): Promise<
     identityNumber: sm.profiles.identity_number,
     avatarUrl: sm.profiles.avatar_url,
     studyProgramName: sm.profiles.study_programs?.nama || null,
-    instansi: sm.profiles.instansi,
+    schoolName: sm.profiles.school_name,
     assignedAt: sm.assigned_at,
   }));
 }

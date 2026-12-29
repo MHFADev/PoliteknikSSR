@@ -34,7 +34,7 @@ export interface ProfileInput {
   full_name?: string;
   role?: string;
   identity_number?: string | null;
-  instansi?: string | null;
+  
   school_name?: string | null;
   kelas?: string | null;
   jurusan_id?: string | null;
@@ -66,7 +66,7 @@ export type Account = DemoRow & {
 };
 
 const PROFILE_COLUMNS = [
-  "full_name", "role", "identity_number", "instansi", "school_name", "kelas",
+  "full_name", "role", "identity_number", "school_name", "kelas",
   "jurusan_id", "periode", "avatar_url", "approved",
   "profile_completed", "metadata",
 ] as const;
@@ -80,7 +80,7 @@ function profileValues(input: ProfileInput): DemoRow {
     full_name: input.full_name?.trim() || "Pengguna Baru",
     role: input.role || "siswa",
     identity_number: input.identity_number ?? null,
-    instansi: input.instansi ?? null,
+    
     school_name: input.school_name ?? null,
     kelas: input.kelas ?? null,
     jurusan_id: input.jurusan_id ?? null,

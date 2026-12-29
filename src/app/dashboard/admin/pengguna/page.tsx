@@ -27,7 +27,7 @@ type Profile = {
   full_name: string;
   identity_number: string | null;
   kelas: string | null;
-  instansi: string | null;
+  schoolName: string | null;
   school_name?: string | null;
   role: string;
   approved: boolean | null;
@@ -49,15 +49,15 @@ export default async function AdminUsersPage() {
         .single()
     : { data: null };
 
-  const baseSelect = "id, full_name, identity_number, kelas, instansi, school_name, role, approved, created_at, jurusan_id, avatar_url, study_programs!left(nama, school_name)";
+  const baseSelect = "id, full_name, identity_number, kelas, school_name, role, approved, created_at, jurusan_id, avatar_url, study_programs!left(nama, school_name)";
   let { data } = await db.from("profiles").select(`${baseSelect}, custom_permissions`)
     .neq("role", "owner").neq("role", "root").order("created_at", { ascending: false });
   if (!data) {
-    ({ data } = await db.from("profiles").select(baseSelect.replace("nama, school_name", "nama").replace("instansi, school_name,", "instansi,"))
+    ({ data } = await db.from("profiles").select(baseSelect.replace("nama, school_name", "nama").replace("school_name,", ""))
       .neq("role", "owner").neq("role", "root").order("created_at", { ascending: false }));
   }
   if (!data) {
-    ({ data } = await db.from("profiles").select(baseSelect.replace("nama, school_name", "nama").replace("instansi, school_name,", "instansi,"))
+    ({ data } = await db.from("profiles").select(baseSelect.replace("nama, school_name", "nama").replace("school_name,", ""))
       .neq("role", "owner").neq("role", "root").order("created_at", { ascending: false }));
   }
   const profiles = (data ?? []) as unknown as Profile[];

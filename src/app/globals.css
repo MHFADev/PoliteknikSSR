@@ -270,7 +270,7 @@ body {
 img, video, canvas, svg { max-width: 100%; }
 img, video { height: auto; }
 
-/* Teks panjang (email, nama instansi, URL) tidak melebarkan layout */
+/* Teks panjang (email, nama sekolah, URL) tidak melebarkan layout */
 p, span, td, th, li, label, h1, h2, h3, h4 { overflow-wrap: break-word; }
 
 /* Form: target sentuh + cegah zoom otomatis iOS/Android */

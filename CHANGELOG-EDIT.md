@@ -1,5 +1,15 @@
 # CHANGELOG-EDIT
 
+## 2026-12-29 — Instansi dihapus dari database juga
+
+- Semua referensi kode ke `profiles.instansi` dibuang (register,
+  profil, complete-profile, admin, sertifikat/rekap, export, demo,
+  types, repository, migrasi); yang tampil hanya asal sekolah
+  (`school_name`). Label mentor "Instansi" menjadi "Asal Sekolah".
+- SQL `db/drop-instansi.sql` idempotent: drop column
+  `profiles.instansi`, dijalankan parent via Neon console sesudah
+  kode ini ter-deploy. Palet biru bawaan tidak diubah.
+
 ## 2026-12-29 — Bidang Instansi dihapus, diganti Nama Sekolah Asal
 
 - Formulir pendaftaran siswa, complete-profile, dan profil: bidang

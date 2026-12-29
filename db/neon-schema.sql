@@ -218,7 +218,7 @@ create table if not exists public.profiles (
   full_name text not null default '',
   role public.user_role not null default 'siswa',
   identity_number text,
-  instansi text,
+  school_name text,
   kelas text,
   periode text,
   jurusan_id uuid references public.study_programs (id) on delete set null,

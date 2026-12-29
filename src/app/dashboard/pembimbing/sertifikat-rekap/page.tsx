@@ -57,7 +57,7 @@ function StudentSelect({
   onChange,
   placeholder,
 }: {
-  students: { id: string; fullName: string; kelas: string | null; identityNumber: string | null; instansi: string | null; jurusanId: string | null; studyProgramName: string | null }[];
+  students: { id: string; fullName: string; kelas: string | null; identityNumber: string | null; schoolName: string | null; jurusanId: string | null; studyProgramName: string | null }[];
   value: string;
   onChange: (id: string) => void;
   placeholder?: string;
@@ -137,7 +137,7 @@ function StudentSelect({
 
 export default function PembimbingSertifikatRekapPage() {
   const [tab, setTab] = useState<Tab>("certificate");
-  const [students, setStudents] = useState<{ id: string; fullName: string; kelas: string | null; identityNumber: string | null; instansi: string | null; jurusanId: string | null; studyProgramName: string | null }[]>([]);
+  const [students, setStudents] = useState<{ id: string; fullName: string; kelas: string | null; identityNumber: string | null; schoolName: string | null; jurusanId: string | null; studyProgramName: string | null }[]>([]);
   const [history, setHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useTransition();
@@ -175,7 +175,7 @@ export default function PembimbingSertifikatRekapPage() {
         studentName: s.fullName,
         nis: s.identityNumber || "",
         kelas: s.kelas || "",
-        industri: s.instansi || "",
+        industri: s.schoolName || "",
         programKeahlian: s.studyProgramName || "",
       }));
     }
@@ -190,7 +190,7 @@ export default function PembimbingSertifikatRekapPage() {
         fullName: m.fullName,
         kelas: m.kelas,
         identityNumber: m.identityNumber,
-        instansi: m.instansi,
+        schoolName: m.schoolName,
         jurusanId: null,
         studyProgramName: null,
       })));

@@ -248,8 +248,8 @@ export function MentorSelector({ studentJurusanId, profileMode = false, onMentor
             />
             <InfoRow
               icon={<Building2 className="h-4 w-4" />}
-              label="Instansi"
-              value={myMentor.mentorInstansi || myMentor.studyProgramName || "-"}
+              label="Asal Sekolah"
+              value={myMentor.mentorSchoolName || myMentor.studyProgramName || "-"}
             />
             <InfoRow
               icon={<Clock className="h-4 w-4" />}

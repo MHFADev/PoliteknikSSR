@@ -68,7 +68,6 @@ interface AddStudentArgs {
   email: string;
   password: string;
   identityNumber?: string;
-  instansi?: string;
   kelas?: string;
   jurusanId?: string;
 }
@@ -94,7 +93,6 @@ export async function get30DayAttendanceStats(
  * @param email - Email untuk login
  * @param password - Password akun
  * @param identityNumber - NIS/NIM (opsional)
- * @param instansi - Instansi (opsional)
  * @param kelas - Kelas (opsional)
  * @param jurusanId - ID program studi (opsional)
  * @returns Object sukses dengan studentId + permanentToken, atau pesan error
@@ -109,7 +107,6 @@ export async function addStudent({
   email,
   password,
   identityNumber,
-  instansi,
   kelas,
   jurusanId,
 }: AddStudentArgs): Promise<{ success: true; studentId: string; permanentToken: string } | { success: false; message: string }> {
@@ -123,8 +120,7 @@ export async function addStudent({
     fullName,
     role: "siswa",
     identityNumber,
-    instansi,
-    kelas,
+      kelas,
     jurusanId,
   });
 
