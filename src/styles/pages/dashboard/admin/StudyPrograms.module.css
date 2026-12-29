@@ -228,3 +228,5 @@
 .input{min-height:48px;font-size:16px}.submitBtn{min-height:48px}
 .listItemInfo{min-width:0}.listItemNama{overflow-wrap:anywhere}
 @media(max-width:1023px){.formCard{position:static}}
+
+.schoolName{display:block;font-size:.8125rem;color:#475569;margin-top:2px;overflow-wrap:anywhere}

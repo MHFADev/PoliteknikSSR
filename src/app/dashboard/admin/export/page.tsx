@@ -76,7 +76,7 @@ export default function AdminExportPage() {
       nama: r.student?.full_name ?? "-",
       nis: r.student?.identity_number ?? "-",
       kelas: r.student?.kelas ?? "-",
-      jurusan: r.student?.study_programs?.nama ?? "-",
+      jurusan: r.student?.study_programs ? (r.student.study_programs.school_name ? `${r.student.study_programs.nama} — ${r.student.study_programs.school_name}` : r.student.study_programs.nama) : "-",
       status: r.status,
     }));
 

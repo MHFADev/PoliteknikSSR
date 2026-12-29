@@ -12,11 +12,9 @@ const loadCurrentProfile = cache(async () => {
   if (!user) return null
 
   const db = createDbClient()
-  const { data: profile } = await db
-    .from("profiles")
-    .select("full_name, role, identity_number, jurusan_id, instansi, kelas, approved, profile_completed")
-    .eq("id", user.id)
-    .single()
+  let res = await db.from("profiles").select("full_name, role, identity_number, jurusan_id, instansi, school_name, kelas, approved, profile_completed").eq("id", user.id).single()
+  if (res.error) res = await db.from("profiles").select("full_name, role, identity_number, jurusan_id, instansi, kelas, approved, profile_completed").eq("id", user.id).single()
+  const profile = res.data
 
   return profile
 })
@@ -39,6 +37,7 @@ export async function completeProfile(data: {
   jurusanId?: string
   identityNumber?: string
   instansi?: string
+  schoolName?: string
   kelas?: string
 }) {
   const user = await getSessionUser()
@@ -86,10 +85,11 @@ export async function completeProfile(data: {
     identity_number: data.identityNumber.trim(),
     jurusan_id: data.jurusanId || null,
     instansi: data.instansi || null,
+    school_name: data.schoolName || null,
     kelas: data.kelas || null,
     profile_completed: true,
   }
-  const { data: updated, error } = existing
+  let { data: updated, error } = existing
     ? await db
         .from("profiles")
         .update(profileData)
@@ -101,6 +101,13 @@ export async function completeProfile(data: {
         .insert({ id: user.id, approved: false, ...profileData })
         .select("id")
 
+  if (error && /school_name/.test(error.message)) {
+    const { school_name, ...rest } = profileData as any;
+    const retry = existing
+      ? await db.from("profiles").update(rest).eq("id", user.id).eq("approved", false).select("id")
+      : await db.from("profiles").insert({ id: user.id, approved: false, ...rest }).select("id");
+    updated = retry.data; error = retry.error;
+  }
   if (error) return { error: error.message }
   if (!updated || updated.length === 0) {
     return {

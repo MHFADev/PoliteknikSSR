@@ -42,6 +42,7 @@ export class PgUserRepository implements IUserRepository {
       role: profile.role || "siswa",
       identityNumber: profile.identity_number || null,
       instansi: profile.instansi || null,
+      schoolName: profile.school_name || null,
       kelas: profile.kelas || null,
       jurusanId: profile.jurusan_id || null,
       studyProgramName: profile.study_programs?.nama || null,
@@ -225,6 +226,7 @@ export class PgUserRepository implements IUserRepository {
           identity_number: identityNumber || null,
           kelas: kelas || null,
           instansi: instansi || null,
+          school_name: (input as any).schoolName || null,
           jurusan_id: jurusanId || null,
           periode: periode || null,
           metadata: {},
@@ -267,6 +269,7 @@ export class PgUserRepository implements IUserRepository {
           profile_completed: true,
           identity_number: input.identityNumber || null,
           instansi: input.instansi || null,
+          school_name: input.schoolName || null,
           kelas: input.kelas || null,
           jurusan_id: input.jurusanId || null,
           periode: (input as any).periode || null,
@@ -300,6 +303,7 @@ export class PgUserRepository implements IUserRepository {
     if (data.fullName !== undefined) updateData.full_name = data.fullName;
     if (data.identityNumber !== undefined) updateData.identity_number = data.identityNumber;
     if (data.instansi !== undefined) updateData.instansi = data.instansi;
+    if ((data as any).schoolName !== undefined) updateData.school_name = (data as any).schoolName;
     if (data.kelas !== undefined) updateData.kelas = data.kelas;
     if (data.jurusanId !== undefined) updateData.jurusan_id = data.jurusanId;
     if (data.role !== undefined) updateData.role = data.role;
@@ -307,7 +311,12 @@ export class PgUserRepository implements IUserRepository {
 
     if (Object.keys(updateData).length === 0) return {};
 
-    const { error } = await db.from("profiles").update(updateData as any).eq("id", id);
+    let { error } = await db.from("profiles").update(updateData as any).eq("id", id);
+    if (error && /school_name/.test(error.message)) {
+      const { school_name, ...rest } = updateData;
+      if (Object.keys(rest).length) ({ error } = await db.from("profiles").update(rest as any).eq("id", id));
+      else error = null;
+    }
     if (error) return { error: error.message };
     return {};
   }

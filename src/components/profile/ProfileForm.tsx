@@ -59,6 +59,7 @@ export function ProfileForm() {
     fullName: "",
     identityNumber: "",
     instansi: "",
+    schoolName: "",
     kelas: "",
   });
 
@@ -89,6 +90,7 @@ export function ProfileForm() {
           fullName: profile.fullName || "",
           identityNumber: profile.identityNumber || "",
           instansi: profile.instansi || "",
+          schoolName: (profile as any).schoolName || "",
           kelas: profile.kelas || "",
         });
       } else {
@@ -128,6 +130,7 @@ export function ProfileForm() {
         fullName: formData.fullName,
         identityNumber: formData.identityNumber,
         instansi: formData.instansi,
+        schoolName: formData.schoolName,
         kelas: formData.kelas,
       });
       if (result.success) {
@@ -430,6 +433,12 @@ export function ProfileForm() {
           />
         </div>
 
+        {user?.role === "siswa" && (
+          <div className={styles.formField}>
+            <label className={styles.formLabel} htmlFor="schoolName">Nama Sekolah Asal</label>
+            <input id="schoolName" name="schoolName" type="text" className={styles.formInput} value={formData.schoolName} onChange={handleInputChange} placeholder="Contoh: SMK Persada Husada Indonesia" />
+          </div>
+        )}
         {/* Kelas — hanya untuk siswa */}
         {user?.role === "siswa" && (
           <div className={styles.formField}>

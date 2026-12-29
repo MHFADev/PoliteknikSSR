@@ -22,6 +22,7 @@ function mapStudyProgram(row: any): StudyProgram {
     id: row.id,
     nama: row.nama,
     kode: row.kode,
+    schoolName: row.school_name ?? null,
   };
 }
 
@@ -41,10 +42,9 @@ function mapStudentMentor(row: any): StudentMentor {
  */
 const fetchAllStudyPrograms = unstable_cache(
   async (): Promise<StudyProgram[]> => {
-    const { data, error } = await createDbClient()
-      .from("study_programs")
-      .select("id, nama, kode")
-      .order("nama", { ascending: true });
+    let res = await createDbClient().from("study_programs").select("id, nama, kode, school_name").order("nama", { ascending: true });
+    if (res.error) res = await createDbClient().from("study_programs").select("id, nama, kode").order("nama", { ascending: true });
+    const { data, error } = res;
     if (error) throw new Error(error.message);
     return (data ?? []).map(mapStudyProgram);
   },

@@ -28,12 +28,13 @@ type Profile = {
   identity_number: string | null;
   kelas: string | null;
   instansi: string | null;
+  school_name?: string | null;
   role: string;
   approved: boolean | null;
   created_at: string;
   avatar_url: string | null;
   custom_permissions?: Record<string, boolean> | null;
-  study_programs: { nama: string } | null;
+  study_programs: { nama: string; school_name?: string | null } | null;
 };
 
 export default async function AdminUsersPage() {
@@ -48,11 +49,15 @@ export default async function AdminUsersPage() {
         .single()
     : { data: null };
 
-  const baseSelect = "id, full_name, identity_number, kelas, instansi, role, approved, created_at, jurusan_id, avatar_url, study_programs!left(nama)";
+  const baseSelect = "id, full_name, identity_number, kelas, instansi, school_name, role, approved, created_at, jurusan_id, avatar_url, study_programs!left(nama, school_name)";
   let { data } = await db.from("profiles").select(`${baseSelect}, custom_permissions`)
     .neq("role", "owner").neq("role", "root").order("created_at", { ascending: false });
   if (!data) {
-    ({ data } = await db.from("profiles").select(baseSelect)
+    ({ data } = await db.from("profiles").select(baseSelect.replace("nama, school_name", "nama").replace("instansi, school_name,", "instansi,"))
+      .neq("role", "owner").neq("role", "root").order("created_at", { ascending: false }));
+  }
+  if (!data) {
+    ({ data } = await db.from("profiles").select(baseSelect.replace("nama, school_name", "nama").replace("instansi, school_name,", "instansi,"))
       .neq("role", "owner").neq("role", "root").order("created_at", { ascending: false }));
   }
   const profiles = (data ?? []) as unknown as Profile[];
@@ -74,7 +79,7 @@ export default async function AdminUsersPage() {
   }
 
   function identityLine(p: Profile) {
-    return [p.identity_number, p.kelas, p.study_programs?.nama || p.instansi]
+    return [p.identity_number, p.kelas, p.school_name, (p.study_programs ? ((p.school_name || p.study_programs.school_name) ? `${p.study_programs.nama} — ${p.school_name || p.study_programs.school_name}` : p.study_programs.nama) : p.instansi)]
       .filter(Boolean)
       .join(" · ");
   }
@@ -189,7 +194,7 @@ export default async function AdminUsersPage() {
                         </td>
                         <td className={styles.tableCellMuted}>{p.kelas || "-"}</td>
                         <td className={styles.tableCellMuted}>
-                          {p.study_programs?.nama || p.instansi || "-"}
+                          {(p.study_programs ? ((p.school_name || p.study_programs.school_name) ? `${p.study_programs.nama} — ${p.school_name || p.study_programs.school_name}` : p.study_programs.nama) : p.instansi) || "-"}
                         </td>
                         <td>
                           <RoleBadge role={p.role} />

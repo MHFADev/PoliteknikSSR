@@ -44,6 +44,7 @@ export async function updateProfile(data: {
   fullName?: string;
   identityNumber?: string;
   instansi?: string;
+  schoolName?: string;
   kelas?: string;
   avatarUrl?: string;
 }) {
@@ -53,7 +54,7 @@ export async function updateProfile(data: {
   // Whitelist eksplisit: role/approved/jurusanId dari client DIBUANG,
   // tidak pernah diteruskan ke repository (yang bisa menulis role).
   const safe: typeof data = {};
-  for (const key of ["fullName", "identityNumber", "instansi", "kelas", "avatarUrl"] as const) {
+  for (const key of ["fullName", "identityNumber", "instansi", "schoolName", "kelas", "avatarUrl"] as const) {
     const value = data?.[key];
     if (value === undefined) continue;
     if (typeof value !== "string" || value.length > 500) {

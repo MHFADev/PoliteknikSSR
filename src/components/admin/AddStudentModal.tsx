@@ -43,8 +43,8 @@ export function AddStudentModal() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [programs, setPrograms] = useState<{ id: string; nama: string }[]>([]);
-  const [classList, setClassList] = useState<{ id: string; nama: string }[]>([]);
+  const [programs, setPrograms] = useState<{ id: string; nama: string; schoolName?: string | null }[]>([]);
+  const [classList, setClassList] = useState<{ id: string; nama: string; schoolName?: string | null }[]>([]);
   const [jurusanInput, setJurusanInput] = useState("");
   const [showDropdown, setShowDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -82,7 +82,7 @@ export function AddStudentModal() {
   }, []);
 
   const filteredPrograms = programs.filter((p) =>
-    p.nama.toLowerCase().includes(jurusanInput.toLowerCase()),
+    `${p.nama} ${p.schoolName ?? ""}`.toLowerCase().includes(jurusanInput.toLowerCase()),
   );
 
   function updateField(field: string, value: string) {
@@ -421,7 +421,7 @@ export function AddStudentModal() {
                               jurusanInput === p.nama && styles.dropdownActive,
                             )}
                           >
-                            {p.nama}
+                            {p.schoolName ? `${p.nama} — ${p.schoolName}` : p.nama}
                           </button>
                         ))
                       ) : (

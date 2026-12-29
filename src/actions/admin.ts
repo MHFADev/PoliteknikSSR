@@ -158,7 +158,7 @@ export async function ensureStudyProgram(
  * @returns Array program studi
  */
 export async function getStudyPrograms(): Promise<
-  { id: string; nama: string; kode: string }[]
+  { id: string; nama: string; kode: string; schoolName: string | null }[]
 > {
   if (!(await requireAdmin("classes.manage"))) return [];
   return Repositories.studyProgram().getAll();
@@ -172,44 +172,45 @@ export async function getStudyPrograms(): Promise<
  */
 export async function createStudyProgram(
   nama: string,
-  kode?: string
+  kode?: string,
+  schoolName?: string
 ): Promise<{ id: string | null; error?: string }> {
   if (!(await requireAdmin("classes.manage"))) return { id: null, error: ADMIN_DENIED };
   const trimmed = nama.trim();
+  const school = schoolName?.trim() || null;
   if (!trimmed) return { id: null, error: "Nama program studi tidak boleh kosong." };
-
   const db = createDbClient();
-
-  // Cek duplikat case-insensitive
-  const { data: existing } = await db
-    .from("study_programs")
-    .select("id")
-    .ilike("nama", trimmed)
-    .maybeSingle();
-
-  if (existing) return { id: null, error: "Program studi sudah ada." };
-
-  // Generate kode otomatis jika tidak disediakan
-  const finalKode = kode
-    ? kode.toUpperCase().trim()
-    : trimmed
-        .toUpperCase()
-        .replace(/[^A-Z0-9]/g, "-")
-        .replace(/-+/g, "-")
-        .replace(/^-|-$/g, "")
-        .slice(0, 10);
-
-  const { data, error } = await db
-    .from("study_programs")
-    .insert({ nama: trimmed, kode: finalKode })
-    .select("id")
-    .single();
-
-  if (error) return { id: null, error: error.message };
-
+  // Jurusan sama boleh ada di sekolah berbeda; duplikat hanya nama+sekolah sama.
+  let existingRes = await db.from("study_programs").select("id, nama, school_name").ilike("nama", trimmed);
+  if (existingRes.error) existingRes = await db.from("study_programs").select("id, nama").ilike("nama", trimmed);
+  const dup = ((existingRes.data as any[]) ?? []).some((r) => (r.school_name ?? null)?.toLowerCase() === school?.toLowerCase() || (!r.school_name && !school));
+  if (dup) return { id: null, error: "Jurusan itu sudah ada untuk sekolah tersebut." };
+  let finalKode = kode ? kode.toUpperCase().trim() : trimmed.toUpperCase().replace(/[^A-Z0-9]/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 10);
+  const { data: kodeRows } = await db.from("study_programs").select("kode").ilike("kode", `${finalKode}%`);
+  const used = new Set(((kodeRows as any[]) ?? []).map((r) => r.kode));
+  if (used.has(finalKode)) { let i = 2; while (used.has(`${finalKode}-${i}`)) i++; finalKode = `${finalKode}-${i}`; }
+  let res = await db.from("study_programs").insert({ nama: trimmed, kode: finalKode, school_name: school }).select("id").single();
+  if (res.error && school) return { id: null, error: "Kolom nama sekolah belum ada di database. Jalankan SQL db/study-program-school.sql dulu." };
+  if (res.error) res = await db.from("study_programs").insert({ nama: trimmed, kode: finalKode }).select("id").single();
+  if (res.error) return { id: null, error: res.error.message };
   revalidateTag(STUDY_PROGRAMS_TAG);
   revalidatePath("/dashboard/admin/study-programs");
-  return { id: data.id };
+  return { id: res.data.id };
+}
+
+export async function updateStudyProgram(
+  id: string, nama: string, kode: string, schoolName?: string
+): Promise<{ success: boolean; error?: string }> {
+  if (!(await requireAdmin("classes.manage"))) return { success: false, error: ADMIN_DENIED };
+  if (!isUuid(id)) return { success: false, error: "ID program studi tidak valid." };
+  const trimmed = nama.trim(); const finalKode = kode.toUpperCase().trim();
+  if (!trimmed || !finalKode) return { success: false, error: "Nama dan kode wajib diisi." };
+  const db = createDbClient();
+  const { error } = await db.from("study_programs").update({ nama: trimmed, kode: finalKode, school_name: schoolName?.trim() || null }).eq("id", id);
+  if (error) return { success: false, error: /school_name/.test(error.message) ? "Kolom nama sekolah belum ada di database. Jalankan SQL db/study-program-school.sql dulu." : error.message };
+  revalidateTag(STUDY_PROGRAMS_TAG);
+  revalidatePath("/dashboard/admin/study-programs");
+  return { success: true };
 }
 
 /**

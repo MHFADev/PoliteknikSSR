@@ -22,12 +22,13 @@ export default function CompleteProfilePage() {
   const [kelas, setKelas] = useState("")
   const [jurusanId, setJurusanId] = useState("")
   const [instansi, setInstansi] = useState("")
+  const [schoolName, setSchoolName] = useState("")
   const [role, setRole] = useState<"siswa" | "pembimbing">("siswa")
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
-  const [studyPrograms, setStudyPrograms] = useState<{ id: string; nama: string; kode: string }[]>([])
+  const [studyPrograms, setStudyPrograms] = useState<{ id: string; nama: string; kode: string; schoolName: string | null }[]>([])
   const [classList, setClassList] = useState<{ id: string; nama: string }[]>([])
 
   useEffect(() => {
@@ -43,6 +44,7 @@ export default function CompleteProfilePage() {
       if (profile.kelas) setKelas(profile.kelas)
       if (profile.jurusan_id) setJurusanId(profile.jurusan_id)
       if (profile.instansi) setInstansi(profile.instansi)
+      if ((profile as any).school_name) setSchoolName((profile as any).school_name)
       setStudyPrograms(Array.isArray(programs) ? programs : [])
       setClassList(Array.isArray(classes) ? classes : [])
     }).catch(() => router.replace("/login")).finally(() => setLoading(false))
@@ -56,6 +58,7 @@ export default function CompleteProfilePage() {
     if (role === "siswa" && !kelas.trim()) { setError("Pilih kelas."); return }
     if (!jurusanId) { setError("Pilih jurusan."); return }
     if (role === "siswa" && !instansi.trim()) { setError("Instansi PKL wajib diisi."); return }
+    if (role === "siswa" && !schoolName.trim()) { setError("Nama sekolah asal wajib diisi."); return }
 
     setSaving(true)
     const result = await completeProfile({
@@ -64,6 +67,7 @@ export default function CompleteProfilePage() {
       jurusanId,
       identityNumber: identityNumber.trim(),
       instansi: role === "siswa" ? instansi.trim() : undefined,
+      schoolName: role === "siswa" ? schoolName.trim() : undefined,
       kelas: role === "siswa" ? kelas.trim() : undefined,
     })
     setSaving(false)
@@ -155,7 +159,7 @@ export default function CompleteProfilePage() {
                 <select id="jurusanId" required value={jurusanId} onChange={(e) => setJurusanId(e.target.value)}
                   className={`${styles.select} ${!jurusanId ? styles.selectPlaceholder : ""}`}>
                   <option value="" disabled>Pilih jurusan</option>
-                  {studyPrograms.map((sp) => <option key={sp.id} value={sp.id}>{sp.nama}</option>)}
+                  {studyPrograms.map((sp) => <option key={sp.id} value={sp.id}>{sp.schoolName ? `${sp.nama} — ${sp.schoolName}` : sp.nama}</option>)}
                 </select>
               </div>
 
@@ -173,6 +177,11 @@ export default function CompleteProfilePage() {
                     <label className={styles.label} htmlFor="instansi">Instansi / Tempat PKL</label>
                     <input id="instansi" type="text" required value={instansi} onChange={(e) => setInstansi(e.target.value)}
                       placeholder="Nama perusahaan / instansi tempat PKL" className={styles.input} />
+                  </div>
+                  <div className={styles.field}>
+                    <label className={styles.label} htmlFor="schoolName">Nama Sekolah Asal</label>
+                    <input id="schoolName" type="text" required value={schoolName} onChange={(e) => setSchoolName(e.target.value)}
+                      placeholder="Contoh: SMK Persada Husada Indonesia" className={styles.input} />
                   </div>
                 </>
               )}

@@ -29,6 +29,7 @@ interface StudyProgram {
   id: string;
   nama: string;
   kode: string;
+  schoolName: string | null;
 }
 
 export default function RegisterPage() {
@@ -40,6 +41,7 @@ export default function RegisterPage() {
   const [kelas, setKelas] = useState("");
   const [jurusanId, setJurusanId] = useState("");
   const [instansi, setInstansi] = useState("");
+  const [schoolName, setSchoolName] = useState("");
   const [pklStartDate, setPklStartDate] = useState("");
   const [pklEndDate, setPklEndDate] = useState("");
   const [role, setRole] = useState<Role>("siswa");
@@ -111,6 +113,9 @@ export default function RegisterPage() {
       if (!instansi.trim()) {
         errors.instansi = "Instansi / tempat PKL wajib diisi.";
       }
+      if (!schoolName.trim()) {
+        errors.schoolName = "Nama sekolah asal wajib diisi.";
+      }
     }
     if (role === "pembimbing") {
       if (!jurusanId) {
@@ -140,6 +145,7 @@ export default function RegisterPage() {
         role === "siswa" ? instansi.trim() : undefined,
         jurusanId || undefined,
         role === "siswa" && pklStartDate && pklEndDate ? `${pklStartDate} — ${pklEndDate}` : undefined,
+        role === "siswa" ? schoolName.trim() : undefined,
       );
       if (result.error) {
         setError(result.error);
@@ -467,7 +473,7 @@ export default function RegisterPage() {
                         id="jurusanId"
                         required
                         value={jurusanId}
-                        onChange={(e) => setJurusanId(e.target.value)}
+                        onChange={(e) => { setJurusanId(e.target.value); const sp = studyPrograms.find((s) => s.id === e.target.value); if (sp?.schoolName && !schoolName.trim()) setSchoolName(sp.schoolName); }}
                         className={`${styles.select} ${fieldErrors.jurusanId ? styles.selectError : ""} ${!jurusanId ? styles.selectPlaceholder : ""}`}
                       >
                         <option value="" disabled>
@@ -475,7 +481,7 @@ export default function RegisterPage() {
                         </option>
                         {studyPrograms.map((sp) => (
                           <option key={sp.id} value={sp.id}>
-                            {sp.nama}
+                            {sp.schoolName ? `${sp.nama} — ${sp.schoolName}` : sp.nama}
                           </option>
                         ))}
                       </select>
@@ -507,6 +513,11 @@ export default function RegisterPage() {
                     )}
                   </div>
 
+                  <div className={styles.field}>
+                    <label className={styles.label} htmlFor="schoolName">Nama Sekolah Asal</label>
+                    <input id="schoolName" type="text" required value={schoolName} onChange={(e) => setSchoolName(e.target.value)} placeholder="Contoh: SMK Persada Husada Indonesia" className={`${styles.input} ${fieldErrors.schoolName ? styles.inputError : styles.inputNormal}`} />
+                    {fieldErrors.schoolName && <span className={styles.fieldError}>{fieldErrors.schoolName}</span>}
+                  </div>
                   <div className={styles.field}>
                     <label className={styles.label} htmlFor="pklStartDate">Tanggal Mulai PKL</label>
                     <div className={styles.inputWrapper}>
@@ -541,7 +552,7 @@ export default function RegisterPage() {
                     </option>
                     {studyPrograms.map((sp) => (
                       <option key={sp.id} value={sp.id}>
-                        {sp.nama}
+                        {sp.schoolName ? `${sp.nama} — ${sp.schoolName}` : sp.nama}
                       </option>
                     ))}
                   </select>

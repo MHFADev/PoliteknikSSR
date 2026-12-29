@@ -27,6 +27,7 @@ export async function register(
   instansi?: string,
   jurusanId?: string,
   periode?: string,
+  schoolName?: string,
 ) {
   try {
     if (!isRegisterRole(role)) {
@@ -72,6 +73,7 @@ export async function register(
       instansi: instansi || undefined,
       jurusanId: jurusanId || undefined,
       periode: periode || undefined,
+      schoolName: schoolName || undefined,
     });
 
     if (result.error) {
@@ -89,14 +91,12 @@ export async function register(
  * Daftar program studi untuk dropdown form register/complete-profile.
  * Publik dan hanya berisi data jurusan (id, nama, kode) — aman tanpa auth.
  */
-export async function getStudyPrograms(): Promise<{ id: string; nama: string; kode: string }[]> {
+export async function getStudyPrograms(): Promise<{ id: string; nama: string; kode: string; schoolName: string | null }[]> {
   try {
     const db = createDbClient();
-    const { data } = await db
-      .from("study_programs")
-      .select("id, nama, kode")
-      .order("nama", { ascending: true });
-    return (data as { id: string; nama: string; kode: string }[]) || [];
+    let res = await db.from("study_programs").select("id, nama, kode, school_name").order("nama", { ascending: true });
+    if (res.error) res = await db.from("study_programs").select("id, nama, kode").order("nama", { ascending: true });
+    return ((res.data as any[]) || []).map((r) => ({ id: r.id, nama: r.nama, kode: r.kode, schoolName: r.school_name ?? null }));
   } catch {
     return [];
   }
