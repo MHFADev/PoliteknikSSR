@@ -25,7 +25,6 @@ export async function register(
   kelas?: string,
   identityNumber?: string,
   jurusanId?: string,
-  periode?: string,
   schoolName?: string,
 ) {
   try {
@@ -74,7 +73,6 @@ export async function register(
       kelas: kelas || undefined,
       identityNumber: identityNumber || undefined,
       jurusanId: jurusanId || undefined,
-      periode: periode || undefined,
       schoolName: schoolName || undefined,
     });
 

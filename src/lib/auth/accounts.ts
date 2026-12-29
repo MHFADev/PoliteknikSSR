@@ -38,7 +38,6 @@ export interface ProfileInput {
   school_name?: string | null;
   kelas?: string | null;
   jurusan_id?: string | null;
-  periode?: string | null;
   avatar_url?: string | null;
   approved?: boolean;
   profile_completed?: boolean;
@@ -67,7 +66,7 @@ export type Account = DemoRow & {
 
 const PROFILE_COLUMNS = [
   "full_name", "role", "identity_number", "school_name", "kelas",
-  "jurusan_id", "periode", "avatar_url", "approved",
+  "jurusan_id", "avatar_url", "approved",
   "profile_completed", "metadata",
 ] as const;
 
@@ -84,7 +83,6 @@ function profileValues(input: ProfileInput): DemoRow {
     school_name: input.school_name ?? null,
     kelas: input.kelas ?? null,
     jurusan_id: input.jurusan_id ?? null,
-    periode: input.periode ?? null,
     avatar_url: input.avatar_url ?? null,
     approved: input.approved ?? false,
     profile_completed: input.profile_completed ?? false,

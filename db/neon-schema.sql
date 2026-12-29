@@ -220,7 +220,6 @@ create table if not exists public.profiles (
   identity_number text,
   school_name text,
   kelas text,
-  periode text,
   jurusan_id uuid references public.study_programs (id) on delete set null,
   avatar_url text,
   -- FK ke storage_files dipasang skema induk (subset ini tanpa tabel itu).

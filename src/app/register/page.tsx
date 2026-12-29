@@ -15,7 +15,6 @@ import {
   Hash,
   Lock,
   ArrowRight,
-  Calendar,
 } from "@coolicons/react";
 import { register, getStudyPrograms } from "./actions";
 import { getClasses } from "@/actions/classes";
@@ -41,8 +40,6 @@ export default function RegisterPage() {
   const [kelas, setKelas] = useState("");
   const [jurusanId, setJurusanId] = useState("");
   const [schoolName, setSchoolName] = useState("");
-  const [pklStartDate, setPklStartDate] = useState("");
-  const [pklEndDate, setPklEndDate] = useState("");
   const [role, setRole] = useState<Role>("siswa");
   const [showPasswords, setShowPasswords] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -139,7 +136,6 @@ export default function RegisterPage() {
         role === "siswa" ? kelas.trim() : undefined,
         identityNumber.trim(),
         jurusanId || undefined,
-        role === "siswa" && pklStartDate && pklEndDate ? `${pklStartDate} — ${pklEndDate}` : undefined,
         role === "siswa" ? schoolName.trim() : undefined,
       );
       if (result.error) {
@@ -489,20 +485,6 @@ export default function RegisterPage() {
                     <label className={styles.label} htmlFor="schoolName">Nama Sekolah Asal</label>
                     <input id="schoolName" type="text" required value={schoolName} onChange={(e) => setSchoolName(e.target.value)} placeholder="Contoh: SMK Persada Husada Indonesia" className={`${styles.input} ${fieldErrors.schoolName ? styles.inputError : styles.inputNormal}`} />
                     {fieldErrors.schoolName && <span className={styles.fieldError}>{fieldErrors.schoolName}</span>}
-                  </div>
-                  <div className={styles.field}>
-                    <label className={styles.label} htmlFor="pklStartDate">Tanggal Mulai PKL</label>
-                    <div className={styles.inputWrapper}>
-                      <Calendar className={styles.inputIcon} />
-                      <input id="pklStartDate" name="pklStartDate" type="date" value={pklStartDate} onChange={(e) => setPklStartDate(e.target.value)} className={`${styles.input} ${styles.inputWithIcon}`} />
-                    </div>
-                  </div>
-                  <div className={styles.field}>
-                    <label className={styles.label} htmlFor="pklEndDate">Tanggal Selesai PKL</label>
-                    <div className={styles.inputWrapper}>
-                      <Calendar className={styles.inputIcon} />
-                      <input id="pklEndDate" name="pklEndDate" type="date" value={pklEndDate} onChange={(e) => setPklEndDate(e.target.value)} className={`${styles.input} ${styles.inputWithIcon}`} />
-                    </div>
                   </div>
                 </>
               )}

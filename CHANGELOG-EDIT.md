@@ -431,3 +431,5 @@
 
 - Jurusan per sekolah: kolom school_name study_programs (SQL db/study-program-school.sql), form admin tambah/edit nama sekolah, label jurusan — sekolah di pengguna/register/complete-profile/tambah siswa/export. Palet warna tidak diubah.
 - Bidang Nama Sekolah Asal per siswa di bawah instansi (register/complete-profile/profil), kolom profiles.school_name, tampil di daftar pengguna admin.
+
+- Hapus Tanggal Mulai/Selesai PKL dari form pendaftaran + semua referensi profiles.periode (register/accounts/types/demo/migrasi/repository/skema), SQL db/drop-periode.sql. Periode manual sertifikat tetap. Palet biru tidak diubah.

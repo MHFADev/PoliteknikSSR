@@ -209,7 +209,7 @@ export class PgUserRepository implements IUserRepository {
    * @returns userId jika berhasil, atau pesan error
    */
   async signUp(input: CreateUserInput): Promise<{ userId?: string; error?: string }> {
-    const { email, password, fullName, kelas, identityNumber, jurusanId, periode } = input;
+    const { email, password, fullName, kelas, identityNumber, jurusanId } = input;
     if (!isRegisterRole(input.role)) {
       return { error: "Peran tidak valid. Pendaftaran hanya untuk siswa atau pembimbing." };
     }
@@ -227,7 +227,6 @@ export class PgUserRepository implements IUserRepository {
           
           school_name: (input as any).schoolName || null,
           jurusan_id: jurusanId || null,
-          periode: periode || null,
           metadata: {},
         },
       });
@@ -271,7 +270,6 @@ export class PgUserRepository implements IUserRepository {
           school_name: input.schoolName || null,
           kelas: input.kelas || null,
           jurusan_id: input.jurusanId || null,
-          periode: (input as any).periode || null,
           metadata: {},
         },
       });

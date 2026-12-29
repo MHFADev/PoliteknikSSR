@@ -207,7 +207,6 @@ export interface CreateUserInput {
   schoolName?: string;
   kelas?: string;
   jurusanId?: string;
-  periode?: string;
 }
 
 export interface CreateEventInput {

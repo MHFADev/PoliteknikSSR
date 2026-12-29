@@ -61,7 +61,6 @@ function seed(): DemoTables {
     school_name: null,
     kelas: null,
     jurusan_id: null,
-    periode: null,
     avatar_url: null,
     approved: true,
     profile_completed: true,
@@ -89,7 +88,7 @@ function seed(): DemoTables {
       user("pending@demo.local", DEMO_IDS.pending),
     ],
     profiles: [
-      profile({ id: DEMO_IDS.siswa, full_name: "Siswa Demo", role: "siswa", identity_number: "2026001", school_name: "SMK Persada Husada Indonesia", kelas: "12", jurusan_id: DEMO_IDS.jurusan, periode: "Jan–Jun 2026" }),
+      profile({ id: DEMO_IDS.siswa, full_name: "Siswa Demo", role: "siswa", identity_number: "2026001", school_name: "SMK Persada Husada Indonesia", kelas: "12", jurusan_id: DEMO_IDS.jurusan }),
       profile({ id: DEMO_IDS.pembimbing, full_name: "Pembimbing Demo", role: "pembimbing", identity_number: "NIDN-001", jurusan_id: DEMO_IDS.jurusan }),
       profile({ id: DEMO_IDS.admin, full_name: "Admin Demo", role: "admin" }),
       profile({ id: DEMO_IDS.owner, full_name: "Owner Demo", role: "owner" }),

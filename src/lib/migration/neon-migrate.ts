@@ -68,7 +68,7 @@ export const TABLES: TableSpec[] = [
   { name: "classes", pk: ["id"], naturalKeys: [{ cols: ["nama"] }], cols: ["id", "nama", "created_at"] },
   { name: "allowed_locations", pk: ["id"], cols: ["id", "nama", "latitude", "longitude", "radius_meters", "created_at", "updated_at"] },
   { name: "profiles", pk: ["id"],
-    cols: ["id", "full_name", "role", "identity_number", "school_name", "kelas", "periode", "jurusan_id", "avatar_url", "approved", "profile_completed", "metadata", "created_at", "updated_at"],
+    cols: ["id", "full_name", "role", "identity_number", "school_name", "kelas", "jurusan_id", "avatar_url", "approved", "profile_completed", "metadata", "created_at", "updated_at"],
     jsonb: ["metadata"],
     transform: (r) => ({ ...r, full_name: r.full_name ?? "", profile_completed: r.profile_completed ?? false, metadata: r.metadata ?? {} }) },
   { name: "student_mentors", pk: ["student_id", "mentor_id"], cols: ["student_id", "mentor_id", "assigned_at"] },
