@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/Card";
 import { Clock } from "@coolicons/react";
 import { useGpsCheck } from "@/components/attendance/useGpsCheck";
 import { GpsStatusCard } from "@/components/attendance/GpsStatusCard";
+import { AutoGpsCheckin } from "@/components/attendance/AutoGpsCheckin";
 import { getAttendanceSettings } from "@/actions/attendance";
 import styles from "@/styles/pages/dashboard/siswa/Absensi.module.css";
 
@@ -53,15 +54,18 @@ export default function SiswaAbsensiPage() {
   return (
     <div className={styles.pageContainer}>
       <div className={styles.pageHeader}>
-        <h1>Absensi QR + GPS</h1>
+        <h1>Absensi GPS Otomatis</h1>
         <p>
-          Scan QR admin dan pastikan GPS kamu di dalam radius titik PKL.
-          Di luar radius, presensi tidak terhitung.
+          Buka halaman ini di titik lokasi PKL, izinkan akses lokasi, dan
+          presensi tercatat otomatis tanpa scan. Di luar radius presensi
+          tidak terhitung — scan QR di bawah tetap bisa sebagai cadangan.
         </p>
         {schedule && <p style={{ fontWeight: 600 }}>{schedule}</p>}
       </div>
 
       <LiveClock />
+
+      <AutoGpsCheckin />
 
       <div>
         <GpsStatusCard state={gps} onRetry={start} />

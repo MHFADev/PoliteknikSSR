@@ -196,6 +196,35 @@ export async function saveAttendanceSchedule(input: AttendanceScheduleInput) {
   return { success: true };
 }
 
+/** Presensi masuk siswa hari ini (WIB), null bila belum. Siswa saja. */
+export async function getTodayAttendance() {
+  const caller = await requireCaller(["siswa"]);
+  if (!caller) return null;
+  const db = createDbClient();
+  const today = wibParts(new Date()).date;
+  const { data } = await db
+    .from("attendance_records")
+    .select("status, scanned_at")
+    .eq("student_id", caller.id)
+    .gte("scanned_at", `${today}T00:00:00+07:00`)
+    .lte("scanned_at", `${today}T23:59:59+07:00`)
+    .maybeSingle();
+  if (!data) return null;
+  return {
+    status: data.status as string,
+    time: new Date(data.scanned_at).toLocaleTimeString("id-ID", {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "Asia/Jakarta",
+    }),
+  };
+}
+
+/**
+ * Presensi otomatis GPS tanpa scan QR: siswa buka web di titik GPS,
+ * server validasi radius + akurasi + jadwal WIB, dedupe satu presensi
+ * masuk per hari dan tidak menimpa presensi yang sudah ada.
+ */
 export async function autoCheckinByGps(
   latitude: number,
   longitude: number,
@@ -206,8 +235,27 @@ export async function autoCheckinByGps(
   const caller = await requireCaller(["siswa"]);
   if (!caller) return { success: false, message: "Hanya akun siswa yang sudah disetujui yang dapat melakukan presensi." };
 
+  const existing = await getTodayAttendance();
+  if (existing) {
+    return {
+      success: false,
+      already: true,
+      status: existing.status,
+      time: existing.time,
+      message: `Kamu sudah absen hari ini pukul ${existing.time} WIB.`,
+    };
+  }
+
   const gps = await verifyAttendanceGps(latitude, longitude, accuracy);
-  if (!gps.ok) return { success: false, message: gps.message };
+  if (!gps.ok) {
+    return {
+      success: false,
+      message: gps.message,
+      distanceMeters: gps.geo?.distanceMeters,
+      radiusMeters: gps.geo?.radiusMeters,
+      locationName: gps.geo?.locationName,
+    };
+  }
 
   const now = new Date();
   const { schedule, qrExpiryHours } = await getResolvedAttendanceSettings();

@@ -39,6 +39,8 @@ import { StatusIcon } from "@/components/ui/StatusBadge";
 import styles from "@/styles/pages/dashboard/siswa/Overview.module.css";
 import { getSessionUser } from "@/lib/auth/session";
 import { getCallerProfile } from "@/lib/auth/guard";
+import { AutoGpsCheckin } from "@/components/attendance/AutoGpsCheckin";
+import { wibParts } from "@/lib/attendance-rules";
 
 export default async function SiswaOverviewPage() {
   const db = createDbClient();
@@ -114,8 +116,8 @@ export default async function SiswaOverviewPage() {
       .from("attendance_records")
       .select("status, scanned_at")
       .eq("student_id", user!.id)
-      .gte("scanned_at", `${today}T00:00:00`)
-      .lte("scanned_at", `${today}T23:59:59`)
+      .gte("scanned_at", `${wibParts(new Date()).date}T00:00:00+07:00`)
+      .lte("scanned_at", `${wibParts(new Date()).date}T23:59:59+07:00`)
       .maybeSingle(),
     getResolvedAttendanceSettings(),
   ]);
@@ -211,6 +213,25 @@ export default async function SiswaOverviewPage() {
           </div>
         </div>
       )}
+
+      {/* ─── Absen otomatis GPS tanpa scan ─────────────────── */}
+      <AutoGpsCheckin
+        initialToday={
+          todayRecord
+            ? {
+                status: todayRecord.status,
+                time: new Date(todayRecord.scanned_at).toLocaleTimeString(
+                  "id-ID",
+                  {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    timeZone: "Asia/Jakarta",
+                  }
+                ),
+              }
+            : null
+        }
+      />
 
       {/* ─── Pilih Pembimbing ─────────────────────────────── */}
       <div>
