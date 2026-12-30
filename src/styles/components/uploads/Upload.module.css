@@ -1,0 +1,28 @@
+.page { display: flex; flex-direction: column; gap: 1.25rem; max-width: 56rem; }
+.header h1 { font-size: 1.5rem; font-weight: 700; color: #0f172a; margin: 0; }
+.header p { font-size: 0.9rem; color: #475569; margin: 0.35rem 0 0; line-height: 1.55; }
+.card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 1.1rem; }
+.label { display: block; font-size: 0.85rem; font-weight: 600; color: #1e293b; margin-bottom: 0.4rem; }
+.input { width: 100%; min-height: 44px; border: 1px solid #cbd5e1; border-radius: 10px; padding: 0.6rem 0.8rem; font-size: 0.95rem; color: #0f172a; background: #fff; box-sizing: border-box; }
+.input:focus { outline: 2px solid #2563eb; outline-offset: 1px; border-color: #2563eb; }
+.fileInput { width: 100%; min-height: 44px; font-size: 0.9rem; color: #334155; padding: 0.55rem 0; }
+.hint { font-size: 0.82rem; color: #55677d; line-height: 1.5; margin-top: 0.25rem; }
+.btn { min-height: 44px; padding: 0.65rem 1.4rem; border: 0; border-radius: 10px; background: #2563eb; color: #fff; font-weight: 600; font-size: 0.95rem; cursor: pointer; margin-top: 0.9rem; }
+.btn:hover { background: #1d4ed8; }
+.btn:disabled { opacity: 0.6; cursor: wait; }
+.error { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; border-radius: 10px; padding: 0.7rem 0.9rem; font-size: 0.88rem; margin-top: 0.9rem; line-height: 1.5; }
+.success { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; border-radius: 10px; padding: 0.7rem 0.9rem; font-size: 0.88rem; margin-top: 0.9rem; line-height: 1.5; }
+.list { display: flex; flex-direction: column; }
+.item { display: flex; gap: 0.9rem; align-items: flex-start; padding: 0.95rem 0.2rem; border-bottom: 1px solid #eef2f7; flex-wrap: wrap; }
+.item:last-child { border-bottom: 0; }
+.badge { flex: none; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em; color: #1d4ed8; background: #dbeafe; border-radius: 999px; padding: 0.28rem 0.65rem; margin-top: 0.15rem; }
+.meta { flex: 1 1 12rem; min-width: 0; }
+.metaTitle { font-weight: 600; color: #0f172a; font-size: 0.95rem; overflow-wrap: anywhere; }
+.metaSub { font-size: 0.82rem; color: #55677d; margin-top: 0.2rem; line-height: 1.5; overflow-wrap: anywhere; }
+.actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.linkBtn { display: inline-flex; align-items: center; min-height: 44px; padding: 0.5rem 1rem; border: 1px solid #bfdbfe; border-radius: 10px; color: #1d4ed8; font-weight: 600; font-size: 0.88rem; text-decoration: none; background: #eff6ff; }
+.delBtn { min-height: 44px; padding: 0.5rem 1rem; border: 1px solid #fecaca; border-radius: 10px; color: #b91c1c; font-weight: 600; font-size: 0.88rem; background: #fff; cursor: pointer; }
+.empty { color: #55677d; font-size: 0.9rem; line-height: 1.6; padding: 0.5rem 0; }
+.filterRow { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.chip { min-height: 44px; padding: 0.5rem 1rem; border-radius: 999px; border: 1px solid #cbd5e1; background: #fff; color: #334155; font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+.chipActive { background: #2563eb; border-color: #2563eb; color: #fff; }

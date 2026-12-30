@@ -43,7 +43,7 @@ const TABLES = new Set([
   "mentor_settings", "app_settings", "allowed_locations",
   "attendance_sessions", "attendance_records", "leave_requests",
   "logbook_entries", "calendar_events", "announcements",
-  "announcement_recipients", "notifications", "student_documents",
+  "announcement_recipients", "notifications", "student_documents", "student_uploads",
   "study_programs", "classes",
 ]);
 
@@ -64,6 +64,7 @@ const FK: Record<string, Record<string, string>> = {
   announcement_recipients: { announcement_id: "announcements", study_program_id: "study_programs" },
   notifications: { user_id: "profiles" },
   student_documents: { student_id: "profiles", admin_id: "profiles" },
+  student_uploads: { student_id: "profiles" },
   sessions: { user_id: "users" },
   oauth_accounts: { user_id: "users" },
   login_attempts: { user_id: "users" },

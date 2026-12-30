@@ -135,6 +135,7 @@ function seed(): DemoTables {
       { id: "12121212-1212-4212-8212-121212121212", user_id: DEMO_IDS.siswa, title: "Selamat datang", message: "Notifikasi contoh mode demo.", link: null, is_read: false, created_at: now() },
     ],
     student_documents: [],
+    student_uploads: [],
   };
 }
 

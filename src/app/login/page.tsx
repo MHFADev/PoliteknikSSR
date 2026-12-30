@@ -244,7 +244,7 @@ export default function LoginPage() {
             </div>
 
             <div className={styles.formHeader}>
-              <h1 className={styles.formTitle}>Selamat Datang di Web Absensi PKL Politeknik SSR</h1>
+              <h1 className={styles.formTitle}>KEGIATAN PKL DI POLITEKNIK SSR DAN SSR BIZTECH</h1>
               <p className={styles.formSubtitle}>
                 Silakan masuk ke akun anda
               </p>

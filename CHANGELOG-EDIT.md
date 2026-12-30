@@ -1,3 +1,21 @@
+## 2026-12-30 — Revisi Mas Ferdy: judul login + menu upload siswa
+- Judul login: KEGIATAN PKL DI POLITEKNIK SSR DAN SSR BIZTECH.
+- Menu siswa baru: Upload Tugas, Upload Kegiatan, Upload Jurnal
+  Harian. PDF/foto/video maks 4 MB per file (batas payload Vercel
+  4,5 MB), validasi tipe+ukuran+magic bytes server+client, foto
+  dikompres jalur upload existing, siswa lihat+hapus upload sendiri.
+- Pembimbing lihat upload bimbingannya, admin/owner/root semua
+  (menu Upload Siswa). Tabel student_uploads dibuat idempotent
+  otomatis; SQL di db/student-uploads.sql.
+
+## 2026-12-30 — Absensi GPS otomatis tanpa scan QR
+- Siswa buka dashboard/absensi di titik GPS: izin lokasi, di dalam
+  radius + jam aktif = presensi tercatat otomatis (Masuk/Terlambat).
+- Server validasi radius/akurasi/jadwal WIB, dedupe satu presensi
+  per hari, tidak menimpa presensi existing, staff tidak terabsen.
+- Kartu status GPS + Sudah absen jam sekian; scan QR tetap cadangan.
+- Manual book siswa diperbarui.
+
 ## 2026-12-30 — Region fungsi sin1 (dekat Neon ap-southeast-1, sebelumnya cle1)
 - vercel.json regions sin1; /api/me tidak query profiles dua kali untuk claims.
 
