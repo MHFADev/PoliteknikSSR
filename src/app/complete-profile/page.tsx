@@ -36,7 +36,7 @@ export default function CompleteProfilePage() {
       getStudyPrograms(),
       getClasses(),
     ]).then(([profile, programs, classes]) => {
-      if (!profile) return router.replace("/login")
+      if (!profile) return window.location.replace("/api/auth/session-ended")
       setRole(profile.role as "siswa" | "pembimbing")
       if (profile.full_name && profile.full_name !== "Pengguna Baru") setFullName(profile.full_name)
       if (profile.identity_number) setIdentityNumber(profile.identity_number)
@@ -45,7 +45,7 @@ export default function CompleteProfilePage() {
       if ((profile as any).school_name) setSchoolName((profile as any).school_name)
       setStudyPrograms(Array.isArray(programs) ? programs : [])
       setClassList(Array.isArray(classes) ? classes : [])
-    }).catch(() => router.replace("/login")).finally(() => setLoading(false))
+    }).catch(() => window.location.replace("/api/auth/session-ended")).finally(() => setLoading(false))
   }, [router])
 
   async function handleSubmit(e: React.FormEvent) {

@@ -1,5 +1,12 @@
 import { NextResponse } from "next/server";
-import { getSessionUser, refreshClaimsCookie } from "@/lib/auth/session";
+import { cookies } from "next/headers";
+import {
+  CLAIMS_COOKIE,
+  SESSION_COOKIE,
+  destroySession,
+  getSessionUser,
+  refreshClaimsCookie,
+} from "@/lib/auth/session";
 import { createDbClient } from "@/lib/db/table";
 import { getDbMode } from "@/lib/db/mode";
 
@@ -11,14 +18,25 @@ import { getDbMode } from "@/lib/db/mode";
 export async function GET() {
   const mode = getDbMode();
   const user = await getSessionUser();
-  if (!user) return NextResponse.json({ mode, user: null });
+  if (!user) {
+    // Cookie basi sesudah paksa logout/kedaluwarsa harus dibersihkan,
+    // kalau tidak middleware terus mengira user masih login (loop blank).
+    const store = await cookies();
+    if (store.get(SESSION_COOKIE)?.value || store.get(CLAIMS_COOKIE)?.value) {
+      await destroySession();
+    }
+    return NextResponse.json({ mode, user: null });
+  }
   const db = createDbClient();
   const { data: profile } = await db
     .from("profiles")
     .select("id, full_name, role, approved, profile_completed, jurusan_id, kelas, avatar_url, metadata, users(email)")
     .eq("id", user.id)
     .maybeSingle();
-  if (!profile) return NextResponse.json({ mode, user: null });
+  if (!profile) {
+    await destroySession();
+    return NextResponse.json({ mode, user: null });
+  }
   await refreshClaimsCookie(user.id);
   const { metadata, users, ...rest } = profile;
   return NextResponse.json({

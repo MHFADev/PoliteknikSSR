@@ -40,6 +40,11 @@ function LoginForm() {
     searchParams.get("redirectedFrom"),
     "/"
   );
+  const sessionNotice = searchParams.get("reason") === "session-ended"
+    ? "Sesi kamu sudah berakhir atau dikeluarkan oleh admin. Silakan masuk lagi."
+    : searchParams.get("blocked") === "true"
+      ? "Akun kamu telah diblokir oleh admin."
+      : null;
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -253,6 +258,12 @@ function LoginForm() {
                 Silakan masuk ke akun anda
               </p>
             </div>
+
+            {sessionNotice && !forgotMode && (
+              <motion.p initial={{ opacity: 0, x: -4 }} animate={{ opacity: 1, x: 0 }} className={styles.errorBox} role="alert">
+                {sessionNotice}
+              </motion.p>
+            )}
 
             {forgotMode ? (
               <form

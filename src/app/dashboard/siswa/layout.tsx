@@ -27,7 +27,7 @@ export default async function SiswaLayout({ children }: { children: React.ReactN
   const db = createDbClient();
 
   const user = await getSessionUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/api/auth/session-ended");
 
   const { data: profile } = await db
     .from("profiles")

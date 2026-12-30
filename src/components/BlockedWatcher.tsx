@@ -27,6 +27,12 @@ export function BlockedWatcher() {
       try {
         const res = await fetch("/api/me", { cache: "no-store" });
         const data = await res.json();
+        if (res.ok && !data.user) {
+          // Sesi dicabut admin (paksa logout) / kedaluwarsa: bersihkan
+          // cookie lewat rute khusus lalu ke login, jangan blank/loop.
+          window.location.replace("/api/auth/session-ended");
+          return;
+        }
         if (data.user && (data.user.blocked || data.user.approved === false)) {
           handleBlocked();
         }

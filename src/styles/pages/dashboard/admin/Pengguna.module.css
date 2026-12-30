@@ -333,3 +333,24 @@
     font-size: 13.5px; font-weight: 700;
   }
 }
+
+/* ── Jurusan dan asal sekolah dipisah penempatannya ── */
+.table{min-width:1480px}
+.colJurusan{width:105px}
+.colSekolah{width:190px}
+.schoolCell{overflow-wrap:anywhere;line-height:1.45}
+.schoolSub{display:flex;align-items:baseline;gap:6px;min-width:0;margin-top:2px;font-size:12.5px;line-height:1.4;color:var(--muted-foreground,#475569)}
+.schoolLabel{flex:0 0 auto;font-weight:700;color:var(--foreground,#0f172a)}
+.schoolValue{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.table{min-width:1125px}
+.table th,.table td{padding:12px}
+.colName{width:190px}.colId{width:95px}.colKelas{width:50px}.colJurusan{width:75px}.colSekolah{width:150px}
+.colRole{width:110px}.colStatus{width:82px}.colHak{width:150px}.colDibuat{width:88px}.colAksi{width:135px}
+.schoolSub{align-items:flex-start}
+.schoolValue{overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}
+.table{min-width:1060px}
+.table th,.table td{padding:12px 8px}
+.colName{width:180px}.colId{width:90px}.colKelas{width:48px}.colJurusan{width:68px}.colSekolah{width:140px}
+.colRole{width:105px}.colStatus{width:80px}.colHak{width:135px}.colDibuat{width:82px}.colAksi{width:132px}
+.colName{width:204px}.colAksi{width:190px}
+.createdSub{font-size:12px;line-height:1.35;color:var(--muted-foreground,#475569);white-space:nowrap}

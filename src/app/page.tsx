@@ -5,7 +5,7 @@ import { dashboardPathForRole } from "@/lib/auth/guard-rules";
 
 export default async function RootPage() {
   const user = await getSessionUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/api/auth/session-ended");
 
   const db = createDbClient();
   const { data: profile } = await db

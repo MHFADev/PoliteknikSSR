@@ -76,7 +76,8 @@ export default function AdminExportPage() {
       nama: r.student?.full_name ?? "-",
       nis: r.student?.identity_number ?? "-",
       kelas: r.student?.kelas ?? "-",
-      jurusan: r.student?.study_programs ? (r.student.study_programs.school_name ? `${r.student.study_programs.nama} — ${r.student.study_programs.school_name}` : r.student.study_programs.nama) : "-",
+      jurusan: r.student?.study_programs?.nama ?? "-",
+      asalSekolah: r.student?.school_name || r.student?.study_programs?.school_name || "-",
       status: r.status,
     }));
 
@@ -91,6 +92,7 @@ export default function AdminExportPage() {
       { key: "nis", label: "NIS", width: 16 },
       { key: "kelas", label: "Kelas", width: 12 },
       { key: "jurusan", label: "Program Studi", width: 20 },
+      { key: "asalSekolah", label: "Asal Sekolah", width: 28 },
       {
         key: "status",
         label: "Status",

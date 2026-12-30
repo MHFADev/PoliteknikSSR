@@ -433,3 +433,16 @@
 - Bidang Nama Sekolah Asal per siswa di bawah instansi (register/complete-profile/profil), kolom profiles.school_name, tampil di daftar pengguna admin.
 
 - Hapus Tanggal Mulai/Selesai PKL dari form pendaftaran + semua referensi profiles.periode (register/accounts/types/demo/migrasi/repository/skema), SQL db/drop-periode.sql. Periode manual sertifikat tetap. Palet biru tidak diubah.
+
+## 2026-12-30 — Asal sekolah dipisah dari jurusan
+- Kelola Pengguna desktop: kolom Jurusan hanya nama jurusan, kolom baru Asal Sekolah terpisah.
+- Kartu pengguna HP: baris identitas hanya NIS/kelas/jurusan, asal sekolah tampil di baris berlabel sendiri.
+- Export presensi: Program Studi dan Asal Sekolah menjadi kolom terpisah; asal sekolah memakai profiles.school_name dengan fallback school_name jurusan.
+- Palet biru bawaan tidak diubah.
+
+## 2026-12-30 — Paksa logout tidak blank lagi
+- Akar bug: sesi server dicabut, tetapi cookie claims lama masih valid untuk middleware; layout redirect ke /login, middleware redirect balik ke dashboard, loop halaman blank.
+- Rute baru GET /api/auth/session-ended menghapus cookie sesi+claims lalu redirect ke /login?reason=session-ended.
+- Root, waiting-approval, layout siswa/pembimbing/admin, dan complete-profile memakai rute itu saat sesi server tidak ada.
+- /api/me membersihkan cookie basi; BlockedWatcher (siswa/pembimbing/admin) mendeteksi sesi hilang maksimal 15 detik dan mengantar ke login.
+- Halaman login menampilkan pemberitahuan sesi berakhir/dikeluarkan admin.

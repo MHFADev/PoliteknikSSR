@@ -16,6 +16,7 @@ import { Sidebar } from "@/components/layout/Sidebar";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { NotificationProvider } from "@/components/layout/NotificationProvider";
 import { RealtimeClock } from "@/components/RealtimeClock";
+import { BlockedWatcher } from "@/components/BlockedWatcher";
 import { dashboardPathForRole } from "@/lib/auth/guard-rules";
 import { getSessionUser } from "@/lib/auth/session";
 import { getCallerProfile } from "@/lib/auth/guard";
@@ -25,7 +26,7 @@ export default async function PembimbingLayout({ children }: { children: React.R
   const db = createDbClient();
 
   const user = await getSessionUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/api/auth/session-ended");
 
   const { data: profile } = await db
     .from("profiles")
@@ -44,6 +45,7 @@ export default async function PembimbingLayout({ children }: { children: React.R
     /* 🔥 Layout — bg pake var() biar otomatis ngikut mode gelap/terang */
     <NotificationProvider>
       <div className="flex min-h-dvh flex-col lg:flex-row">
+        <BlockedWatcher />
         <Sidebar role="pembimbing" fullName={profile?.full_name ?? "Pembimbing"} avatarUrl={profile?.avatar_url ?? null} permissions={permissions} />
         <MobileNav role="pembimbing" fullName={profile?.full_name ?? "Pembimbing"} avatarUrl={profile?.avatar_url ?? null} permissions={permissions} />
 

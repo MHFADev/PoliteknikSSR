@@ -78,8 +78,16 @@ export default async function AdminUsersPage() {
     return { label: "Diblokir", short: "Diblokir", className: styles.statusBlocked };
   }
 
+  function jurusanOf(p: Profile) {
+    return p.study_programs?.nama || null;
+  }
+
+  function schoolOf(p: Profile) {
+    return p.school_name || p.study_programs?.school_name || null;
+  }
+
   function identityLine(p: Profile) {
-    return [p.identity_number, p.kelas, (p.study_programs ? ((p.school_name || p.study_programs.school_name) ? `${p.study_programs.nama} — ${p.school_name || p.study_programs.school_name}` : p.study_programs.nama) : p.school_name)]
+    return [p.identity_number, p.kelas, jurusanOf(p)]
       .filter(Boolean)
       .join(" · ");
   }
@@ -154,17 +162,17 @@ export default async function AdminUsersPage() {
             {/* Desktop / tablet lebar: tabel */}
             <div className={styles.tableWrapper}>
               <table className={styles.table}>
-                <colgroup><col className={styles.colName}/><col className={styles.colId}/><col className={styles.colKelas}/><col className={styles.colJurusan}/><col className={styles.colRole}/><col className={styles.colStatus}/><col className={styles.colHak}/><col className={styles.colDibuat}/><col className={styles.colAksi}/></colgroup>
+                <colgroup><col className={styles.colName}/><col className={styles.colId}/><col className={styles.colKelas}/><col className={styles.colJurusan}/><col className={styles.colSekolah}/><col className={styles.colRole}/><col className={styles.colStatus}/><col className={styles.colHak}/><col className={styles.colAksi}/></colgroup>
                 <thead>
                   <tr>
                     <th>Nama</th>
                     <th>NIS/NIP</th>
                     <th>Kelas</th>
                     <th>Jurusan</th>
+                    <th>Asal Sekolah</th>
                     <th>Role</th>
                     <th>Status</th>
                     <th>Hak Akses</th>
-                    <th>Dibuat</th>
                     <th className={styles.actionHead}>
                       <span className={styles.srOnly}>Aksi</span>
                     </th>
@@ -186,6 +194,13 @@ export default async function AdminUsersPage() {
                                   <span className={styles.selfTag}>Kamu</span>
                                 )}
                               </span>
+                              <span className={styles.createdSub}>
+                                Dibuat {new Date(p.created_at).toLocaleDateString("id-ID", {
+                                  day: "numeric",
+                                  month: "short",
+                                  year: "numeric",
+                                })}
+                              </span>
                             </span>
                           </div>
                         </td>
@@ -193,9 +208,8 @@ export default async function AdminUsersPage() {
                           {p.identity_number || "-"}
                         </td>
                         <td className={styles.tableCellMuted}>{p.kelas || "-"}</td>
-                        <td className={styles.tableCellMuted}>
-                          {(p.study_programs ? ((p.school_name || p.study_programs.school_name) ? `${p.study_programs.nama} — ${p.school_name || p.study_programs.school_name}` : p.study_programs.nama) : p.school_name) || "-"}
-                        </td>
+                        <td className={styles.tableCellMuted}>{jurusanOf(p) || "-"}</td>
+                        <td className={`${styles.tableCellMuted} ${styles.schoolCell}`}>{schoolOf(p) || "-"}</td>
                         <td>
                           <RoleBadge role={p.role} />
                         </td>
@@ -205,13 +219,6 @@ export default async function AdminUsersPage() {
                           </span>
                         </td>
                         <td><PermissionBadges role={p.role} custom={p.custom_permissions ?? null} /></td>
-                        <td className={styles.dateCell}>
-                          {new Date(p.created_at).toLocaleDateString("id-ID", {
-                            day: "numeric",
-                            month: "short",
-                            year: "numeric",
-                          })}
-                        </td>
                         <td className={styles.actionCell}>{menu(p)}</td>
                       </tr>
                     );
@@ -240,6 +247,12 @@ export default async function AdminUsersPage() {
                         <span className={styles.nameSub}>
                           {identityLine(p) || "Belum ada NIS/kelas/jurusan"}
                         </span>
+                        {schoolOf(p) && (
+                          <span className={styles.schoolSub}>
+                            <span className={styles.schoolLabel}>Asal sekolah</span>
+                            <span className={styles.schoolValue}>{schoolOf(p)}</span>
+                          </span>
+                        )}
                       </span>
                       <span className={styles.cardMenu}>{dotsMenu(p)}</span>
                     </div>

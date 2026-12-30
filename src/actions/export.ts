@@ -24,7 +24,7 @@ export async function getExportAttendance(dateFrom: string, dateTo: string) {
       .range(from, to)
   );
   let data: any[];
-  try { data = await run("scanned_at, status, profiles!attendance_records_student_id_fkey(full_name, identity_number, kelas, study_programs!left(nama, school_name))"); }
+  try { data = await run("scanned_at, status, profiles!attendance_records_student_id_fkey(full_name, identity_number, kelas, school_name, study_programs!left(nama, school_name))"); }
   catch { data = await run("scanned_at, status, profiles!attendance_records_student_id_fkey(full_name, identity_number, kelas, study_programs!left(nama))"); }
   return { rows: data.map((r: any) => ({ ...r, student: r.profiles })) };
 }
