@@ -9,6 +9,7 @@ import {
   Reload as RefreshCw,
   Navigation as LocateFixed,
 } from "@coolicons/react";
+import { useEffect, useState } from "react";
 import type { GpsState } from "./useGpsCheck";
 
 const TONE: Record<string, { bg: string; border: string; color: string }> = {
@@ -20,6 +21,7 @@ const TONE: Record<string, { bg: string; border: string; color: string }> = {
   timeout: { bg: "#FEF2F2", border: "#FECACA", color: "#991B1B" },
   unavailable: { bg: "#FEF2F2", border: "#FECACA", color: "#991B1B" },
   "no-location": { bg: "#FFFBEB", border: "#FDE68A", color: "#92400E" },
+  stale: { bg: "#FFFBEB", border: "#FDE68A", color: "#92400E" },
   locating: { bg: "#dbeafe", border: "rgba(37,99,235,.35)", color: "#1d4ed8" },
   idle: { bg: "#dbeafe", border: "rgba(37,99,235,.35)", color: "#1d4ed8" },
 };
@@ -32,6 +34,15 @@ export function GpsStatusCard({
   onRetry: () => void;
 }) {
   const tone = TONE[state.status] ?? TONE.idle;
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const ageSec =
+    state.fixTimestamp !== undefined
+      ? Math.max(0, Math.floor((nowMs - state.fixTimestamp) / 1000))
+      : undefined;
   const Icon =
     state.status === "inside"
       ? CheckCircle2
@@ -53,9 +64,11 @@ export function GpsStatusCard({
             ? "Izin lokasi ditolak"
             : state.status === "no-location"
               ? "Titik lokasi belum diatur admin"
+              : state.status === "stale"
+              ? "Lokasi lama tidak dipakai — mengambil posisi terbaru"
               : state.status === "locating"
-                ? "Mencari GPS…"
-                : "GPS presensi";
+                ? "Mencari lokasi realtime…"
+                : "GPS presensi realtime";
 
   return (
     <div
@@ -103,9 +116,17 @@ export function GpsStatusCard({
             </span>
           )}
           {state.locationName && <span>Titik: <strong>{state.locationName}</strong></span>}
+          {ageSec !== undefined && (
+            <span>
+              Posisi diperbarui: <strong>{ageSec} detik lalu</strong>
+              {state.fixTimestamp !== undefined && (
+                <> ({new Date(state.fixTimestamp).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Asia/Jakarta" })} WIB)</>
+              )}
+            </span>
+          )}
         </div>
       )}
-      {state.status !== "inside" && (
+      {true && (
         <button
           type="button"
           onClick={onRetry}
@@ -130,7 +151,7 @@ export function GpsStatusCard({
           ) : (
             <RefreshCw className="h-4 w-4" />
           )}
-          {state.status === "idle" ? "Aktifkan GPS" : "Coba Lagi"}
+          {state.status === "idle" ? "Aktifkan GPS" : "Perbarui Lokasi"}
         </button>
       )}
     </div>

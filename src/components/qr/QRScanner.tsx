@@ -46,7 +46,7 @@ type ScanState =
 interface QRScannerProps {
   gpsReady?: boolean;
   gpsDisabledReason?: string;
-  coords?: { latitude: number; longitude: number; accuracy?: number };
+  coords?: { latitude: number; longitude: number; accuracy?: number; fixTimestamp?: number };
 }
 
 export function QRScanner({ gpsReady = true, gpsDisabledReason, coords }: QRScannerProps) {
@@ -199,30 +199,45 @@ export function QRScanner({ gpsReady = true, gpsDisabledReason, coords }: QRScan
           setState("processing");
           setMessage("Memproses presensi...");
 
-          // GPS diambil saat scan dan diverifikasi di server. Bila GPS
-          // gagal/ditolak, koordinat kosong dikirim — server menolak hanya
-          // bila geofence memang dikonfigurasi untuk siswa ini.
-          const fresh = await new Promise<{ latitude?: number; longitude?: number; accuracy?: number }>((resolve) => {
+          // GPS WAJIB fix segar saat scan (maximumAge 0, timestamp
+          // <=30 detik). Tidak ada fallback koordinat lama: itulah bug
+          // lokasi basi. Gagal dapat fix segar = presensi tidak
+          // dikirim, siswa diminta perbarui lokasi lalu scan ulang.
+          const fresh = await new Promise<{ latitude: number; longitude: number; accuracy: number; fixTimestamp: number } | null>((resolve) => {
             if (typeof navigator === "undefined" || !navigator.geolocation) {
-              resolve(coords ?? {});
+              resolve(null);
               return;
             }
             navigator.geolocation.getCurrentPosition(
-              (pos) => resolve({
-                latitude: pos.coords.latitude,
-                longitude: pos.coords.longitude,
-                accuracy: pos.coords.accuracy,
-              }),
-              () => resolve(coords ?? {}),
-              { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+              (pos) =>
+                resolve(
+                  Date.now() - pos.timestamp <= 30_000
+                    ? {
+                        latitude: pos.coords.latitude,
+                        longitude: pos.coords.longitude,
+                        accuracy: pos.coords.accuracy,
+                        fixTimestamp: pos.timestamp,
+                      }
+                    : null
+                ),
+              () => resolve(null),
+              { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 },
             );
           });
+          if (!fresh) {
+            setState("error");
+            setMessage(
+              "Lokasi realtime belum terkunci. Aktifkan GPS + izin lokasi, ketuk Perbarui Lokasi di kartu GPS, tunggu status di dalam radius, lalu scan ulang."
+            );
+            return;
+          }
           const result = await submitAttendance(
             decodedText,
             new Date().toISOString(),
             fresh.latitude,
             fresh.longitude,
             fresh.accuracy,
+            fresh.fixTimestamp,
           ) as any;
           if (result.success) {
             setState("success");

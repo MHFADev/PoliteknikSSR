@@ -4,8 +4,10 @@
  * AutoGpsCheckin — presensi otomatis tanpa scan QR.
  * Siswa buka dashboard/absensi di HP: bila belum absen hari ini,
  * GPS dicari; begitu server menyatakan di dalam radius, presensi
- * dicatat sekali (server validasi jadwal + dedupe). Sudah absen =
- * tidak minta izin lokasi lagi. Scan QR tetap jalur cadangan.
+ * dicatat sekali (server validasi jadwal + dedupe + fix segar).
+ * Sudah absen pun lokasi LIVE tetap ditampilkan apa adanya: pulang
+ * ke rumah harus terbaca di luar radius, bukan masih di SSR.
+ * Scan QR tetap jalur cadangan.
  */
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -21,8 +23,11 @@ export interface TodayAttendance {
 
 export function AutoGpsCheckin({
   initialToday,
+  externalGps,
 }: {
   initialToday?: TodayAttendance | null;
+  /** GPS bersama dari halaman absensi agar tidak ada dua watch. */
+  externalGps?: ReturnType<typeof useGpsCheck>;
 }) {
   const router = useRouter();
   const [today, setToday] = useState<TodayAttendance | null | undefined>(
@@ -31,25 +36,20 @@ export function AutoGpsCheckin({
   const [result, setResult] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const attempted = useRef(false);
-  const { state: gps, start, stop, inside } = useGpsCheck(false);
+  const own = useGpsCheck(false);
+  const { state: gps, start, inside } = externalGps ?? own;
 
-  // Cek dulu sudah absen atau belum; jangan ganggu izin lokasi
-  // kalau hari ini sudah tercatat.
+  // GPS live selalu jalan: status lokasi sekarang harus jujur
+  // walau presensi hari ini sudah tercatat.
   useEffect(() => {
-    if (today !== undefined) {
-      if (!today) start();
-      return;
-    }
+    if (!externalGps) start();
+    if (today !== undefined) return;
     let alive = true;
     getTodayAttendance()
       .then((rec) => {
-        if (!alive) return;
-        setToday(rec);
-        if (!rec) start();
+        if (alive) setToday(rec);
       })
-      .catch(() => {
-        if (alive) start();
-      });
+      .catch(() => {});
     return () => {
       alive = false;
     };
@@ -65,38 +65,46 @@ export function AutoGpsCheckin({
       gps.longitude === undefined
     )
       return;
+    if (!gps.fixTimestamp || Date.now() - gps.fixTimestamp > 30_000) return;
     attempted.current = true;
     autoCheckinByGps(
       gps.latitude,
       gps.longitude,
       undefined,
-      gps.accuracyMeters
+      gps.accuracyMeters,
+      gps.fixTimestamp
     )
       .then((res) => {
         if (res.success) {
           setToday({ status: res.status ?? "hadir", time: res.time ?? "" });
           setResult(res.message);
-          stop();
           router.refresh();
         } else if ((res as { already?: boolean }).already) {
           setToday({
             status: res.status ?? "hadir",
             time: res.time ?? "",
           });
-          stop();
         } else {
+          attempted.current = false;
           setFailed(res.message);
         }
       })
-      .catch(() =>
-        setFailed("Gagal mencatat presensi otomatis. Periksa koneksi, lalu coba lagi atau scan QR.")
-      );
-  }, [inside, gps.latitude, gps.longitude, gps.accuracyMeters, today, stop, router]);
+      .catch(() => {
+        attempted.current = false;
+        setFailed("Gagal mencatat presensi otomatis. Periksa koneksi, lalu coba lagi atau scan QR.");
+      });
+  }, [inside, gps.latitude, gps.longitude, gps.accuracyMeters, gps.fixTimestamp, today, router]);
+
+  // Keluar radius = boleh coba lagi saat masuk lagi.
+  useEffect(() => {
+    if (!inside) attempted.current = false;
+  }, [inside]);
 
   if (today) {
     const telat = today.status === "telat";
     const Icon = telat ? ClockWarning : CircleCheck;
     return (
+      <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
       <div
         role="status"
         style={{
@@ -118,9 +126,11 @@ export function AutoGpsCheckin({
           </div>
           <p style={{ fontSize: "0.85rem", lineHeight: 1.5, margin: "0.2rem 0 0" }}>
             {result ??
-              "Presensi GPS otomatis tercatat. Tidak perlu scan QR lagi hari ini."}
+              "Presensi hari ini sudah tercatat, tidak perlu scan QR lagi. Kartu di bawah menunjukkan lokasi kamu SEKARANG secara realtime."}
           </p>
         </div>
+      </div>
+      <GpsStatusCard state={gps} onRetry={start} />
       </div>
     );
   }

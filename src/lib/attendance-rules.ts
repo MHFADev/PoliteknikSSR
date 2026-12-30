@@ -13,9 +13,18 @@ export interface GeofencePoint {
   radiusMeters: number;
 }
 
+/** Fix GPS lebih tua dari ini tidak pernah diterima server. */
+export const GPS_FIX_MAX_AGE_MS = 30_000;
+
+export function isFreshGpsFix(fixTimestamp?: number, now = Date.now()): boolean {
+  if (typeof fixTimestamp !== "number" || !Number.isFinite(fixTimestamp)) return false;
+  const age = now - fixTimestamp;
+  return age >= -10_000 && age <= GPS_FIX_MAX_AGE_MS;
+}
+
 export interface GeofenceResult {
   allowed: boolean;
-  reason: "inside" | "outside" | "no-location" | "invalid-coords" | "accuracy";
+  reason: "inside" | "outside" | "no-location" | "invalid-coords" | "accuracy" | "stale";
   locationName?: string;
   locationId?: string;
   /** Jarak ke titik terdekat (m), dibulatkan. */

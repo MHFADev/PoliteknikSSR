@@ -62,7 +62,8 @@ export async function checkLoginLocation(latitude: number, longitude: number) {
 export async function verifyAttendanceLocation(
   latitude: number,
   longitude: number,
-  accuracy?: number
+  accuracy?: number,
+  fixTimestamp?: number
 ) {
   const caller = await requireCaller();
   if (!caller)
@@ -72,6 +73,14 @@ export async function verifyAttendanceLocation(
       allowed: false,
       reason: "invalid-coords" as const,
       message: "Koordinat GPS tidak valid. Aktifkan GPS lalu coba lagi.",
+    };
+  const { isFreshGpsFix } = await import("@/lib/attendance-rules");
+  if (!isFreshGpsFix(fixTimestamp))
+    return {
+      allowed: false,
+      reason: "stale" as const,
+      message:
+        "Posisi GPS sudah lama dan tidak dipakai. Sedang mengambil posisi terbaru, pastikan GPS aktif lalu ketuk Perbarui Lokasi.",
     };
   const { getResolvedAttendanceSettings } = await import(
     "@/lib/repositories/postgresql/PgAttendanceRepository"

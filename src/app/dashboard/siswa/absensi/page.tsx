@@ -38,7 +38,8 @@ function LiveClock() {
 }
 
 export default function SiswaAbsensiPage() {
-  const { state: gps, start, inside } = useGpsCheck(true);
+  const gpsCheck = useGpsCheck(true);
+  const { state: gps, start, inside } = gpsCheck;
   const [schedule, setSchedule] = useState<string | null>(null);
 
   useEffect(() => {
@@ -65,11 +66,7 @@ export default function SiswaAbsensiPage() {
 
       <LiveClock />
 
-      <AutoGpsCheckin />
-
-      <div>
-        <GpsStatusCard state={gps} onRetry={start} />
-      </div>
+      <AutoGpsCheckin externalGps={gpsCheck} />
 
       <Card className={styles.scannerCard}>
         <QRScanner
@@ -87,6 +84,7 @@ export default function SiswaAbsensiPage() {
                   latitude: gps.latitude,
                   longitude: gps.longitude,
                   accuracy: gps.accuracyMeters,
+                  fixTimestamp: gps.fixTimestamp,
                 }
               : undefined
           }

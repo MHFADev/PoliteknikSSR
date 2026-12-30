@@ -14,6 +14,7 @@ import {
   extractQrToken,
   validateSchedule,
   wibParts,
+  isFreshGpsFix,
   type AttendanceSchedule,
   type GeofenceResult,
 } from "@/lib/attendance-rules";
@@ -36,13 +37,21 @@ import {
 async function verifyAttendanceGps(
   latitude?: number,
   longitude?: number,
-  accuracy?: number
+  accuracy?: number,
+  fixTimestamp?: number
 ): Promise<{ ok: true; geo: GeofenceResult } | { ok: false; message: string; geo?: GeofenceResult }> {
   if (!isValidCoordinates(latitude, longitude)) {
     return {
       ok: false,
       message:
         "Lokasi GPS wajib untuk presensi. Aktifkan GPS dan izinkan akses lokasi, lalu coba lagi.",
+    };
+  }
+  if (!isFreshGpsFix(fixTimestamp)) {
+    return {
+      ok: false as const,
+      message:
+        "Posisi GPS sudah lama dan tidak dipakai untuk presensi. Ketuk Perbarui Lokasi, tunggu posisi terbaru terkunci, lalu coba lagi.",
     };
   }
   const { maxGpsAccuracyM } = await getResolvedAttendanceSettings();
@@ -66,7 +75,8 @@ export async function submitAttendance(
   clientTimestamp?: string,
   latitude?: number,
   longitude?: number,
-  accuracy?: number
+  accuracy?: number,
+  fixTimestamp?: number
 ) {
   void clientTimestamp;
   const caller = await requireCaller(["siswa"]);
@@ -78,7 +88,7 @@ export async function submitAttendance(
     return { success: false, message: "QR tidak dikenali. Scan QR presensi resmi dari admin." };
   }
 
-  const gps = await verifyAttendanceGps(latitude, longitude, accuracy);
+  const gps = await verifyAttendanceGps(latitude, longitude, accuracy, fixTimestamp);
   if (!gps.ok) {
     return {
       success: false,
@@ -229,7 +239,8 @@ export async function autoCheckinByGps(
   latitude: number,
   longitude: number,
   clientTimestamp?: string,
-  accuracy?: number
+  accuracy?: number,
+  fixTimestamp?: number
 ) {
   void clientTimestamp;
   const caller = await requireCaller(["siswa"]);
@@ -246,7 +257,7 @@ export async function autoCheckinByGps(
     };
   }
 
-  const gps = await verifyAttendanceGps(latitude, longitude, accuracy);
+  const gps = await verifyAttendanceGps(latitude, longitude, accuracy, fixTimestamp);
   if (!gps.ok) {
     return {
       success: false,

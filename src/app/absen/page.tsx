@@ -38,7 +38,8 @@ function AbsenForm() {
         new Date().toISOString(),
         gps.latitude,
         gps.longitude,
-        gps.accuracyMeters
+        gps.accuracyMeters,
+        gps.fixTimestamp
       );
       setResult({ ok: !!res.success, message: res.message });
     } catch {

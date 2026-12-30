@@ -1,3 +1,19 @@
+## 2026-12-30 — GPS presensi realtime anti-basi + tile peta OSM
+- Bug Hilmi: pulang ke rumah lokasi masih kebaca di SSR. Akar:
+  sudah absen GPS tidak dicari lagi, status lama dipertahankan saat
+  locating/error, throttle verifikasi membuang update, scan QR
+  fallback koordinat lama.
+- useGpsCheck: maximumAge 0, state lama dibersihkan tiap mulai,
+  fix >30 detik ditolak client+server (timestamp divalidasi),
+  inside kedaluwarsa sendiri, antre verifikasi posisi terbaru,
+  refresh saat halaman kembali terlihat + fix berkala 15 detik,
+  tombol Perbarui Lokasi selalu ada, umur posisi detik berjalan.
+- Sudah absen: banner tetap + kartu lokasi live sekarang jujur
+  (di rumah = di luar radius). Scan QR wajib fix segar saat scan,
+  tanpa fallback lama. Satu watch bersama di halaman absensi.
+- Tile peta pengaturan lokasi: CARTO minta API key, diganti
+  OpenStreetMap standar tanpa key; satelit Esri tetap.
+
 ## 2026-12-30 — Pencarian lokasi GPS Politeknik SSR + peta satelit
 - Pencarian "Politeknik SSR" sekarang ketemu: tempat dikenal
   kampus (Jl. Raya Ciangsana No. 1-2, Gunung Putri, Bogor,
