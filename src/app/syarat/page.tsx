@@ -16,7 +16,7 @@ export default function SyaratPage() {
         <li>Akun dapat diblokir atau dinonaktifkan pengelola bila melanggar ketentuan ini.</li>
       </ol>
       <p style={{ marginTop: 28 }}>
-        <Link href="/register" style={{ color: "#2563eb", fontWeight: 700 }}>Kembali ke pendaftaran</Link>
+        <Link href="/register" style={{ color: "#2563eb", fontWeight: 700, display: "inline-flex", alignItems: "center", minHeight: 44, padding: "0 4px" }}>Kembali ke pendaftaran</Link>
       </p>
     </main>
   );

@@ -60,15 +60,15 @@ export default function RegisterPage() {
     getStudyPrograms()
       .then((programs) => {
         if (Array.isArray(programs)) setStudyPrograms(programs);
-        else setOptionsError("Daftar jurusan gagal dimuat. Muat ulang halaman atau hubungi admin.");
+        else setOptionsError("Daftar kelas/jurusan gagal dimuat. Muat ulang halaman atau hubungi admin.");
       })
-      .catch(() => setOptionsError("Daftar jurusan gagal dimuat. Muat ulang halaman atau hubungi admin."));
+      .catch(() => setOptionsError("Daftar kelas/jurusan gagal dimuat. Muat ulang halaman atau hubungi admin."));
     getClasses()
       .then((classes) => {
         if (Array.isArray(classes)) setClassList(classes);
-        else setOptionsError("Daftar kelas gagal dimuat. Muat ulang halaman atau hubungi admin.");
+        else setOptionsError("Daftar kelas/jurusan gagal dimuat. Muat ulang halaman atau hubungi admin.");
       })
-      .catch(() => setOptionsError("Daftar kelas gagal dimuat. Muat ulang halaman atau hubungi admin."));
+      .catch(() => setOptionsError("Daftar kelas/jurusan gagal dimuat. Muat ulang halaman atau hubungi admin."));
   }, []);
 
   function handleEmailChange(value: string) {

@@ -726,9 +726,9 @@ export function normalizeGmail(email: string): string {
  * 1. Email tidak boleh kosong
  * 2. Format email harus sesuai dengan pola dasar (local@domain)
  * 3. Domain harus @gmail.com (hanya Gmail yang diizinkan)
- * 4. Local part tidak boleh mengandung tanda titik (.)
- * 5. Local part tidak boleh mengandung tanda plus (+) / alias
- * 6. Domain tidak boleh termasuk dalam daftar disposable/temp email
+ * 4. Titik dan plus/alias di local part Gmail diizinkan
+ *    (nama.siswa@gmail.com valid; normalizeGmail untuk duplikat)
+ * 5. Domain tidak boleh termasuk dalam daftar disposable/temp email
  *
  * Jika valid, mengembalikan objek dengan `valid: true` dan `normalizedEmail`
  * yang sudah dinormalisasi. Jika tidak valid, mengembalikan pesan error.
@@ -766,25 +766,9 @@ export function validateEmail(
   const atIndex = trimmedEmail.indexOf('@');
   const localPart = trimmedEmail.slice(0, atIndex);
 
-  // 4. Cek apakah local part mengandung tanda titik (.)
-  //    Gmail mengabaikan titik, jadi user.name sama dengan username
-  if (localPart.includes('.')) {
-    return {
-      valid: false,
-      error: 'Alamat Gmail tidak boleh mengandung tanda titik (.) di bagian lokal',
-    };
-  }
+  // Titik dan plus/alias Gmail diizinkan (nama.siswa@gmail.com).
 
-  // 5. Cek apakah local part mengandung tanda plus (+) / alias
-  //    Gmail mengabaikan apapun setelah +, jadi user+spam = user
-  if (localPart.includes('+')) {
-    return {
-      valid: false,
-      error: 'Alamat Gmail tidak boleh mengandung tanda plus (+) / alias',
-    };
-  }
-
-  // 6. Ambil domain untuk pengecekan disposable
+  // 5. Ambil domain untuk pengecekan disposable
   const domain = trimmedEmail.slice(atIndex + 1).toLowerCase();
 
   // Cek apakah domain termasuk dalam daftar disposable

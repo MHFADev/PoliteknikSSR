@@ -1,5 +1,18 @@
 # CHANGELOG-EDIT
 
+## 2026-12-30 — Fix catatan verifikasi QA dora ve
+
+- Pemberitahuan register gagal memuat opsi kini menyebut
+  "kelas/jurusan", bukan salah satu saja.
+- Manifest ikon sizes "any" (tidak mengklaim 192x192 sebelum
+  favicon baru tayang; jujur untuk file lama maupun baru).
+- Gmail bertitik/plus kini benar-benar diterima register
+  (blok penolakan titik/plus eksplisit di validator dihapus;
+  fix regex sebelumnya belum cukup).
+- Link "Syarat & Ketentuan" (register) dan "Kembali ke
+  pendaftaran" (syarat) target sentuh min 44px. Link publik
+  lain (login/register footer, lupa kata sandi, 404) sudah 44px.
+
 ## 2026-12-30 — QA senior: fix crash register + polish publik (belum deploy)
 
 - Register tidak crash lagi bila Server Action kelas/jurusan gagal:
