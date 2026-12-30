@@ -683,6 +683,10 @@
 }
 
 .footerLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 6px;
   color: var(--accent);
   font-weight: 700;
   text-decoration: none;

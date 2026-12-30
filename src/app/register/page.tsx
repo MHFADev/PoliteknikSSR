@@ -52,11 +52,23 @@ export default function RegisterPage() {
   const [agreed, setAgreed] = useState(false);
   const [heroError, setHeroError] = useState(false);
 
+  const [optionsError, setOptionsError] = useState<string | null>(null);
+
   useEffect(() => {
-    getStudyPrograms().then((programs) => {
-      if (Array.isArray(programs)) setStudyPrograms(programs);
-    });
-    getClasses().then(setClassList);
+    // Gagal memuat opsi tidak boleh membuat halaman crash: dropdown
+    // tetap tampil kosong + pemberitahuan, form lain tetap bisa diisi.
+    getStudyPrograms()
+      .then((programs) => {
+        if (Array.isArray(programs)) setStudyPrograms(programs);
+        else setOptionsError("Daftar jurusan gagal dimuat. Muat ulang halaman atau hubungi admin.");
+      })
+      .catch(() => setOptionsError("Daftar jurusan gagal dimuat. Muat ulang halaman atau hubungi admin."));
+    getClasses()
+      .then((classes) => {
+        if (Array.isArray(classes)) setClassList(classes);
+        else setOptionsError("Daftar kelas gagal dimuat. Muat ulang halaman atau hubungi admin.");
+      })
+      .catch(() => setOptionsError("Daftar kelas gagal dimuat. Muat ulang halaman atau hubungi admin."));
   }, []);
 
   function handleEmailChange(value: string) {
@@ -411,6 +423,7 @@ export default function RegisterPage() {
                       type="radio"
                       name="role"
                       value="siswa"
+                      required
                       checked={role === "siswa"}
                       onChange={() => handleRoleChange("siswa")}
                       className={styles.roleInput}
@@ -525,6 +538,7 @@ export default function RegisterPage() {
                 <input
                   type="checkbox"
                   id="terms"
+                  required
                   checked={agreed}
                   onChange={(e) => setAgreed(e.target.checked)}
                   className={styles.checkbox}
@@ -536,6 +550,10 @@ export default function RegisterPage() {
               </div>
               {fieldErrors.agreed && (
                 <span className={styles.fieldError}>{fieldErrors.agreed}</span>
+              )}
+
+              {optionsError && (
+                <p className={styles.errorBox} role="alert">{optionsError}</p>
               )}
 
               {error && (

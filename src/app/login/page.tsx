@@ -176,7 +176,7 @@ function LoginForm() {
               src="/logo.png"
               alt="Politeknik SSR"
               width={210}
-              height={66}
+              height={81}
               priority
             />
           </div>
@@ -247,7 +247,7 @@ function LoginForm() {
                 src="/logo.png"
                 alt="Politeknik SSR"
                 width={210}
-                height={66}
+                height={81}
                 priority
               />
             </div>
@@ -296,9 +296,9 @@ function LoginForm() {
                   </div>
                 </div>
 
-                <a href="#" onClick={(e) => { e.preventDefault(); setForgotMode(false); setError(null); setResetMsg(null); }} className={styles.forgotLink}>
+                <button type="button" onClick={() => { setForgotMode(false); setError(null); setResetMsg(null); }} className={styles.forgotLink}>
                   Kembali ke login
-                </a>
+                </button>
 
                 {error && (
                   <motion.p initial={{ opacity: 0, x: -4 }} animate={{ opacity: 1, x: 0 }} className={styles.errorBox} role="alert">
@@ -349,9 +349,9 @@ function LoginForm() {
                   </div>
                 </div>
 
-                <a href="#" onClick={(e) => { e.preventDefault(); setForgotMode(true); setError(null); }} className={styles.forgotLink}>
+                <button type="button" onClick={() => { setForgotMode(true); setError(null); }} className={styles.forgotLink}>
                   Lupa kata sandi?
-                </a>
+                </button>
 
                 {error && (
                   <motion.p initial={{ opacity: 0, x: -4 }} animate={{ opacity: 1, x: 0 }} className={styles.errorBox} role="alert">

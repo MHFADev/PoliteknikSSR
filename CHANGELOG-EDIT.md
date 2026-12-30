@@ -1,5 +1,23 @@
 # CHANGELOG-EDIT
 
+## 2026-12-30 — QA senior: fix crash register + polish publik (belum deploy)
+
+- Register tidak crash lagi bila Server Action kelas/jurusan gagal:
+  guard Array + catch + pemberitahuan "gagal dimuat" di form.
+- Root tamu bersih redirect /login polos; cookie basi tetap
+  /api/auth/session-ended (anti-loop).
+- Judul tab login "Masuk — PKL Politeknik SSR", register
+  "Daftar Akun — PKL Politeknik SSR"; halaman 404 Bahasa Indonesia.
+- robots.txt, sitemap.xml, manifest.webmanifest ditambahkan
+  (dashboard/api di-disallow di robots).
+- Lupa kata sandi jadi <button> (bukan <a href="#">); target sentuh
+  link footer/syarat/lupa sandi min 44px; checkbox syarat + radio
+  role required HTML.
+- Logo login rasio diperbaiki 210x81 (sebelumnya gepeng 210x66);
+  hero/1.jpg PNG 1,86 MB dikompres jadi JPEG asli 181 KB;
+  favicon.png 56 KB -> 11,5 KB (192px). Tampilan tidak berubah,
+  palet biru bawaan tidak diubah.
+
 ## 2026-12-29 — Instansi dihapus dari database juga
 
 - Semua referensi kode ke `profiles.instansi` dibuang (register,
