@@ -835,3 +835,15 @@
 .submitBtn::after { display: none; }
 .submitBtn:hover:not(:disabled) { transform: none; box-shadow: var(--shadow-sm); filter: none; background: var(--primary-hover, #1d4ed8); }
 .select { min-height: 52px; font-size: 16px; border-radius: var(--radius-lg, 14px); }
+
+/* Animasi masuk kartu form via CSS (bukan JS): tanpa JavaScript pun
+   animasi jalan dan berakhir terlihat; konten tidak pernah
+   tersembunyi permanen. */
+.formCard { animation: authCardIn 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94) both; }
+@keyframes authCardIn {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .formCard { animation: none; }
+}

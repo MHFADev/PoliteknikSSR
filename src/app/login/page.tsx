@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -19,32 +19,28 @@ import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { PasswordEye } from "@/components/ui/PasswordEye";
 import styles from "@/styles/pages/Login.module.css";
 import { safeInternalPath } from "@/lib/attendance-rules";
-import { Suspense } from "react";
 
 const HERO_SLIDES = [
   { src: "/hero/1.jpg", alt: "Politeknik SSR" },
 ];
 
 export default function LoginPage() {
-  return (
-    <Suspense>
-      <LoginForm />
-    </Suspense>
-  );
-}
-
-function LoginForm() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const redirectTo = safeInternalPath(
-    searchParams.get("redirectedFrom"),
-    "/"
-  );
-  const sessionNotice = searchParams.get("reason") === "session-ended"
-    ? "Sesi kamu sudah berakhir atau dikeluarkan oleh admin. Silakan masuk lagi."
-    : searchParams.get("blocked") === "true"
-      ? "Akun kamu telah diblokir oleh admin."
-      : null;
+  // Query dibaca di effect, bukan useSearchParams+Suspense, supaya
+  // form tetap ter-render di server dan terlihat tanpa JavaScript.
+  const [redirectTo, setRedirectTo] = useState("/");
+  const [sessionNotice, setSessionNotice] = useState<string | null>(null);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setRedirectTo(safeInternalPath(params.get("redirectedFrom"), "/"));
+    setSessionNotice(
+      params.get("reason") === "session-ended"
+        ? "Sesi kamu sudah berakhir atau dikeluarkan oleh admin. Silakan masuk lagi."
+        : params.get("blocked") === "true"
+          ? "Akun kamu telah diblokir oleh admin."
+          : null
+    );
+  }, []);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -221,12 +217,7 @@ function LoginForm() {
           <div className={styles.formBgGlow2} />
         </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
-          className={styles.formCard}
-        >
+        <div className={styles.formCard}>
           <div className={styles.formContainer}>
             {/* Accent line */}
             <div className={styles.formAccentLine} />
@@ -381,10 +372,10 @@ function LoginForm() {
               </Link>
             </p>
             <p className={styles.footerSub}>
-              Akun dibuat oleh Admin / Pembimbing PKL. Hubungi Admin / Pembimbing PKL jika belum punya akun.
+              Siswa dan pembimbing bisa mendaftar sendiri; akun aktif setelah disetujui admin. Admin juga bisa membuatkan akun siswa.
             </p>
           </div>
-        </motion.div>
+        </div>
       </div>
     </main>
     </>

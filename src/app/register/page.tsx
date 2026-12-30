@@ -167,12 +167,7 @@ export default function RegisterPage() {
     return (
       <main className={styles.main}>
         <div className={styles.formSection}>
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className={styles.formCard}
-          >
+          <div className={styles.formCard}>
             <div className={styles.successSection}>
               <div className={styles.successIconWrapper}>
                 <CheckCircle className={styles.successIcon} />
@@ -188,7 +183,7 @@ export default function RegisterPage() {
                 </button>
               </Link>
             </div>
-          </motion.div>
+          </div>
         </div>
       </main>
     );
@@ -248,12 +243,7 @@ export default function RegisterPage() {
 
       {/* ─── Form Panel (Right) ─────────────────────────── */}
       <div className={styles.formSection}>
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
-          className={styles.formCard}
-        >
+        <div className={styles.formCard}>
           <div className={styles.formContainer}>
             {/* Mobile logo */}
             <div className={styles.formLogoMobile}>
@@ -588,11 +578,11 @@ export default function RegisterPage() {
                 </Link>
               </p>
               <p className={styles.footerSub}>
-                Hubungi Admin Jika Belum Memiliki Akses.
+                Sesudah mendaftar, akun aktif setelah disetujui admin. Admin juga bisa membuatkan akun siswa.
               </p>
             </div>
           </div>
-        </motion.div>
+        </div>
       </div>
     </main>
   );

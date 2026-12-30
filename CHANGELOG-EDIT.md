@@ -1,5 +1,21 @@
 # CHANGELOG-EDIT
 
+## 2026-12-30 — Copy daftar konsisten + login/register tanpa JS
+
+- Copy login/register tidak lagi kontradiktif: siswa dan
+  pembimbing bisa mendaftar sendiri, akun aktif setelah
+  disetujui admin; admin juga bisa membuatkan akun siswa
+  (Tambah Siswa). Kalimat lama "akun dibuat oleh admin"
+  dihapus.
+- Kartu form login/register animasi masuknya pindah ke CSS
+  (authCardIn, hormat prefers-reduced-motion), bukan
+  framer-motion initial opacity 0 yang membuat halaman
+  putih permanen tanpa JavaScript.
+- Login tidak lagi useSearchParams+Suspense (yang membuat
+  form hanya render di client / kosong tanpa JS); query
+  redirectedFrom/reason/blocked dibaca di effect, form
+  ter-render di server.
+
 ## 2026-12-30 — Fix catatan verifikasi QA dora ve
 
 - Pemberitahuan register gagal memuat opsi kini menyebut
