@@ -892,3 +892,27 @@
 @media (prefers-reduced-motion: reduce) {
   .formCard { animation: none; }
 }
+
+/* ── Panel kiri login: Sistem Informasi PKL ── */
+.heroCarouselOverlay {
+  background:
+    linear-gradient(180deg, rgba(11,26,51,.55) 0%, rgba(11,26,51,.18) 28%, transparent 46%),
+    linear-gradient(180deg, transparent 38%, rgba(11,26,51,.55) 68%, rgba(7,18,38,.92) 100%),
+    linear-gradient(90deg, rgba(11,26,51,.28) 0%, transparent 42%);
+}
+.heroLogo { padding: 8px 14px; border-radius: 12px; background: rgba(11,26,51,.38); border-color: rgba(255,255,255,.22); }
+.heroLogo img { height: 54px; }
+.heroBottom { padding-bottom: clamp(36px, 5vw, 56px); }
+.heroAccentBar { width: 52px; height: 4px; border-radius: 2px; background: #60a5fa; margin-bottom: 18px; }
+.heroTitle { font-size: clamp(34px, 3.4vw, 46px); line-height: 1.08; margin-bottom: 14px; text-shadow: 0 2px 24px rgba(0,0,0,.35); }
+.heroDesc { color: rgba(255,255,255,.92); max-width: 44ch; text-shadow: 0 1px 10px rgba(0,0,0,.35); }
+.heroFeatures { flex-direction: row; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+.heroFeature {
+  gap: 8px; padding: 8px 14px 8px 10px; border-radius: 999px;
+  background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  font-size: 13px; font-weight: 600;
+}
+.heroFeature:hover { transform: none; background: rgba(255,255,255,.18); }
+.heroFeatureIcon { width: 24px; height: 24px; border-radius: 999px; background: rgba(37,99,235,.55); }
+.heroFeatureIcon svg { width: 14px; height: 14px; }

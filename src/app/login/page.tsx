@@ -8,6 +8,9 @@ import { motion } from "framer-motion";
 import {
   Spinner as Loader2,
   ShieldCheck,
+  QrCode,
+  Upload,
+  ChartBarVertical as Chart,
   Mail,
   Lock,
   ArrowRight,
@@ -178,24 +181,32 @@ export default function LoginPage() {
           </div>
         </div>
         <div className={styles.heroBottom}>
+          <div className={styles.heroAccentBar} />
           <h2 className={styles.heroTitle}>
             Sistem Informasi{" "}
-            <span className={styles.heroTitleAccent}>Absensi PKL</span>
+            <span className={styles.heroTitleAccent}>PKL</span>
           </h2>
           <p className={styles.heroDesc}>
-            Platform digital untuk memantau kehadiran, kegiatan harian, dan
-            pengajuan izin siswa PKL secara real-time.
+            Platform digital untuk memantau kehadiran, kegiatan harian,
+            upload tugas &amp; jurnal, dan pengajuan izin siswa PKL secara
+            real-time.
           </p>
           <div className={styles.heroFeatures}>
             <div className={styles.heroFeature}>
               <div className={styles.heroFeatureIcon}>
-                <ShieldCheck />
+                <QrCode />
               </div>
-              <span>Presensi via QR Code</span>
+              <span>Presensi QR + GPS</span>
             </div>
             <div className={styles.heroFeature}>
               <div className={styles.heroFeatureIcon}>
-                <ShieldCheck />
+                <Upload />
+              </div>
+              <span>Upload Tugas &amp; Jurnal</span>
+            </div>
+            <div className={styles.heroFeature}>
+              <div className={styles.heroFeatureIcon}>
+                <Chart />
               </div>
               <span>Laporan Real-time</span>
             </div>

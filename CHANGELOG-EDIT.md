@@ -1,3 +1,18 @@
+## 2026-12-30 — Panel kiri login Sistem Informasi PKL
+- Judul panel kiri login: "Sistem Informasi Absensi PKL" menjadi
+  "Sistem Informasi PKL" (tulisan Absensi dihapus).
+- Deskripsi mencakup upload tugas & jurnal; chip fitur: Presensi
+  QR + GPS, Upload Tugas & Jurnal, Laporan Real-time.
+- Logo kartu lebih ringkas, overlay bawah lebih gelap, teks kontras.
+
+## 2026-12-30 — Sidebar fixed + avatar GitHub realtime
+- Sidebar desktop sticky top-0 full height 100dvh: diam saat
+  halaman di-scroll, menu tengah scroll sendiri, profil +
+  Keluar + Tentang Aplikasi nempel bawah. Mobile tidak berubah.
+- Tentang Aplikasi: foto developer realtime dari
+  github.com/ZED-09.png + github.com/MHFADev.png (?size=104),
+  fallback inisial bila gagal muat, CSP img-src + github.com.
+
 ## 2026-12-30 — Revisi Mas Ferdy: judul login + menu upload siswa
 - Judul login: KEGIATAN PKL DI POLITEKNIK SSR DAN SSR BIZTECH.
 - Menu siswa baru: Upload Tugas, Upload Kegiatan, Upload Jurnal
