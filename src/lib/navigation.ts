@@ -66,6 +66,7 @@ export const NAV: Record<string, NavItem[]> = {
     { href: "/dashboard/pembimbing/sertifikat-rekap", label: "Sertifikat & Nilai", icon: Award, group: "Penilaian" },
     { href: "/dashboard/pembimbing/qr",          label: "Generate QR",        icon: QrCode, group: "Penilaian" },
     { href: "/dashboard/pembimbing/kalender",    label: "Kalender Bimbingan", icon: CalendarDays, group: "Penilaian" },
+    { href: "/dashboard/pembimbing/pengumuman",  label: "Pengumuman",        icon: Megaphone, group: "Info" },
     { href: "/dashboard/pembimbing/panduan",     label: "Panduan",            icon: BookOpen, group: "Info" },
     { href: "/dashboard/pembimbing/profile",     label: "Profil Saya",        icon: UserCircle, group: "Akun" },
     { href: "/dashboard/pembimbing/settings",    label: "Pengaturan",         icon: Settings, group: "Akun" },

@@ -152,6 +152,10 @@ export interface Announcement {
   createdAt: string;
   broadcastToAll: boolean;
   recipients: string[];
+  attachmentUrl?: string | null;
+  attachmentName?: string | null;
+  attachmentType?: string | null;
+  attachmentSize?: number | null;
 }
 
 // ============================================================
@@ -234,6 +238,10 @@ export interface CreateAnnouncementInput {
   createdBy: string;
   broadcastToAll: boolean;
   studyProgramIds: string[];
+  attachmentUrl?: string | null;
+  attachmentName?: string | null;
+  attachmentType?: string | null;
+  attachmentSize?: number | null;
 }
 
 export interface CreateLocationInput {

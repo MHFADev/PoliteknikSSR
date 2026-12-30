@@ -135,6 +135,29 @@ export async function addStudent({
   return { success: true, studentId: result.userId, permanentToken };
 }
 
+/** Admin membuat akun pembimbing langsung (aktif, tanpa menunggu registrasi). */
+export async function addMentor(args: {
+  fullName: string; email: string; password: string;
+  identityNumber?: string; jurusanId?: string; schoolName?: string;
+}): Promise<{ success: true; mentorId: string } | { success: false; message: string }> {
+  if (!(await requireAdmin("users.manage"))) return fail(ADMIN_DENIED);
+  if (!args.fullName?.trim()) return fail("Nama lengkap wajib diisi.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(args.email?.trim() ?? "")) return fail("Format email tidak valid.");
+  if (!args.password || args.password.length < MIN_PASSWORD_LENGTH) return fail(`Password minimal ${MIN_PASSWORD_LENGTH} karakter.`);
+  const result = await Repositories.users().createUser({
+    email: args.email.trim(),
+    password: args.password,
+    fullName: args.fullName.trim(),
+    role: "pembimbing",
+    identityNumber: args.identityNumber?.trim() || undefined,
+    jurusanId: args.jurusanId || undefined,
+    schoolName: args.schoolName?.trim() || undefined,
+  });
+  if (result.error) return { success: false, message: result.error };
+  revalidatePath("/dashboard/admin/pengguna");
+  return { success: true, mentorId: result.userId };
+}
+
 /**
  * ensureStudyProgram — Cari atau buat program studi baru
  * @param nama - Nama program studi

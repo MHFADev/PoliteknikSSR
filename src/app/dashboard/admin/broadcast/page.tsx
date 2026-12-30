@@ -31,6 +31,10 @@ type Announcement = {
   broadcastToAll: boolean;
   createdAt: string;
   recipients: string[];
+  attachmentUrl?: string | null;
+  attachmentName?: string | null;
+  attachmentType?: string | null;
+  attachmentSize?: number | null;
 };
 
 export default function AdminBroadcastPage() {
@@ -45,6 +49,7 @@ export default function AdminBroadcastPage() {
   const [content, setContent] = useState("");
   const [broadcastToAll, setBroadcastToAll] = useState(true);
   const [selectedPrograms, setSelectedPrograms] = useState<string[]>([]);
+  const [attachment, setAttachment] = useState<File | null>(null);
 
   function loadData() {
     setLoading(true);
@@ -77,6 +82,7 @@ export default function AdminBroadcastPage() {
     setContent("");
     setBroadcastToAll(true);
     setSelectedPrograms([]);
+    setAttachment(null);
     setError(null);
     setModalOpen(true);
   }
@@ -92,13 +98,18 @@ export default function AdminBroadcastPage() {
       return;
     }
 
+    if (attachment && attachment.size > 4 * 1024 * 1024) {
+      setError("Lampiran maksimal 4 MB per file. Kompres dulu ya.");
+      return;
+    }
     setIsSubmitting(true);
-    const result = await sendAnnouncement(
-      title,
-      content,
-      broadcastToAll,
-      selectedPrograms,
-    );
+    const fd = new FormData();
+    fd.set("title", title);
+    fd.set("content", content);
+    fd.set("broadcastToAll", String(broadcastToAll));
+    fd.set("studyProgramIds", JSON.stringify(selectedPrograms));
+    if (attachment) fd.set("attachment", attachment);
+    const result = await sendAnnouncement(fd);
     setIsSubmitting(false);
 
     if (!result.success) {
@@ -153,6 +164,14 @@ export default function AdminBroadcastPage() {
                   <div className={styles.announcementContent}>
                     <p className={styles.announcementTitle}>{ann.title}</p>
                     <p className={styles.announcementBody}>{ann.content}</p>
+                    {ann.attachmentUrl && (
+                      <p className={styles.announcementBody}>
+                        Lampiran {ann.attachmentType ?? ""}:{" "}
+                        <a href={ann.attachmentUrl} target="_blank" rel="noreferrer" download>
+                          {ann.attachmentName ?? "Buka lampiran"}
+                        </a>
+                      </p>
+                    )}
                     <div className={styles.announcementMeta}>
                       {ann.broadcastToAll ? (
                         <Badge tone="success">Semua Jurusan</Badge>
@@ -205,13 +224,13 @@ export default function AdminBroadcastPage() {
             <div className="flex justify-between items-center">
               <label className={styles.formLabel}>Isi Pengumuman</label>
               <span className="text-xs text-mist-dim">
-                {content.length}/100
+                {content.length}/500
               </span>
             </div>
             <textarea
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              maxLength={100}
+              maxLength={500}
               rows={4}
               required
               placeholder="Tulis pengumuman..."
@@ -249,6 +268,24 @@ export default function AdminBroadcastPage() {
                 </div>
               )}
             </div>
+          </div>
+
+          <div className={styles.formGroup}>
+            <label className={styles.formLabel} htmlFor="broadcast-attachment">
+              Lampiran gambar / PDF surat resmi (opsional, maks 4 MB)
+            </label>
+            <input
+              id="broadcast-attachment"
+              type="file"
+              accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,application/pdf,image/*"
+              onChange={(e) => setAttachment(e.target.files?.[0] ?? null)}
+              className={styles.formInput}
+            />
+            {attachment && (
+              <p className={styles.announcementBody}>
+                {attachment.name} ({(attachment.size / 1024 / 1024).toFixed(2).replace(".", ",")} MB)
+              </p>
+            )}
           </div>
 
           {error && <p className={styles.formError}>{error}</p>}

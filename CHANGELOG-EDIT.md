@@ -1,3 +1,13 @@
+## 2026-12-30 — Broadcast lampiran + PWA service worker
+- Kirim Broadcast bisa lampiran gambar/PDF surat resmi maks 4 MB
+  (validasi tipe+magic bytes server, jalur upload GitHub existing),
+  tampil di Pengumuman siswa + menu Pengumuman pembimbing baru,
+  bisa buka/unduh. Kolom attachment_* announcements idempotent.
+- Service worker ringan /sw.js: cache aset statis saja, halaman/API
+  selalu network. Manifest PWA tetap.
+- Pesan GPS titik lokasi belum diatur diperjelas: scan QR dari
+  admin/pembimbing pakai HP sendiri, admin atur menu Lokasi GPS.
+
 ## 2026-12-30 — Panel kiri login Sistem Informasi PKL
 - Judul panel kiri login: "Sistem Informasi Absensi PKL" menjadi
   "Sistem Informasi PKL" (tulisan Absensi dihapus).

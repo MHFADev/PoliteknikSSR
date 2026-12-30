@@ -8,6 +8,7 @@
 import type { Metadata, Viewport } from "next";
 import { RouteProgressBar } from "@/components/RouteProgressBar";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import "./globals.css";
 
 import { Inter, Plus_Jakarta_Sans, Josefin_Sans } from "next/font/google";
@@ -47,6 +48,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
+  themeColor: "#2563eb",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -70,6 +72,7 @@ export default function RootLayout({
       <body className="font-sans antialiased">
         <ThemeProvider>
           <RouteProgressBar />
+          <ServiceWorkerRegister />
           {children}
         </ThemeProvider>
       </body>

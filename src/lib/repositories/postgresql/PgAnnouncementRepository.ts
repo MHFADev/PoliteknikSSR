@@ -15,6 +15,8 @@
 // ============================================================
 
 import { createDbClient } from "@/lib/db/table";
+import { isDemoMode } from "@/lib/db/mode";
+import { query } from "@/lib/db/pool";
 import type { Announcement, CreateAnnouncementInput } from "../types";
 import type { IAnnouncementRepository } from "../interfaces/IAnnouncementRepository";
 
@@ -35,6 +37,10 @@ function mapAnnouncement(row: any): Announcement {
     createdAt: row.created_at,
     broadcastToAll: row.broadcast_to_all,
     recipients,
+    attachmentUrl: row.attachment_url ?? null,
+    attachmentName: row.attachment_name ?? null,
+    attachmentType: row.attachment_type ?? null,
+    attachmentSize: row.attachment_size != null ? Number(row.attachment_size) : null,
   };
 }
 
@@ -42,7 +48,23 @@ function mapAnnouncement(row: any): Announcement {
 // Neon tidak mendukung embed reverse-FK announcements -> recipients;
 // nested select lama membuat query gagal dan broadcast tampil kosong.
 const ANNOUNCEMENT_COLUMNS =
-  "id, title, content, created_by, created_at, broadcast_to_all";
+  "id, title, content, created_by, created_at, broadcast_to_all, attachment_url, attachment_name, attachment_type, attachment_size";
+
+// Kolom lampiran broadcast (gambar/PDF surat resmi), idempotent.
+let columnsReady: Promise<void> | null = null;
+async function ensureAttachmentColumns(): Promise<void> {
+  if (isDemoMode()) return;
+  if (!columnsReady) {
+    columnsReady = (async () => {
+      await query(`alter table public.announcements
+        add column if not exists attachment_url text,
+        add column if not exists attachment_name text,
+        add column if not exists attachment_type text,
+        add column if not exists attachment_size bigint`);
+    })().catch((e) => { columnsReady = null; throw e; });
+  }
+  return columnsReady;
+}
 
 async function attachRecipients(rows: any[]): Promise<any[]> {
   if (rows.length === 0) return rows;
@@ -69,6 +91,7 @@ export class PgAnnouncementRepository implements IAnnouncementRepository {
    * @returns Array pengumuman
    */
   async getAll(): Promise<Announcement[]> {
+    await ensureAttachmentColumns();
     const db = createDbClient();
 
     const { data } = await db
@@ -94,6 +117,7 @@ export class PgAnnouncementRepository implements IAnnouncementRepository {
    * @returns Array pengumuman (broadcast + spesifik jurusan)
    */
   async getForStudent(studentId: string, jurusanId: string): Promise<Announcement[]> {
+    await ensureAttachmentColumns();
     const db = createDbClient();
 
     // --- Filter pengumuman 2 hari terakhir di query, bukan ambil
@@ -138,6 +162,7 @@ export class PgAnnouncementRepository implements IAnnouncementRepository {
    * @returns ID pengumuman atau error
    */
   async create(input: CreateAnnouncementInput): Promise<{ id?: string; error?: string }> {
+    await ensureAttachmentColumns();
     const db = createDbClient();
 
     // --- Insert pengumuman ---
@@ -148,6 +173,10 @@ export class PgAnnouncementRepository implements IAnnouncementRepository {
         content: input.content,
         broadcast_to_all: input.broadcastToAll,
         created_by: input.createdBy,
+        attachment_url: input.attachmentUrl ?? null,
+        attachment_name: input.attachmentName ?? null,
+        attachment_type: input.attachmentType ?? null,
+        attachment_size: input.attachmentSize ?? null,
       })
       .select("id")
       .single();

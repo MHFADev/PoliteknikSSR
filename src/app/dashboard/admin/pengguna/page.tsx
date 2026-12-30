@@ -1,6 +1,7 @@
 import { createDbClient } from "@/lib/db/table";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { AddStudentModal } from "@/components/admin/AddStudentModal";
+import { AddMentorModal } from "@/components/admin/AddMentorModal";
 import { PendingApprovals } from "@/components/admin/PendingApprovals";
 import { UserActionsMenu } from "@/components/admin/UserActionsMenu";
 import { ToastViewport } from "@/components/ui/Toast";
@@ -162,7 +163,7 @@ export default async function AdminUsersPage() {
       )}
 
       <Card className={styles.outerCard}>
-        <CardHeader title="Daftar Pengguna" action={canManageUsers ? <AddStudentModal /> : undefined} />
+        <CardHeader title="Daftar Pengguna" action={canManageUsers ? <span style={{display:"inline-flex",gap:8,flexWrap:"wrap"}}><AddMentorModal /><AddStudentModal /></span> : undefined} />
 
         {profiles.length === 0 ? (
           <div className={styles.emptyState}>

@@ -45,6 +45,7 @@ import Link from "next/link";
 import { StatusIcon } from "@/components/ui/StatusBadge";
 import styles from "@/styles/pages/dashboard/admin/Overview.module.css";
 import { getSessionUser } from "@/lib/auth/session";
+import { getAttendanceSettings } from "@/actions/attendance";
 
 export default async function AdminOverviewPage() {
   const db = createDbClient();
@@ -56,6 +57,7 @@ export default async function AdminOverviewPage() {
     .eq("id", user!.id)
     .single();
 
+  const schedule = await getAttendanceSettings();
   const today = new Date().toISOString().slice(0, 10);
   const sevenDaysAgo = new Date();
   sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
@@ -303,6 +305,12 @@ export default async function AdminOverviewPage() {
           value={izinPendingCount ?? 0}
           icon={<FileClockDuo className="h-5 w-5" />}
           accent="kuning"
+        />
+        <StatCard
+          label="BATAS TELAT"
+          value={schedule.lateTime}
+          icon={<ClockDuo className="h-5 w-5" />}
+          accent="steel"
         />
         <StatCard
           label="Alfa"

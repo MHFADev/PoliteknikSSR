@@ -18,6 +18,9 @@ type Announcement = {
   content: string;
   broadcastToAll: boolean;
   createdAt: string;
+  attachmentUrl?: string | null;
+  attachmentName?: string | null;
+  attachmentType?: string | null;
 };
 
 export default function SiswaPengumumanPage() {
@@ -62,6 +65,17 @@ export default function SiswaPengumumanPage() {
                     {ann.broadcastToAll && <Badge tone="success">Semua Jurusan</Badge>}
                   </div>
                   <p className={styles.announcementBody}>{ann.content}</p>
+                  {ann.attachmentUrl && ann.attachmentType === "Gambar" && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={ann.attachmentUrl} alt={ann.attachmentName ?? "Lampiran pengumuman"} style={{ maxWidth: "100%", borderRadius: 12, marginTop: 8 }} />
+                  )}
+                  {ann.attachmentUrl && (
+                    <p className={styles.announcementBody} style={{ marginTop: 8 }}>
+                      <a href={ann.attachmentUrl} target="_blank" rel="noreferrer" download style={{ color: "#2563eb", fontWeight: 700 }}>
+                        {ann.attachmentType === "PDF" ? "Buka / unduh PDF" : "Buka / unduh lampiran"}: {ann.attachmentName ?? "lampiran"}
+                      </a>
+                    </p>
+                  )}
                   <p className={styles.announcementDate}>{formatDate(ann.createdAt)}</p>
                 </div>
               </div>

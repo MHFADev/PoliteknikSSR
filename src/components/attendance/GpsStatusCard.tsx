@@ -76,7 +76,11 @@ export function GpsStatusCard({
         <Icon className={`h-5 w-5 ${state.status === "locating" ? "animate-spin" : ""}`} />
         <span>{title}</span>
       </div>
-      <p style={{ fontSize: "0.85rem", lineHeight: 1.5, margin: 0 }}>{state.message}</p>
+      <p style={{ fontSize: "0.85rem", lineHeight: 1.5, margin: 0 }}>
+        {state.message}
+        {state.status === "no-location" &&
+          " Presensi QR tetap bisa: scan QR yang ditampilkan admin/pembimbing dari HP kamu sendiri. Minta admin mengatur titik lokasi di menu Lokasi GPS."}
+      </p>
       {(state.distanceMeters !== undefined || state.accuracyMeters !== undefined) && (
         <div
           style={{
