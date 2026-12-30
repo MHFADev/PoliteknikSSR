@@ -7,7 +7,7 @@
  * tanpa library baru: data tidak punya jam, jadi tidak ada time-grid/drag.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -15,6 +15,7 @@ import {
 import { Card } from "@/components/ui/Card";
 import { StatusIcon } from "@/components/ui/StatusBadge";
 import styles from "@/styles/components/shared/Calendar.module.css";
+import { getCalendarAttendancePeople, type CalendarPresentPerson } from "@/actions/kalender";
 
 const MONTHS = [
   "Januari", "Februari", "Maret", "April", "Mei", "Juni",
@@ -45,13 +46,15 @@ interface CalendarProps {
   getDayStatus?: (dayStr: string) => DayStatus | null;
   /** Legenda status presensi tambahan (warna dari attendance-status). */
   statusLegend?: CalendarLegendItem[];
+  /** Tampilkan foto siswa hadir per tanggal + panel Yang hadir (staff). */
+  showPresentPeople?: boolean;
 }
 
 function toDateStr(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-export function Calendar({ events = [], getDayStatus, statusLegend = [] }: CalendarProps) {
+export function Calendar({ events = [], getDayStatus, statusLegend = [], showPresentPeople = false }: CalendarProps) {
   const todayStr = toDateStr(new Date());
   const [currentDate, setCurrentDate] = useState(() => new Date());
   const [selectedDate, setSelectedDate] = useState(todayStr);
@@ -80,6 +83,16 @@ export function Calendar({ events = [], getDayStatus, statusLegend = [] }: Calen
         .flatMap(([date, list]) => list.map((ev) => ({ date, ev }))),
     [eventMap],
   );
+
+  const [presentPeople, setPresentPeople] = useState<Record<string, CalendarPresentPerson[]>>({});
+  useEffect(() => {
+    if (!showPresentPeople) return;
+    let alive = true;
+    getCalendarAttendancePeople(year, month + 1)
+      .then((data) => { if (alive) setPresentPeople(data ?? {}); })
+      .catch(() => { if (alive) setPresentPeople({}); });
+    return () => { alive = false; };
+  }, [showPresentPeople, year, month]);
 
   const selectedEvents = eventMap.get(selectedDate) ?? [];
   const selectedStatus = getDayStatus?.(selectedDate);
@@ -144,6 +157,22 @@ export function Calendar({ events = [], getDayStatus, statusLegend = [] }: Calen
             >
               {status.label}
             </span>
+          </span>
+        )}
+        {showPresentPeople && (presentPeople[dateStr]?.length ?? 0) > 0 && (
+          <span className={styles.presentStack} aria-label={`${presentPeople[dateStr].length} siswa hadir`}>
+            {presentPeople[dateStr].slice(0, 4).map((person) => (
+              <span
+                key={person.studentId}
+                className={`${styles.presentAvatar} ${person.status === "telat" ? styles.presentAvatarLate : ""}`}
+                title={`${person.fullName} · ${person.status === "telat" ? "Terlambat" : "Masuk"} ${new Date(person.scannedAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" })}`}
+              >
+                {person.avatarUrl ? <img src={person.avatarUrl} alt={person.fullName} loading="lazy" /> : person.fullName.charAt(0).toUpperCase()}
+              </span>
+            ))}
+            {presentPeople[dateStr].length > 4 && (
+              <span className={`${styles.presentAvatar} ${styles.presentMore}`}>+{presentPeople[dateStr].length - 4}</span>
+            )}
           </span>
         )}
         <span className={styles.chipList}>
@@ -247,6 +276,33 @@ export function Calendar({ events = [], getDayStatus, statusLegend = [] }: Calen
                 {selectedStatus.label}
               </strong>
             </p>
+          )}
+          {showPresentPeople && selectedInMonth && (
+            <div className={styles.presentPanel}>
+              <h5 className={styles.presentTitle}>Yang hadir ({presentPeople[selectedDate]?.length ?? 0})</h5>
+              {(presentPeople[selectedDate]?.length ?? 0) === 0 ? (
+                <p className={styles.agendaEmpty}>Belum ada yang tercatat hadir di tanggal ini.</p>
+              ) : (
+                <ul className={styles.presentList}>
+                  {presentPeople[selectedDate].map((person) => (
+                    <li key={person.studentId} className={styles.presentItem}>
+                      <span className={`${styles.presentPhoto} ${person.status === "telat" ? styles.presentAvatarLate : ""}`}>
+                        {person.avatarUrl ? <img src={person.avatarUrl} alt={`Foto ${person.fullName}`} loading="lazy" /> : person.fullName.charAt(0).toUpperCase()}
+                      </span>
+                      <span className={styles.presentInfo}>
+                        <strong>{person.fullName}</strong>
+                        <span>{[person.identityNumber, person.kelas, person.jurusan].filter(Boolean).join(" · ") || "Identitas belum lengkap"}</span>
+                        {person.schoolName && <span>Asal sekolah: {person.schoolName}</span>}
+                      </span>
+                      <span className={styles.presentMeta}>
+                        <span className={person.status === "telat" ? styles.presentLateBadge : styles.presentBadge}>{person.status === "telat" ? "Terlambat" : "Masuk"}</span>
+                        <time dateTime={person.scannedAt}>{new Date(person.scannedAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" })} WIB</time>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           )}
           {agendaItems.length === 0 ? (
             <p className={styles.agendaEmpty}>

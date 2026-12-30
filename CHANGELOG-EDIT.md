@@ -456,3 +456,4 @@
 - QA 2026-12-30 fix: hapus ekspor string dari file use-server permissions (simpan hak akses 500), email Gmail bertitik valid, broadcast recipients query terpisah (nested reverse-FK membuat kosong), kalender staff hanya role staff, jurusan panel kalender kolom nama, halaman /syarat, test neon-layer seed TKJ.
 - Fix kalender foto hadir: ambil record presensi dulu tanpa saring role siswa/approved, supaya presensi lama owner/admin/test tetap tampil; pembimbing tetap hanya bimbingannya.
 - Icon Sakit diganti sesuai referensi Hilmi: lingkaran penuh warna status + salib putih + ring luar (SVG sendiri di StatusBadge).
+- Kalender di dashboard admin/owner sekarang juga menampilkan foto siswa hadir per tanggal + panel Yang hadir, sama seperti halaman Kalender.
