@@ -1,5 +1,6 @@
 /* ============================================================
    AboutButton.module.css — Modal "Tentang Aplikasi"
+   Palet brand biru #2563eb (token --primary), mobile-first.
    ============================================================ */
 
 .overlay {
@@ -28,28 +29,52 @@
   overflow-y: auto;
   border-radius: 20px;
   border: 1px solid var(--color-outline);
+  border-top: 4px solid var(--primary, #2563eb);
   background: var(--bg-card);
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.12);
-  padding: 28px 24px 24px;
+  box-shadow: var(--shadow-lg, 0 16px 48px rgba(15, 23, 42, 0.18));
+  padding: 24px;
 }
 
 /* Header */
 .header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 16px;
 }
 
-.title {
+.headerText {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
+  min-width: 0;
+}
+
+.headerIcon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--accent, #dbeafe);
+  color: var(--accent-foreground, #1d4ed8);
+}
+
+.title {
   margin: 0;
   font-size: 1.125rem;
   font-weight: 700;
-  color: var(--color-deep);
+  line-height: 1.3;
+  color: var(--color-ink);
+}
+
+.subtitle {
+  margin: 2px 0 0;
+  font-size: 0.8125rem;
+  color: var(--color-ink-muted);
 }
 
 .closeBtn {
@@ -59,42 +84,95 @@
   justify-content: center;
   width: var(--touch-min, 44px);
   height: var(--touch-min, 44px);
+  min-width: 44px;
+  min-height: 44px;
   border-radius: 9999px;
-  border: none;
+  border: 1px solid var(--color-outline);
   background: var(--bg-muted);
-  color: var(--color-ink-subtle);
+  color: var(--color-ink-muted);
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
 .closeBtn:hover {
-  background: var(--color-danger, #f43f5e);
-  color: #fff;
+  background: var(--accent, #dbeafe);
+  border-color: var(--primary, #2563eb);
+  color: var(--accent-foreground, #1d4ed8);
+}
+.closeBtn:focus-visible,
+.devCard:focus-visible {
+  outline: 2px solid var(--ring, #2563eb);
+  outline-offset: 2px;
 }
 
+/* Badge + deskripsi */
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
   font-size: 0.75rem;
   font-weight: 700;
   color: var(--accent-foreground, #1d4ed8);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   background: var(--accent, #dbeafe);
-  padding: 3px 8px;
-  border-radius: 6px;
+  padding: 5px 10px;
+  border-radius: 9999px;
   margin-bottom: 12px;
 }
 
 .desc {
-  margin: 0 0 20px;
-  font-size: 0.875rem;
-  line-height: 1.7;
-  color: var(--color-mist-dim);
-  text-align: center;
+  margin: 0 0 14px;
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--color-ink-muted);
 }
 
-/* Daftar developer */
+/* Fitur utama */
+.featureGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.featureItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--color-outline);
+  background: var(--bg-page);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-ink);
+}
+
+.featureIcon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--accent, #dbeafe);
+  color: var(--accent-foreground, #1d4ed8);
+}
+
+/* Developer */
+.sectionTitle {
+  margin: 0 0 10px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-ink-muted);
+}
+
 .devList {
   display: flex;
   flex-direction: column;
@@ -105,10 +183,17 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 14px 16px;
+  min-height: 44px;
+  padding: 12px 16px;
   border-radius: 14px;
   background: var(--bg-page);
   border: 1px solid var(--color-outline);
+  text-decoration: none;
+  transition: border-color 0.15s, background 0.15s;
+}
+.devCard:hover {
+  border-color: var(--primary, #2563eb);
+  background: var(--bg-card);
 }
 
 .devAvatar {
@@ -118,81 +203,123 @@
   border-radius: 50%;
   object-fit: cover;
   border: 2px solid var(--accent, #dbeafe);
+  background: var(--bg-card);
 }
 
 .devInfo {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .devName {
-  margin: 0;
   font-size: 0.95rem;
   font-weight: 700;
-  color: var(--color-deep);
+  line-height: 1.35;
+  color: var(--color-ink);
 }
 
 .devRole {
-  margin: 2px 0 0;
-  font-size: 0.8rem;
-  color: var(--color-mist-dim);
+  margin-top: 1px;
+  font-size: 0.8125rem;
+  color: var(--color-ink-muted);
 }
 
 .devGithub {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  margin-top: 4px;
-  font-size: 0.75rem;
+  gap: 5px;
+  margin-top: 5px;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--accent-foreground, #1d4ed8);
-  text-decoration: none;
-  min-height: var(--touch-min, 44px);
-  align-items: center;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 100%;
 }
-.devGithub:hover {
-  text-decoration: underline;
+
+.devArrow {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  color: var(--color-ink-subtle);
+}
+.devCard:hover .devArrow {
+  color: var(--primary, #2563eb);
 }
 
 /* Footer */
 .footer {
-  margin-top: 20px;
-  padding-top: 16px;
+  margin-top: 16px;
+  padding-top: 14px;
   border-top: 1px solid var(--color-outline);
+  text-align: center;
+}
+
+.footerIcon {
+  width: 24px;
+  height: 24px;
+  margin: 0 auto 8px;
+  color: var(--primary, #2563eb);
+}
+
+.footerText {
+  margin: 0 auto;
+  max-width: 40ch;
+  font-size: 0.8125rem;
+  line-height: 1.65;
+  color: var(--color-ink-muted);
+}
+.footerText strong {
+  color: var(--color-ink);
+}
+
+.footerCopy {
+  margin: 8px 0 0;
   font-size: 0.75rem;
   color: var(--color-ink-subtle);
-  text-align: center;
-  line-height: 1.6;
 }
 
 /* Responsive */
 @media (max-width: 640px) {
   .overlay {
     padding: 12px;
+    align-items: flex-end;
   }
 
   .dialog {
-    padding: 20px 16px 16px;
-    border-radius: 16px;
+    padding: 20px 16px 18px;
+    border-radius: 18px;
+    max-height: 92dvh;
   }
 
   .title {
     font-size: 1rem;
   }
 
+  .desc {
+    font-size: 0.875rem;
+  }
+
   .devAvatar {
-    width: 44px;
-    height: 44px;
+    width: 46px;
+    height: 46px;
   }
 
   .devCard {
-    padding: 12px;
+    padding: 12px 14px;
     gap: 12px;
   }
 }
-/* === Sapu mobile-first + teal 2026-12-28 === */
-@media (max-width:640px){.closeBtn{width:44px;height:44px;min-width:44px;min-height:44px}}
+
+@media (max-width: 340px) {
+  .featureGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .featureItem {
+    min-height: 40px;
+  }
+}

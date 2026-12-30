@@ -1,28 +1,48 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import { createPortal } from "react-dom"
 import { motion, AnimatePresence } from "framer-motion"
 import {
   X,
   CircleInfo as Info,
   Github,
-  Sparkles,
+  QrCode,
+  CalendarDays,
+  Notebook,
+  FileCheck,
+  Download,
+  ShieldCheck,
+  GraduationCap,
+  ArrowUpRight,
 } from "@coolicons/react";
 import styles from "@/styles/components/AboutButton.module.css"
 
-const DEV1 = {
-  name: "ZED-09",
-  role: "Frontend Developer",
-  github: "https://github.com/ZED-09",
-  avatar: "https://avatars.githubusercontent.com/u/186075107?v=4",
-}
+const DEVELOPERS = [
+  {
+    name: "ZED-09",
+    role: "Frontend Developer",
+    github: "https://github.com/ZED-09",
+    githubLabel: "github.com/ZED-09",
+    avatar: "https://avatars.githubusercontent.com/u/186075107?v=4",
+  },
+  {
+    name: "MHFADev",
+    role: "Full Stack Developer",
+    github: "https://github.com/MHFADev",
+    githubLabel: "github.com/MHFADev",
+    avatar: "https://avatars.githubusercontent.com/u/149284463?v=4",
+  },
+]
 
-const DEV2 = {
-  name: "MHFADev",
-  role: "Full Stack Developer",
-  github: "https://github.com/MHFADev",
-  avatar: "https://avatars.githubusercontent.com/u/149284463?v=4",
-}
+const FEATURES = [
+  { icon: QrCode, label: "Presensi QR + GPS" },
+  { icon: CalendarDays, label: "Kalender foto hadir" },
+  { icon: Notebook, label: "Logbook harian" },
+  { icon: FileCheck, label: "Izin & sakit" },
+  { icon: Download, label: "Ekspor data" },
+  { icon: ShieldCheck, label: "Hak akses per peran" },
+]
 
 /**
  * AboutButton — trigger untuk membuka modal "Tentang Aplikasi".
@@ -31,6 +51,15 @@ const DEV2 = {
  */
 export function AboutButton({ children, className }: { children?: React.ReactNode; className?: string }) {
   const [open, setOpen] = useState(false)
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false)
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [open])
 
   return (
     <>
@@ -48,8 +77,12 @@ export function AboutButton({ children, className }: { children?: React.ReactNod
         )}
       </button>
 
-      <AnimatePresence>
-        {open && (
+      {/* Portal ke body: nav/sidebar punya transform yang membuat
+          position:fixed modal meleset dari viewport. */}
+      {typeof document !== "undefined" &&
+        createPortal(
+          <AnimatePresence>
+            {open && (
           <motion.div
             className={styles.overlay}
             initial={{ opacity: 0 }}
@@ -69,50 +102,82 @@ export function AboutButton({ children, className }: { children?: React.ReactNod
               transition={{ type: "spring", damping: 26, stiffness: 300 }}
             >
               <div className={styles.header}>
-                <h3 className={styles.title}>
-                  <Sparkles className="h-5 w-5 text-teal" />
-                  Tentang Aplikasi
-                </h3>
+                <div className={styles.headerText}>
+                  <span className={styles.headerIcon} aria-hidden="true">
+                    <Info className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <h3 className={styles.title}>Tentang Aplikasi</h3>
+                    <p className={styles.subtitle}>Politeknik SSR</p>
+                  </div>
+                </div>
                 <button onClick={() => setOpen(false)} className={styles.closeBtn} aria-label="Tutup">
-                  <X className="h-4 w-4" />
+                  <X className="h-5 w-5" />
                 </button>
               </div>
 
-              <div className={styles.badge}>
-                <Sparkles className="h-4 w-4" />
-                Web Absensi PKL
-              </div>
+              <span className={styles.badge}>Web Absensi PKL</span>
 
               <p className={styles.desc}>
-                Web absensi ini dibuat dengan tujuan untuk memudahkan proses absensi dan monitoring kegiatan Praktik Kerja Lapangan (PKL) secara digital. Dibangun dengan teknologi modern untuk pengalaman yang cepat, aman, dan mudah digunakan oleh semua pihak.
+                Web absensi ini dibuat untuk memudahkan proses absensi dan
+                monitoring kegiatan Praktik Kerja Lapangan (PKL) secara
+                digital, agar cepat, aman, dan mudah digunakan oleh semua
+                pihak.
               </p>
 
+              <ul className={styles.featureGrid} aria-label="Fitur utama">
+                {FEATURES.map(({ icon: Icon, label }) => (
+                  <li key={label} className={styles.featureItem}>
+                    <span className={styles.featureIcon} aria-hidden="true">
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    {label}
+                  </li>
+                ))}
+              </ul>
+
+              <h4 className={styles.sectionTitle}>Dibangun oleh</h4>
               <div className={styles.devList}>
-                {[DEV1, DEV2].map((dev) => (
-                  <div key={dev.name} className={styles.devCard}>
-                    <img src={dev.avatar} alt={dev.name} className={styles.devAvatar} />
-                    <div className={styles.devInfo}>
-                      <p className={styles.devName}>{dev.name}</p>
-                      <p className={styles.devRole}>{dev.role}</p>
-                      <a href={dev.github} target="_blank" rel="noopener noreferrer" className={styles.devGithub}>
-                        <Github className="h-4 w-4" />
-                        {dev.github}
-                      </a>
-                    </div>
-                  </div>
+                {DEVELOPERS.map((dev) => (
+                  <a
+                    key={dev.name}
+                    href={dev.github}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={styles.devCard}
+                    aria-label={`GitHub ${dev.name}, ${dev.role}`}
+                  >
+                    <img src={dev.avatar} alt="" className={styles.devAvatar} />
+                    <span className={styles.devInfo}>
+                      <span className={styles.devName}>{dev.name}</span>
+                      <span className={styles.devRole}>{dev.role}</span>
+                      <span className={styles.devGithub}>
+                        <Github className="h-4 w-4" aria-hidden="true" />
+                        {dev.githubLabel}
+                      </span>
+                    </span>
+                    <ArrowUpRight className={styles.devArrow} aria-hidden="true" />
+                  </a>
                 ))}
               </div>
 
               <div className={styles.footer}>
-                Web ini dibuat oleh anak magang dari sekolah{" "}
-                <strong>SMK PERSADA HUSADA INDONESIA</strong>, dan dibantu oleh pembimbing.
-                <br />
-                Politeknik SSR &copy; {new Date().getFullYear()}
+                <GraduationCap className={styles.footerIcon} aria-hidden="true" />
+                <p className={styles.footerText}>
+                  Web ini dibuat oleh anak magang dari sekolah{" "}
+                  <strong>SMK PERSADA HUSADA INDONESIA</strong>, dan dibantu
+                  oleh pembimbing.
+                </p>
+                <p className={styles.footerCopy}>
+                  Politeknik SSR &copy; {new Date().getFullYear()}
+                </p>
               </div>
             </motion.div>
           </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body
         )}
-      </AnimatePresence>
     </>
   )
 }
