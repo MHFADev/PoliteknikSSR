@@ -1,3 +1,16 @@
+## 2026-12-30 — Pencarian lokasi GPS Politeknik SSR + peta satelit
+- Pencarian "Politeknik SSR" sekarang ketemu: tempat dikenal
+  kampus (Jl. Raya Ciangsana No. 1-2, Gunung Putri, Bogor,
+  -6.348667, 106.960658) karena Nominatim/OSM kosong untuk nama itu.
+- Pencarian umum: Photon + Nominatim paralel, bias Jabodetabek,
+  countrycodes=id, dedupe hasil.
+- Peta: tile CARTO Voyager lebih bersih, tombol Peta/Satelit
+  (Esri World Imagery), zoom roda mouse aktif, pin SVG biru
+  inline (ikon unpkg lama kena CSP, pin tidak tampil).
+- Panel "Lihat di Google Maps (data terbaru)": embed Google Maps
+  tanpa API key + tautan pencarian Google Maps.
+- CSP: cartocdn, arcgisonline, photon, frame google.com.
+
 ## 2026-12-30 — Broadcast lampiran + PWA service worker
 - Kirim Broadcast bisa lampiran gambar/PDF surat resmi maks 4 MB
   (validasi tipe+magic bytes server, jalur upload GitHub existing),

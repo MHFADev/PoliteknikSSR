@@ -45,6 +45,28 @@ const MapPicker = dynamic(() => import("./MapPickerInner").then((m) => m.MapPick
 });
 
 const NOMINATIM = "https://nominatim.openstreetmap.org";
+const PHOTON = "https://photon.komoot.io/api/";
+
+// Tempat dikenal yang tidak ada di OpenStreetMap/Nominatim (pencarian
+// "Politeknik SSR" kosong di sana), koordinat dari listing Google Maps kampus.
+const KNOWN_PLACES: (SearchResult & { aliases: string[] })[] = [
+  {
+    place_id: -1,
+    name: "Politeknik SSR",
+    display_name:
+      "Politeknik SSR (Politeknik Sains Seni Rekakreasi), Jl. Raya Ciangsana No. 1-2, Ciangsana, Gunung Putri, Kabupaten Bogor, Jawa Barat",
+    lat: "-6.348667",
+    lon: "106.960658",
+    aliases: ["politeknik ssr", "ssr", "politeknik sains seni rekakreasi", "ciangsana", "ssr biztech"],
+  },
+];
+
+function knownMatches(q: string): SearchResult[] {
+  const needle = q.trim().toLowerCase();
+  return KNOWN_PLACES.filter((place) =>
+    place.aliases.some((a) => a.includes(needle) || needle.includes(a)),
+  );
+}
 
 function shortName(result: SearchResult): string {
   if (result.name && result.name.trim()) return result.name.trim();
@@ -87,15 +109,53 @@ export function LocationPicker({ value, onChange, onPlaceName }: LocationPickerP
       setSearching(true);
       setSearchMsg(null);
       try {
-        const url =
-          `${NOMINATIM}/search?format=jsonv2&limit=6&addressdetails=1` +
-          `&accept-language=id&q=${encodeURIComponent(q)}`;
-        const res = await fetch(url, { signal: ctrl.signal });
-        if (!res.ok) throw new Error(String(res.status));
-        const data = (await res.json()) as SearchResult[];
-        setResults(data);
-        if (data.length === 0) {
-          setSearchMsg("Tidak ketemu. Coba nama tempat + kota, mis. “Politeknik SSR Bogor”.");
+        const known = knownMatches(q);
+        if (known.length > 0) setResults(known);
+        // Photon (data OSM, toleran ejaan) + Nominatim paralel, bias Jabodetabek.
+        const [photonRes, nominatimRes] = await Promise.allSettled([
+          fetch(
+            `${PHOTON}?limit=6&lang=id&lat=-6.35&lon=106.96&q=${encodeURIComponent(q)}`,
+            { signal: ctrl.signal },
+          ).then(async (r) => {
+            if (!r.ok) throw new Error(String(r.status));
+            const json = (await r.json()) as {
+              features?: { geometry: { coordinates: [number, number] }; properties: Record<string, string> }[];
+            };
+            return (json.features ?? [])
+              .filter((f) => f.properties.countrycode === "ID" || !f.properties.countrycode)
+              .map((f, i): SearchResult => ({
+                place_id: -(100 + i),
+                name: f.properties.name,
+                display_name: [f.properties.name, f.properties.street, f.properties.city, f.properties.state]
+                  .filter(Boolean)
+                  .join(", "),
+                lat: String(f.geometry.coordinates[1]),
+                lon: String(f.geometry.coordinates[0]),
+              }));
+          }),
+          fetch(
+            `${NOMINATIM}/search?format=jsonv2&limit=6&addressdetails=1&countrycodes=id` +
+              `&accept-language=id&q=${encodeURIComponent(q)}`,
+            { signal: ctrl.signal },
+          ).then(async (r) => {
+            if (!r.ok) throw new Error(String(r.status));
+            return (await r.json()) as SearchResult[];
+          }),
+        ]);
+        const merged: SearchResult[] = [...known];
+        for (const settled of [photonRes, nominatimRes]) {
+          if (settled.status !== "fulfilled") continue;
+          for (const item of settled.value) {
+            const dup = merged.some(
+              (m) => Math.abs(parseFloat(m.lat) - parseFloat(item.lat)) < 0.0005 &&
+                Math.abs(parseFloat(m.lon) - parseFloat(item.lon)) < 0.0005,
+            );
+            if (!dup && item.display_name) merged.push(item);
+          }
+        }
+        setResults(merged.slice(0, 8));
+        if (merged.length === 0) {
+          setSearchMsg("Tidak ketemu. Coba nama tempat + kota, atau geser pin di peta / pakai lokasi saya.");
         }
       } catch (err) {
         if ((err as Error).name !== "AbortError") {
@@ -228,11 +288,32 @@ export function LocationPicker({ value, onChange, onPlaceName }: LocationPickerP
         )}
         <p className={styles.mapHint}>
           Klik hasil pencarian, lalu <strong>geser pin</strong> atau <strong>klik titik di peta</strong>{" "}
-          untuk menyesuaikan persisnya. Lingkaran teal adalah radius absen.
+          untuk menyesuaikan persisnya. Lingkaran biru adalah radius absen.
         </p>
       </div>
 
       <MapPicker value={value} onChange={onChange} focus={focus} accuracy={accuracy} />
+
+      <details className={styles.manualDetails}>
+        <summary>Lihat di Google Maps (data terbaru)</summary>
+        <iframe
+          title="Google Maps titik PKL"
+          src={`https://www.google.com/maps?q=${value.latitude},${value.longitude}&z=17&output=embed`}
+          style={{ width: "100%", height: 320, border: 0, borderRadius: 12 }}
+          loading="lazy"
+          referrerPolicy="no-referrer-when-downgrade"
+        />
+        <p className={styles.mapHint}>
+          <a
+            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query.trim() || `${value.latitude},${value.longitude}`)}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Buka pencarian ini di Google Maps
+          </a>{" "}
+          untuk cek nama tempat terbaru, lalu sesuaikan pin di peta atas.
+        </p>
+      </details>
 
       <div className={styles.coordInfo}>
         <div className={styles.coordText}>
