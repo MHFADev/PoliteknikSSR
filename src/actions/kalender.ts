@@ -394,8 +394,9 @@ export interface CalendarPresentPerson {
 /**
  * Daftar siswa yang HADIR (masuk/terlambat) per tanggal dalam satu bulan,
  * lengkap dengan foto + identitas untuk avatar stack dan panel detail.
- * Scope sama dengan ringkasan: admin/owner/root semua siswa approved;
- * pembimbing hanya siswa bimbingannya (student_mentors).
+ * Scope: admin/owner/root semua record presensi bulan itu (termasuk
+ * presensi lama dan akun non-siswa yang ikut absen); pembimbing hanya
+ * siswa bimbingannya (student_mentors).
  */
 export async function getCalendarAttendancePeople(
   year: number,
@@ -419,19 +420,34 @@ export async function getCalendarAttendancePeople(
     if (studentIds.length === 0) return {};
   }
 
-  const profileRows = await fetchAllRows<any>((from, to) => {
+  // Ambil record presensi bulan ini DULU, tanpa menyaring role/approved.
+  // Presensi lama (mis. owner/admin yang ikut absen sebelum fitur ini ada)
+  // tetap harus tampil real-time dari database, bukan hanya siswa approved.
+  const monthStart = `${year}-${String(month).padStart(2, "0")}-01`;
+  const nextMonth =
+    month === 12 ? `${year + 1}-01` : `${year}-${String(month + 1).padStart(2, "0")}`;
+  const records = await fetchAllRows<any>((from, to) => {
     let q = db
-      .from("profiles")
-      .select("id, full_name, avatar_url, identity_number, kelas, jurusan_id, school_name")
-      .eq("role", "siswa")
-      .eq("approved", true)
-      .order("full_name", { ascending: true })
+      .from("attendance_records")
+      .select("student_id, scanned_at, status")
+      .gte("scanned_at", `${monthStart}T00:00:00+07:00`)
+      .lt("scanned_at", `${nextMonth}-01T00:00:00+07:00`)
+      .order("scanned_at", { ascending: true })
       .range(from, to);
-    if (studentIds) q = q.in("id", studentIds);
+    if (studentIds) q = q.in("student_id", studentIds);
     return q;
   });
-  if (profileRows.length === 0) return {};
-  const scopeIds = profileRows.map((r: any) => r.id as string);
+  if (records.length === 0) return {};
+
+  const attendeeIds = [...new Set(records.map((r: any) => r.student_id).filter(Boolean))];
+  const profileRows = await fetchAllRows<any>((from, to) =>
+    db
+      .from("profiles")
+      .select("id, full_name, avatar_url, identity_number, kelas, jurusan_id, school_name")
+      .in("id", attendeeIds)
+      .order("full_name", { ascending: true })
+      .range(from, to)
+  );
 
   const jurusanIds = [...new Set(profileRows.map((r: any) => r.jurusan_id).filter(Boolean))];
   const jurusanRows = jurusanIds.length
@@ -445,20 +461,6 @@ export async function getCalendarAttendancePeople(
       )
     : [];
   const jurusanById = new Map(jurusanRows.map((r: any) => [r.id, r]));
-
-  const monthStart = `${year}-${String(month).padStart(2, "0")}-01`;
-  const nextMonth =
-    month === 12 ? `${year + 1}-01` : `${year}-${String(month + 1).padStart(2, "0")}`;
-  const records = await fetchAllRows<any>((from, to) =>
-    db
-      .from("attendance_records")
-      .select("student_id, scanned_at, status")
-      .in("student_id", scopeIds)
-      .gte("scanned_at", `${monthStart}T00:00:00+07:00`)
-      .lt("scanned_at", `${nextMonth}-01T00:00:00+07:00`)
-      .order("scanned_at", { ascending: true })
-      .range(from, to)
-  );
 
   const profileById = new Map(profileRows.map((r: any) => [r.id, r]));
   const byDate: Record<string, CalendarPresentPerson[]> = {};
