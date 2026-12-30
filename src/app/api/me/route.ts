@@ -5,7 +5,7 @@ import {
   SESSION_COOKIE,
   destroySession,
   getSessionUser,
-  refreshClaimsCookie,
+  setClaimsCookieFromProfile,
 } from "@/lib/auth/session";
 import { createDbClient } from "@/lib/db/table";
 import { getDbMode } from "@/lib/db/mode";
@@ -37,7 +37,7 @@ export async function GET() {
     await destroySession();
     return NextResponse.json({ mode, user: null });
   }
-  await refreshClaimsCookie(user.id);
+  await setClaimsCookieFromProfile(user.id, profile);
   const { metadata, users, ...rest } = profile;
   return NextResponse.json({
     mode,

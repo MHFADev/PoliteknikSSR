@@ -1,3 +1,20 @@
+## 2026-12-30 — Region fungsi sin1 (dekat Neon ap-southeast-1, sebelumnya cle1)
+- vercel.json regions sin1; /api/me tidak query profiles dua kali untuk claims.
+
+## 2026-12-30 — Modal Tentang Aplikasi diperbagus
+
+- Header berikon + subjudul Politeknik SSR, tombol tutup X
+  44px berbingkai, Escape menutup modal.
+- Deskripsi rata kiri lebih enak dibaca, badge Web Absensi
+  PKL bentuk pill, aksen atas biru brand #2563eb.
+- Ringkasan fitur nyata: presensi QR + GPS, kalender foto
+  hadir, logbook harian, izin & sakit, ekspor data, hak
+  akses per peran.
+- Kartu developer (ZED-09, MHFADev) jadi tautan GitHub utuh
+  dengan avatar asli, panah keluar, target sentuh besar.
+- Kredit anak magang SMK PERSADA HUSADA INDONESIA +
+  pembimbing + Politeknik SSR tetap, berikon topi wisuda.
+
 ## 2026-12-30 — Performa dashboard (temuan QA dora)
 - getSessionUser di-cache per request (layout+page+guard satu query sesi).
 - Layout siswa/admin/pembimbing: satu query profil via getCallerProfile (avatar_url+created_at ditambah), query profiles terpisah dihapus.

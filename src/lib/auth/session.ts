@@ -59,6 +59,20 @@ export function signClaims(claims: SessionClaims): string {
   return `${payload}.${sig}`;
 }
 
+export async function setClaimsCookieFromProfile(
+  userId: string,
+  profile: { role: string; approved: boolean; profile_completed: boolean }
+): Promise<void> {
+  const claims: SessionClaims = {
+    sub: userId,
+    role: profile.role,
+    approved: profile.approved === true,
+    pc: profile.profile_completed === true,
+    exp: Math.floor(Date.now() / 1000) + SESSION_MAX_AGE_S,
+  };
+  (await cookies()).set(CLAIMS_COOKIE, signClaims(claims), cookieOptions(SESSION_MAX_AGE_S));
+}
+
 export async function refreshClaimsCookie(userId: string): Promise<void> {
   const db = createDbClient();
   const { data: profile } = await db
