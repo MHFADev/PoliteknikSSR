@@ -1,3 +1,11 @@
+## 2026-12-30 — Kartu GPS ringkas + layout absensi satu kartu
+- Saran Hilmi: jangan kebanyakan teks, layout numpuk.
+- Kartu GPS: judul status besar, satu baris jarak+akurasi,
+  satu baris kecil posisi diperbarui, tombol Perbarui Lokasi.
+- Halaman absensi: satu kartu status gabungan (sudah absen +
+  lokasi live), scan QR di bawah hanya bila belum absen,
+  header dipendekkan jadi "Absensi".
+
 ## 2026-12-30 — GPS presensi realtime anti-basi + tile peta OSM
 - Bug Hilmi: pulang ke rumah lokasi masih kebaca di SSR. Akar:
   sudah absen GPS tidak dicari lagi, status lama dipertahankan saat

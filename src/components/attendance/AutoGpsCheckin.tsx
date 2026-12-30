@@ -11,7 +11,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CircleCheck, ClockWarning, MapPin } from "@coolicons/react";
+import { CircleCheck, ClockWarning } from "@coolicons/react";
 import { useGpsCheck } from "./useGpsCheck";
 import { GpsStatusCard } from "./GpsStatusCard";
 import { autoCheckinByGps, getTodayAttendance } from "@/actions/attendance";
@@ -24,10 +24,13 @@ export interface TodayAttendance {
 export function AutoGpsCheckin({
   initialToday,
   externalGps,
+  scanSlot,
 }: {
   initialToday?: TodayAttendance | null;
   /** GPS bersama dari halaman absensi agar tidak ada dua watch. */
   externalGps?: ReturnType<typeof useGpsCheck>;
+  /** Area scan QR, hanya tampil bila belum absen. */
+  scanSlot?: React.ReactNode;
 }) {
   const router = useRouter();
   const [today, setToday] = useState<TodayAttendance | null | undefined>(
@@ -104,7 +107,6 @@ export function AutoGpsCheckin({
     const telat = today.status === "telat";
     const Icon = telat ? ClockWarning : CircleCheck;
     return (
-      <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
       <div
         role="status"
         style={{
@@ -114,49 +116,32 @@ export function AutoGpsCheckin({
           borderRadius: 12,
           padding: "0.875rem 1rem",
           display: "flex",
+          flexDirection: "column",
           gap: "0.6rem",
-          alignItems: "flex-start",
         }}
       >
-        <Icon className="h-5 w-5" style={{ flexShrink: 0, marginTop: 2 }} />
-        <div>
-          <div style={{ fontWeight: 700, fontSize: "0.9rem" }}>
+        <div style={{ display: "flex", gap: "0.6rem", alignItems: "center" }}>
+          <Icon className="h-6 w-6" style={{ flexShrink: 0 }} />
+          <div style={{ fontWeight: 800, fontSize: "1.05rem" }}>
             Sudah absen hari ini{today.time ? ` pukul ${today.time} WIB` : ""} —{" "}
             {telat ? "Terlambat" : "Masuk"}
           </div>
-          <p style={{ fontSize: "0.85rem", lineHeight: 1.5, margin: "0.2rem 0 0" }}>
-            {result ??
-              "Presensi hari ini sudah tercatat, tidak perlu scan QR lagi. Kartu di bawah menunjukkan lokasi kamu SEKARANG secara realtime."}
-          </p>
         </div>
-      </div>
-      <GpsStatusCard state={gps} onRetry={start} />
+        <div style={{ borderTop: `1px solid ${telat ? "#FDE68A" : "#A7F3D0"}`, paddingTop: "0.6rem" }}>
+          <GpsStatusCard state={gps} onRetry={start} embedded />
+        </div>
       </div>
     );
   }
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "0.45rem",
-          fontWeight: 700,
-          fontSize: "0.9rem",
-          color: "#1d4ed8",
-        }}
-      >
-        <MapPin className="h-5 w-5" />
-        <span>Absen otomatis pakai GPS — tanpa scan</span>
-      </div>
       <GpsStatusCard
         state={
           gps.status === "inside" && !failed
             ? {
                 ...gps,
-                message:
-                  "Di dalam area PKL. Presensi otomatis sedang dicatat…",
+                message: "Presensi otomatis sedang dicatat…",
               }
             : gps
         }
@@ -180,9 +165,10 @@ export function AutoGpsCheckin({
             padding: "0.7rem 0.9rem",
           }}
         >
-          {failed} Ketuk Coba Lagi di kartu GPS, atau scan QR di bawah.
+          {failed}
         </p>
       )}
+      {scanSlot}
     </div>
   );
 }

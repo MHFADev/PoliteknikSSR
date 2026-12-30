@@ -29,9 +29,12 @@ const TONE: Record<string, { bg: string; border: string; color: string }> = {
 export function GpsStatusCard({
   state,
   onRetry,
+  embedded = false,
 }: {
   state: GpsState;
   onRetry: () => void;
+  /** Di dalam kartu gabungan: tanpa latar/bingkai sendiri. */
+  embedded?: boolean;
 }) {
   const tone = TONE[state.status] ?? TONE.idle;
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -55,9 +58,9 @@ export function GpsStatusCard({
             : AlertTriangle;
   const title =
     state.status === "inside"
-      ? "Di dalam area PKL — siap presensi"
+      ? "Di dalam area PKL"
       : state.status === "outside"
-        ? "Di luar radius — presensi belum bisa"
+        ? "Di luar radius"
         : state.status === "accuracy"
           ? "Akurasi GPS belum pas"
           : state.status === "denied"
@@ -65,73 +68,69 @@ export function GpsStatusCard({
             : state.status === "no-location"
               ? "Titik lokasi belum diatur admin"
               : state.status === "stale"
-              ? "Lokasi lama tidak dipakai — mengambil posisi terbaru"
-              : state.status === "locating"
-                ? "Mencari lokasi realtime…"
-                : "GPS presensi realtime";
+                ? "Mengambil posisi terbaru…"
+                : state.status === "locating"
+                  ? "Mencari lokasi…"
+                  : "GPS presensi";
+  const showHint =
+    state.status === "denied" ||
+    state.status === "no-location" ||
+    state.status === "error" ||
+    state.status === "timeout" ||
+    state.status === "unavailable";
 
   return (
     <div
       role="status"
       aria-live="polite"
-      style={{
-        background: tone.bg,
-        border: `1px solid ${tone.border}`,
-        color: tone.color,
-        borderRadius: 12,
-        padding: "0.875rem 1rem",
-        display: "flex",
-        flexDirection: "column",
-        gap: "0.5rem",
-      }}
+      style={
+        embedded
+          ? { color: tone.color, display: "flex", flexDirection: "column", gap: "0.35rem" }
+          : {
+              background: tone.bg,
+              border: `1px solid ${tone.border}`,
+              color: tone.color,
+              borderRadius: 12,
+              padding: "0.875rem 1rem",
+              display: "flex",
+              flexDirection: "column",
+              gap: "0.35rem",
+            }
+      }
     >
-      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontWeight: 700, fontSize: "0.9rem" }}>
-        <Icon className={`h-5 w-5 ${state.status === "locating" ? "animate-spin" : ""}`} />
+      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontWeight: 800, fontSize: "1.05rem" }}>
+        <Icon className={`h-6 w-6 ${state.status === "locating" ? "animate-spin" : ""}`} />
         <span>{title}</span>
       </div>
-      <p style={{ fontSize: "0.85rem", lineHeight: 1.5, margin: 0 }}>
-        {state.message}
-        {state.status === "no-location" &&
-          " Presensi QR tetap bisa: scan QR yang ditampilkan admin/pembimbing dari HP kamu sendiri. Minta admin mengatur titik lokasi di menu Lokasi GPS."}
-      </p>
       {(state.distanceMeters !== undefined || state.accuracyMeters !== undefined) && (
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: "0.5rem 1rem",
-            fontSize: "0.8rem",
-            fontVariantNumeric: "tabular-nums",
-          }}
-        >
+        <div style={{ fontSize: "0.9rem", fontVariantNumeric: "tabular-nums" }}>
           {state.distanceMeters !== undefined && (
-            <span>
-              Jarak ke titik: <strong>{state.distanceMeters} m</strong>
+            <>
+              Jarak <strong>{state.distanceMeters} m</strong>
               {state.radiusMeters !== undefined && <> / radius {state.radiusMeters} m</>}
-            </span>
+            </>
           )}
+          {state.distanceMeters !== undefined && state.accuracyMeters !== undefined && " · "}
           {state.accuracyMeters !== undefined && (
-            <span>
-              Akurasi GPS: <strong>±{state.accuracyMeters} m</strong>
-            </span>
-          )}
-          {state.locationName && <span>Titik: <strong>{state.locationName}</strong></span>}
-          {ageSec !== undefined && (
-            <span>
-              Posisi diperbarui: <strong>{ageSec} detik lalu</strong>
-              {state.fixTimestamp !== undefined && (
-                <> ({new Date(state.fixTimestamp).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Asia/Jakarta" })} WIB)</>
-              )}
-            </span>
+            <>akurasi ±{state.accuracyMeters} m</>
           )}
         </div>
       )}
-      {true && (
+      {showHint && (
+        <p style={{ fontSize: "0.85rem", lineHeight: 1.45, margin: 0 }}>
+          {state.message}
+          {state.status === "no-location" &&
+            " Scan QR dari admin/pembimbing tetap bisa."}
+        </p>
+      )}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.75rem", flexWrap: "wrap" }}>
+        <span style={{ fontSize: "0.75rem", opacity: 0.75, fontVariantNumeric: "tabular-nums" }}>
+          {ageSec !== undefined ? `Posisi diperbarui ${ageSec} detik lalu` : " "}
+        </span>
         <button
           type="button"
           onClick={onRetry}
           style={{
-            alignSelf: "flex-start",
             minHeight: 44,
             display: "inline-flex",
             alignItems: "center",
@@ -153,7 +152,7 @@ export function GpsStatusCard({
           )}
           {state.status === "idle" ? "Aktifkan GPS" : "Perbarui Lokasi"}
         </button>
-      )}
+      </div>
     </div>
   );
 }

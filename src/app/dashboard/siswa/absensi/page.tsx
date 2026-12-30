@@ -55,19 +55,15 @@ export default function SiswaAbsensiPage() {
   return (
     <div className={styles.pageContainer}>
       <div className={styles.pageHeader}>
-        <h1>Absensi GPS Otomatis</h1>
-        <p>
-          Buka halaman ini di titik lokasi PKL, izinkan akses lokasi, dan
-          presensi tercatat otomatis tanpa scan. Di luar radius presensi
-          tidak terhitung — scan QR di bawah tetap bisa sebagai cadangan.
-        </p>
+        <h1>Absensi</h1>
         {schedule && <p style={{ fontWeight: 600 }}>{schedule}</p>}
       </div>
 
       <LiveClock />
 
-      <AutoGpsCheckin externalGps={gpsCheck} />
-
+      <AutoGpsCheckin
+        externalGps={gpsCheck}
+        scanSlot={
       <Card className={styles.scannerCard}>
         <QRScanner
           gpsReady={inside}
@@ -90,6 +86,8 @@ export default function SiswaAbsensiPage() {
           }
         />
       </Card>
+        }
+      />
     </div>
   );
 }
