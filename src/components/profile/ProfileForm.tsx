@@ -38,6 +38,7 @@ import type { User as UserType } from "@/lib/repositories/types";
 import { RoleBadge } from "@/components/ui/RoleBadge";
 import styles from "@/styles/components/profile/Profile.module.css";
 import { AvatarCropModal } from "./AvatarCropModal";
+import { PasswordVisibilityToggle } from "@/components/ui/PasswordEye";
 
 /**
  * ProfileForm — Komponen utama form profil
@@ -67,6 +68,11 @@ export function ProfileForm() {
     currentPassword: "",
     newPassword: "",
     confirmPassword: "",
+  });
+  const [showPasswords, setShowPasswords] = useState({
+    currentPassword: false,
+    newPassword: false,
+    confirmPassword: false,
   });
 
   // State untuk avatar upload
@@ -473,44 +479,53 @@ export function ProfileForm() {
         {/* Password Saat Ini — untuk verifikasi */}
         <div className={styles.formField}>
           <label className={styles.formLabel} htmlFor="currentPassword">Password Saat Ini</label>
-          <input
-            id="currentPassword"
-            name="currentPassword"
-            type="password"
-            className={styles.formInput}
-            value={passwordData.currentPassword}
-            onChange={handlePasswordChange}
-            placeholder="Masukkan password saat ini"
-          />
+          <div style={{ position: "relative" }}>
+            <input
+              id="currentPassword"
+              name="currentPassword"
+              type={showPasswords.currentPassword ? "text" : "password"}
+              className={styles.formInput} style={{ paddingRight: 52 }}
+              value={passwordData.currentPassword}
+              onChange={handlePasswordChange}
+              placeholder="Masukkan password saat ini"
+            />
+            <PasswordVisibilityToggle show={showPasswords.currentPassword} label="password saat ini" onToggle={() => setShowPasswords((s) => ({ ...s, currentPassword: !s.currentPassword }))} />
+          </div>
         </div>
 
         {/* Password Baru */}
         <div className={styles.formField}>
           <label className={styles.formLabel} htmlFor="newPassword">Password Baru</label>
-          <input
-            id="newPassword"
-            name="newPassword"
-            type="password"
-            className={styles.formInput}
-            value={passwordData.newPassword}
-            onChange={handlePasswordChange}
-            placeholder="Minimal 6 karakter"
-            minLength={6}
-          />
+          <div style={{ position: "relative" }}>
+            <input
+              id="newPassword"
+              name="newPassword"
+              type={showPasswords.newPassword ? "text" : "password"}
+              className={styles.formInput} style={{ paddingRight: 52 }}
+              value={passwordData.newPassword}
+              onChange={handlePasswordChange}
+              placeholder="Minimal 8 karakter"
+              minLength={6}
+            />
+            <PasswordVisibilityToggle show={showPasswords.newPassword} label="password baru" onToggle={() => setShowPasswords((s) => ({ ...s, newPassword: !s.newPassword }))} />
+          </div>
         </div>
 
         {/* Konfirmasi Password Baru — harus sama */}
         <div className={styles.formField}>
           <label className={styles.formLabel} htmlFor="confirmPassword">Konfirmasi Password Baru</label>
-          <input
-            id="confirmPassword"
-            name="confirmPassword"
-            type="password"
-            className={styles.formInput}
-            value={passwordData.confirmPassword}
-            onChange={handlePasswordChange}
-            placeholder="Ketik ulang password baru"
-          />
+          <div style={{ position: "relative" }}>
+            <input
+              id="confirmPassword"
+              name="confirmPassword"
+              type={showPasswords.confirmPassword ? "text" : "password"}
+              className={styles.formInput} style={{ paddingRight: 52 }}
+              value={passwordData.confirmPassword}
+              onChange={handlePasswordChange}
+              placeholder="Ketik ulang password baru"
+            />
+            <PasswordVisibilityToggle show={showPasswords.confirmPassword} label="konfirmasi password baru" onToggle={() => setShowPasswords((s) => ({ ...s, confirmPassword: !s.confirmPassword }))} />
+          </div>
         </div>
 
         {/* Tombol ganti password */}

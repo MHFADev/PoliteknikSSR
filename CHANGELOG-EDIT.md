@@ -1,5 +1,16 @@
 # CHANGELOG-EDIT
 
+## 2026-12-30 — Tombol mata lihat/sembunyikan password
+
+- Semua field password kini punya tombol mata 44px
+  (aria-label Indonesia, default tersembunyi): login dan
+  register (sudah ada, register dinaikkan 40→44px), profil
+  Informasi Akun/Ubah Password (password saat ini, baru,
+  konfirmasi), Tambah Siswa, dan reset password.
+  Komponen bersama PasswordVisibilityToggle di
+  src/components/ui/PasswordEye.tsx.
+- Reset password minLength diselaraskan 8 karakter.
+
 ## 2026-12-30 — Copy daftar konsisten + login/register tanpa JS
 
 - Copy login/register tidak lagi kontradiktif: siswa dan

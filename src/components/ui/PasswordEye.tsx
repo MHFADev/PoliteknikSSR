@@ -82,3 +82,42 @@ export function PasswordEye({ show, className = "" }: PasswordEyeProps) {
     </svg>
   );
 }
+
+/** Tombol mata 44px di kanan field password. Parent wajib position:relative. */
+export function PasswordVisibilityToggle({
+  show,
+  onToggle,
+  label = "kata sandi",
+}: {
+  show: boolean;
+  onToggle: () => void;
+  label?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-label={show ? `Sembunyikan ${label}` : `Tampilkan ${label}`}
+      aria-pressed={show}
+      style={{
+        position: "absolute",
+        right: 2,
+        top: "50%",
+        transform: "translateY(-50%)",
+        width: 44,
+        height: 44,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: 0,
+        border: 0,
+        borderRadius: 10,
+        background: "transparent",
+        color: "#2563eb",
+        cursor: "pointer",
+      }}
+    >
+      <PasswordEye show={show} />
+    </button>
+  );
+}

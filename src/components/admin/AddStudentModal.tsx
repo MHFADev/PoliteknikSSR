@@ -27,6 +27,7 @@ import { getStudyPrograms } from "@/actions/broadcast";
 import { getClasses } from "@/actions/classes";
 import { cn } from "@/lib/utils";
 import styles from "@/styles/components/admin/AddStudentModal.module.css";
+import { PasswordVisibilityToggle } from "@/components/ui/PasswordEye";
 
 type Step = "account" | "details" | "confirm";
 
@@ -47,6 +48,7 @@ export function AddStudentModal() {
   const [classList, setClassList] = useState<{ id: string; nama: string; schoolName?: string | null }[]>([]);
   const [jurusanInput, setJurusanInput] = useState("");
   const [showDropdown, setShowDropdown] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   // Form data
@@ -282,7 +284,8 @@ export function AddStudentModal() {
                     <div className={styles.inputWrapper}>
                       <Lock className={styles.inputIcon} />
                       <input
-                        type="password"
+                        type={showPassword ? "text" : "password"}
+                        style={{ paddingRight: 52 }}
                         value={formData.password}
                         onChange={(e) => updateField("password", e.target.value)}
                         placeholder="Min. 8 karakter"
@@ -290,6 +293,7 @@ export function AddStudentModal() {
                         required
                         minLength={6}
                       />
+                      <PasswordVisibilityToggle show={showPassword} label="password siswa" onToggle={() => setShowPassword((v) => !v)} />
                     </div>
                   </div>
                 </div>
