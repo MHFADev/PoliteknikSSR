@@ -24,14 +24,14 @@ const DEVELOPERS = [
     role: "Frontend Developer",
     github: "https://github.com/ZED-09",
     githubLabel: "github.com/ZED-09",
-    avatar: "https://avatars.githubusercontent.com/u/186075107?v=4",
+    avatar: "https://github.com/ZED-09.png?size=104",
   },
   {
     name: "MHFADev",
     role: "Full Stack Developer",
     github: "https://github.com/MHFADev",
     githubLabel: "github.com/MHFADev",
-    avatar: "https://avatars.githubusercontent.com/u/149284463?v=4",
+    avatar: "https://github.com/MHFADev.png?size=104",
   },
 ]
 
@@ -43,6 +43,27 @@ const FEATURES = [
   { icon: Download, label: "Ekspor data" },
   { icon: ShieldCheck, label: "Hak akses per peran" },
 ]
+
+/** Avatar GitHub realtime (github.com/<user>.png); gagal muat -> inisial. */
+function DevAvatar({ name, avatar }: { name: string; avatar: string }) {
+  const [failed, setFailed] = useState(false)
+  if (failed) {
+    return (
+      <span className={`${styles.devAvatar} ${styles.devAvatarFallback}`} aria-hidden="true">
+        {name.charAt(0).toUpperCase()}
+      </span>
+    )
+  }
+  return (
+    <img
+      src={avatar}
+      alt=""
+      className={styles.devAvatar}
+      loading="lazy"
+      onError={() => setFailed(true)}
+    />
+  )
+}
 
 /**
  * AboutButton — trigger untuk membuka modal "Tentang Aplikasi".
@@ -147,7 +168,7 @@ export function AboutButton({ children, className }: { children?: React.ReactNod
                     className={styles.devCard}
                     aria-label={`GitHub ${dev.name}, ${dev.role}`}
                   >
-                    <img src={dev.avatar} alt="" className={styles.devAvatar} />
+                    <DevAvatar name={dev.name} avatar={dev.avatar} />
                     <span className={styles.devInfo}>
                       <span className={styles.devName}>{dev.name}</span>
                       <span className={styles.devRole}>{dev.role}</span>

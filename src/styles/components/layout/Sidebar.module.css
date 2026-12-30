@@ -7,6 +7,11 @@
 .desktop {
   display: flex;
   flex-direction: column;
+  /* Fixed di viewport saat halaman di-scroll: sticky top-0 full
+     height, tetap di aliran flex jadi konten tidak perlu margin. */
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
   height: 100dvh;
   width: 256px;
   flex-shrink: 0;
