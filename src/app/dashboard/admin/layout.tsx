@@ -11,7 +11,6 @@
 // ============================================================
 
 import { redirect } from "next/navigation";
-import { createDbClient } from "@/lib/db/table";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { NotificationProvider } from "@/components/layout/NotificationProvider";
@@ -27,16 +26,10 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const db = createDbClient();
-
   const user = await getSessionUser();
   if (!user) redirect("/api/auth/session-ended");
 
-  const { data: profile } = await db
-    .from("profiles")
-    .select("full_name, role, avatar_url, approved")
-    .eq("id", user.id)
-    .single();
+  const profile = await getCallerProfile(user.id);
 
   // Otorisasi dari profiles (bukan metadata, bukan sekadar login):
   // belum approved -> ruang tunggu; role bukan admin tier -> dashboard-nya.
@@ -47,8 +40,7 @@ export default async function AdminLayout({
 
   const userRole = profile.role as "admin" | "owner" | "root";
 
-  const callerProfile = await getCallerProfile(user.id);
-  const permissions = effectivePermissions(profile.role, (callerProfile as any)?.custom_permissions ?? null);
+  const permissions = effectivePermissions(profile.role, (profile as any)?.custom_permissions ?? null);
   return (
     /* 🔥 Layout — bg pake var() biar otomatis ngikut mode gelap/terang */
     <NotificationProvider>

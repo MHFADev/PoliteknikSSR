@@ -68,14 +68,14 @@ export const getCallerProfile = cache(async (userId: string) => {
   const admin = createDbClient();
   const withPerms = await admin
     .from("profiles")
-    .select("role, approved, full_name, jurusan_id, kelas, custom_permissions")
+    .select("role, approved, full_name, jurusan_id, kelas, custom_permissions, avatar_url, created_at")
     .eq("id", userId)
     .single();
   if (withPerms.data) return withPerms.data;
   // Kolom belum dimigrasi: fallback tanpa custom_permissions (ikut role).
   const { data: profile } = await admin
     .from("profiles")
-    .select("role, approved, full_name, jurusan_id, kelas")
+    .select("role, approved, full_name, jurusan_id, kelas, avatar_url, created_at")
     .eq("id", userId)
     .single();
   return profile;

@@ -1,3 +1,9 @@
+## 2026-12-30 — Performa dashboard (temuan QA dora)
+- getSessionUser di-cache per request (layout+page+guard satu query sesi).
+- Layout siswa/admin/pembimbing: satu query profil via getCallerProfile (avatar_url+created_at ditambah), query profiles terpisah dihapus.
+- Dashboard siswa: profil dari getCallerProfile, settings presensi masuk Promise.all (tidak await di JSX).
+- Pool pg max 5 -> 10 agar 9 query paralel dashboard tidak antre dua ronde.
+
 # CHANGELOG-EDIT
 
 ## 2026-12-30 — Tombol mata lihat/sembunyikan password

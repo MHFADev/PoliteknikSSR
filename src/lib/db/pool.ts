@@ -3,7 +3,7 @@
  *
  * Neon serverless-compatible dari sisi aplikasi Next.js:
  * - Pakai connection string POOLED Neon (host *-pooler) di DATABASE_URL.
- * - Pool kecil (max 5) + idle timeout pendek: aman untuk banyak
+ * - Pool kecil (max 10) + idle timeout pendek: aman untuk banyak
  *   instance serverless yang masing-masing membuka pool sendiri.
  * - SSL: Neon mewajibkan TLS; sslmode=require/verify-full di URL
  *   dihormati pg. Bila URL tidak menyebut sslmode dan host bukan
@@ -39,7 +39,7 @@ export function getPool(): Pool {
     const pool = new Pool({
       connectionString: url,
       ssl,
-      max: 5,
+      max: 10,
       idleTimeoutMillis: 10_000,
       connectionTimeoutMillis: 10_000,
       // Neon pooled (PgBouncer transaction mode): jangan pakai

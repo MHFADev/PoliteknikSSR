@@ -14,6 +14,7 @@
  */
 
 import { cookies } from "next/headers";
+import { cache } from "react";
 import { createHash, createHmac, randomBytes } from "crypto";
 import bcrypt from "bcryptjs";
 import { createDbClient } from "@/lib/db/table";
@@ -203,10 +204,14 @@ export async function getSessionUserFromCookie(
   };
 }
 
-export async function getSessionUser(): Promise<SessionUser | null> {
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
-  return getSessionUserFromCookie(token);
-}
+// Dedupe per request: layout + page + guard dalam satu render
+// berbagi satu query sesi, bukan masing-masing query sendiri.
+export const getSessionUser = cache(
+  async (): Promise<SessionUser | null> => {
+    const token = (await cookies()).get(SESSION_COOKIE)?.value;
+    return getSessionUserFromCookie(token);
+  }
+);
 
 /**
  * Login email+password. TIDAK memeriksa approved/blocked di sini —

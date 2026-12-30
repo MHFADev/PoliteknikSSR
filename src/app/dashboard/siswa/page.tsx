@@ -38,17 +38,14 @@ import { getAnnouncementsForStudent } from "@/actions/broadcast";
 import { StatusIcon } from "@/components/ui/StatusBadge";
 import styles from "@/styles/pages/dashboard/siswa/Overview.module.css";
 import { getSessionUser } from "@/lib/auth/session";
+import { getCallerProfile } from "@/lib/auth/guard";
 
 export default async function SiswaOverviewPage() {
   const db = createDbClient();
 
   const user = await getSessionUser();
 
-  const { data: profile } = await db
-    .from("profiles")
-    .select("full_name, jurusan_id, created_at")
-    .eq("id", user!.id)
-    .single();
+  const profile = await getCallerProfile(user!.id);
 
   const startOfMonth = new Date();
   startOfMonth.setDate(1);
@@ -69,6 +66,7 @@ export default async function SiswaOverviewPage() {
     { data: leaves },
     announcements,
     { data: todayRecord },
+    attendanceSettings,
   ] = await Promise.all([
     db
       .from("attendance_records")
@@ -119,6 +117,7 @@ export default async function SiswaOverviewPage() {
       .gte("scanned_at", `${today}T00:00:00`)
       .lte("scanned_at", `${today}T23:59:59`)
       .maybeSingle(),
+    getResolvedAttendanceSettings(),
   ]);
 
   const todayEntry = recentLogbook?.find(
@@ -310,7 +309,7 @@ export default async function SiswaOverviewPage() {
           events={allEvents || []}
           records={attendanceRecords || []}
           leaves={leaves || []}
-          workDays={(await getResolvedAttendanceSettings()).schedule.workDays}
+          workDays={attendanceSettings.schedule.workDays}
           joinDate={profile?.created_at ? wibDateString(profile.created_at) : null}
         />
       </Card>
