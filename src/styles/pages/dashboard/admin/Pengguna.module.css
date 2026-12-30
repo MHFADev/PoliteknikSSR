@@ -354,3 +354,62 @@
 .colRole{width:105px}.colStatus{width:80px}.colHak{width:135px}.colDibuat{width:82px}.colAksi{width:132px}
 .colName{width:204px}.colAksi{width:190px}
 .createdSub{font-size:12px;line-height:1.35;color:var(--muted-foreground,#475569);white-space:nowrap}
+
+/* ── Responsive + keterbacaan Kelola Pengguna ──
+   Tabel hanya di layar lebar. Di tablet/HP kartu berlabel lebih enak
+   dibaca daripada tabel yang harus digeser menyamping. */
+.pageHeader h1{line-height:1.25}
+.pageHeader p{max-width:72ch}
+.table{font-size:14px;line-height:1.45}
+.table th{font-size:12px;line-height:1.35}
+.nameMain{font-size:15px}
+.tableCellMuted,.schoolCell{font-size:14px;color:var(--color-ink-muted,#475569)}
+.detailGrid{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.65fr);
+  gap:8px 14px;margin-top:10px;padding-top:10px;
+  border-top:1px solid var(--color-outline,#e2e8f0);
+}
+.detailItem{display:flex;flex-direction:column;gap:1px;min-width:0}
+.detailWide{grid-column:1/-1}
+.detailLabel{font-size:11.5px;font-weight:750;letter-spacing:.04em;text-transform:uppercase;color:var(--muted-foreground,#64748b)}
+.detailValue{font-size:14px;font-weight:600;line-height:1.45;color:var(--foreground,#0f172a);overflow-wrap:anywhere}
+
+@media (max-width:1240px){
+  .tableWrapper{display:none}
+  .cardList{display:flex;flex-direction:column;gap:12px;list-style:none;margin:0;padding:0}
+  .userCard{
+    display:flex;flex-wrap:wrap;align-items:center;gap:10px 8px;
+    padding:16px;border:1px solid var(--color-outline,#e2e8f0);
+    border-radius:16px;background:var(--color-surface,#fff);
+  }
+  .userCard + .userCard{border-top:1px solid var(--color-outline,#e2e8f0)}
+  .cardTop{order:0;flex:1 1 100%;min-width:0;display:flex;align-items:flex-start;gap:12px}
+  .userCard .avatar{width:44px;height:44px;font-size:15px}
+  .userCard .nameText{flex:1;min-width:0;gap:0}
+  .userCard .nameMain{display:flex;align-items:center;gap:7px;font-size:16px;line-height:1.35;min-width:0;white-space:normal}
+  .nameLabel{min-width:0;overflow-wrap:anywhere}
+  .cardMenu{flex:0 0 auto;display:inline-flex;margin:-6px -8px -6px 0}
+  .cardBadges{display:contents}
+  .userCard .statusBadge{order:1;padding:5px 9px;font-size:12.5px;line-height:1.2;white-space:nowrap}
+  .cardBreak{order:2;flex:1 1 100%;height:0;margin:-2px 0}
+  .cardAccess{order:3;flex:1 1 180px;display:flex;min-width:0}
+  .cardAccess > button{
+    flex:1;width:100%;min-height:48px;justify-content:center;
+    padding:0 14px;font-size:14.5px;
+  }
+}
+@media (max-width:640px){
+  .pageContainer{gap:12px}
+  .pageHeader h1{font-size:21px}
+  .pageHeader p{font-size:14px;line-height:1.55}
+  .pageContainer .outerCard{padding:14px}
+  .outerCard > div:first-child{margin-bottom:12px;gap:10px;flex-wrap:wrap}
+  .outerCard > div:first-child h3{font-size:17px;line-height:1.35}
+  .outerCard > div:first-child button{min-height:48px}
+  .userCard{padding:14px;border-radius:15px}
+  .detailGrid{grid-template-columns:minmax(0,1fr) minmax(0,.6fr)}
+}
+@media (max-width:380px){
+  .detailGrid{grid-template-columns:1fr}
+  .detailWide{grid-column:auto}
+}

@@ -260,7 +260,7 @@ export async function getCalendarAttendanceSummary(
 }> {
   const empty = { days: {}, totalStudents: 0, workDays: [1, 2, 3, 4, 5] };
   const caller = await requirePermission("attendance.view");
-  if (!caller) return empty;
+  if (!caller || !STAFF_ROLES.includes(caller.role)) return empty;
   if (!isValidYearMonth(year, month)) return empty;
 
   const db = createDbClient();
@@ -377,4 +377,116 @@ export async function getCalendarAttendanceSummary(
   });
 
   return { days, totalStudents: students.length, workDays };
+}
+
+export interface CalendarPresentPerson {
+  studentId: string;
+  fullName: string;
+  avatarUrl: string | null;
+  identityNumber: string | null;
+  kelas: string | null;
+  jurusan: string | null;
+  schoolName: string | null;
+  status: "hadir" | "telat";
+  scannedAt: string;
+}
+
+/**
+ * Daftar siswa yang HADIR (masuk/terlambat) per tanggal dalam satu bulan,
+ * lengkap dengan foto + identitas untuk avatar stack dan panel detail.
+ * Scope sama dengan ringkasan: admin/owner/root semua siswa approved;
+ * pembimbing hanya siswa bimbingannya (student_mentors).
+ */
+export async function getCalendarAttendancePeople(
+  year: number,
+  month: number
+): Promise<Record<string, CalendarPresentPerson[]>> {
+  const caller = await requirePermission("attendance.view");
+  if (!caller || !STAFF_ROLES.includes(caller.role) || !isValidYearMonth(year, month)) return {};
+  const db = createDbClient();
+
+  let studentIds: string[] | null = null;
+  if (caller.role === "pembimbing") {
+    const mentorRows = await fetchAllRows<any>((from, to) =>
+      db
+        .from("student_mentors")
+        .select("student_id")
+        .eq("mentor_id", caller.id)
+        .order("student_id", { ascending: true })
+        .range(from, to)
+    );
+    studentIds = mentorRows.map((r: any) => r.student_id);
+    if (studentIds.length === 0) return {};
+  }
+
+  const profileRows = await fetchAllRows<any>((from, to) => {
+    let q = db
+      .from("profiles")
+      .select("id, full_name, avatar_url, identity_number, kelas, jurusan_id, school_name")
+      .eq("role", "siswa")
+      .eq("approved", true)
+      .order("full_name", { ascending: true })
+      .range(from, to);
+    if (studentIds) q = q.in("id", studentIds);
+    return q;
+  });
+  if (profileRows.length === 0) return {};
+  const scopeIds = profileRows.map((r: any) => r.id as string);
+
+  const jurusanIds = [...new Set(profileRows.map((r: any) => r.jurusan_id).filter(Boolean))];
+  const jurusanRows = jurusanIds.length
+    ? await fetchAllRows<any>((from, to) =>
+        db
+          .from("study_programs")
+          .select("id, nama, school_name")
+          .in("id", jurusanIds)
+          .order("id", { ascending: true })
+          .range(from, to)
+      )
+    : [];
+  const jurusanById = new Map(jurusanRows.map((r: any) => [r.id, r]));
+
+  const monthStart = `${year}-${String(month).padStart(2, "0")}-01`;
+  const nextMonth =
+    month === 12 ? `${year + 1}-01` : `${year}-${String(month + 1).padStart(2, "0")}`;
+  const records = await fetchAllRows<any>((from, to) =>
+    db
+      .from("attendance_records")
+      .select("student_id, scanned_at, status")
+      .in("student_id", scopeIds)
+      .gte("scanned_at", `${monthStart}T00:00:00+07:00`)
+      .lt("scanned_at", `${nextMonth}-01T00:00:00+07:00`)
+      .order("scanned_at", { ascending: true })
+      .range(from, to)
+  );
+
+  const profileById = new Map(profileRows.map((r: any) => [r.id, r]));
+  const byDate: Record<string, CalendarPresentPerson[]> = {};
+  const seen = new Set<string>();
+  for (const record of records) {
+    const status = record.status === "telat" ? "telat" : record.status === "hadir" ? "hadir" : null;
+    if (!status) continue;
+    const dateStr = wibDateString(record.scanned_at);
+    const key = `${dateStr}:${record.student_id}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const profile = profileById.get(record.student_id);
+    if (!profile) continue;
+    const jurusan = profile.jurusan_id ? jurusanById.get(profile.jurusan_id) : null;
+    (byDate[dateStr] ??= []).push({
+      studentId: profile.id,
+      fullName: profile.full_name ?? "Tanpa nama",
+      avatarUrl: profile.avatar_url ?? null,
+      identityNumber: profile.identity_number ?? null,
+      kelas: profile.kelas ?? null,
+      jurusan: jurusan?.nama ?? null,
+      schoolName: profile.school_name ?? jurusan?.school_name ?? null,
+      status,
+      scannedAt: record.scanned_at,
+    });
+  }
+  for (const people of Object.values(byDate)) {
+    people.sort((a, b) => a.scannedAt.localeCompare(b.scannedAt));
+  }
+  return byDate;
 }

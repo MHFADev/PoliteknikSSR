@@ -23,7 +23,7 @@ export function PermissionBadges({ role, custom }: { role: string; custom?: Reco
           <span className={styles.labelShort}>{eff.length} hak</span>
         </span>
         <span className={`${styles.source} ${isCustom ? styles.sourceCustom : ""}`}>
-          <span className={styles.labelFull}>{isCustom ? "Custom (diatur owner)" : "Ikut role"}</span>
+          <span className={styles.labelFull}>{isCustom ? "Custom" : "Ikut role"}</span>
           <span className={styles.labelShort}>{isCustom ? "Custom" : "Ikut role"}</span>
         </span>
       </span>

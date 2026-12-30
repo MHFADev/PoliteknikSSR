@@ -446,3 +446,11 @@
 - Root, waiting-approval, layout siswa/pembimbing/admin, dan complete-profile memakai rute itu saat sesi server tidak ada.
 - /api/me membersihkan cookie basi; BlockedWatcher (siswa/pembimbing/admin) mendeteksi sesi hilang maksimal 15 detik dan mengantar ke login.
 - Halaman login menampilkan pemberitahuan sesi berakhir/dikeluarkan admin.
+
+## 2026-12-30 — Delegasi atur hak akses + Kelola Pengguna responsive
+- Hak baru `access.manage` (Atur hak akses pengguna, total 12 hak). Admin tidak otomatis memilikinya; hanya owner/root yang bisa memberikan/mencabutnya.
+- Akun admin yang diberi access.manage bisa memberi/mencabut hak pengguna lain, hanya hak yang ia sendiri miliki; tidak bisa mengubah diri sendiri, owner/root, atau meneruskan access.manage.
+- Menu/halaman Kelola Pengguna terbuka untuk users.manage atau access.manage; aksi pengguna/pending/tambah siswa tetap khusus users.manage.
+- Modal Hak Akses: deskripsi tiap hak, jumlah aktif, hak yang tidak bisa diubah ditandai alasannya, target sentuh besar, bottom-sheet HP.
+- Kelola Pengguna: tabel hanya layar lebar (>1240px), tablet/HP kartu berlabel NIS/NIP, Kelas, Jurusan, Asal sekolah; teks dan jarak diperlega.
+- QA 2026-12-30 fix: hapus ekspor string dari file use-server permissions (simpan hak akses 500), email Gmail bertitik valid, broadcast recipients query terpisah (nested reverse-FK membuat kosong), kalender staff hanya role staff, jurusan panel kalender kolom nama, halaman /syarat, test neon-layer seed TKJ.

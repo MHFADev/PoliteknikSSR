@@ -93,7 +93,7 @@ await check("builder: select + eq + embed study_programs", async () => {
   assert.equal(error, null);
   assert.equal(data.users.email, "siswa@demo.local");
   assert.equal(data.role, "siswa");
-  assert.equal(data.study_programs.nama, "D4 Robotic & AI");
+  assert.equal(data.study_programs.nama, "TKJ");
 });
 
 await check("builder: embed profiles via fkey student_mentors", async () => {
@@ -101,7 +101,7 @@ await check("builder: embed profiles via fkey student_mentors", async () => {
     .select("student_id, profiles!student_mentors_student_id_fkey!inner(full_name, study_programs!left(nama))");
   assert.equal(data.length, 1);
   assert.equal(data[0].profiles.full_name, "Siswa Demo");
-  assert.equal(data[0].profiles.study_programs.nama, "D4 Robotic & AI");
+  assert.equal(data[0].profiles.study_programs.nama, "TKJ");
 });
 
 await check("builder: or + count exact head", async () => {

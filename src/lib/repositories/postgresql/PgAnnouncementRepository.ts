@@ -38,9 +38,30 @@ function mapAnnouncement(row: any): Announcement {
   };
 }
 
-// Kolom yang benar-benar dipetakan mapAnnouncement.
+// Kolom pengumuman saja. Recipients diambil query terpisah karena builder
+// Neon tidak mendukung embed reverse-FK announcements -> recipients;
+// nested select lama membuat query gagal dan broadcast tampil kosong.
 const ANNOUNCEMENT_COLUMNS =
-  "id, title, content, created_by, created_at, broadcast_to_all, announcement_recipients(study_program_id)";
+  "id, title, content, created_by, created_at, broadcast_to_all";
+
+async function attachRecipients(rows: any[]): Promise<any[]> {
+  if (rows.length === 0) return rows;
+  const db = createDbClient();
+  const { data: recipients } = await db
+    .from("announcement_recipients")
+    .select("announcement_id, study_program_id")
+    .in("announcement_id", rows.map((r) => r.id));
+  const byAnnouncement = new Map<string, any[]>();
+  for (const r of recipients ?? []) {
+    const list = byAnnouncement.get(r.announcement_id) ?? [];
+    list.push(r);
+    byAnnouncement.set(r.announcement_id, list);
+  }
+  return rows.map((r) => ({
+    ...r,
+    announcement_recipients: byAnnouncement.get(r.id) ?? [],
+  }));
+}
 
 export class PgAnnouncementRepository implements IAnnouncementRepository {
   /**
@@ -57,7 +78,7 @@ export class PgAnnouncementRepository implements IAnnouncementRepository {
       .limit(1000);
 
     if (!data) return [];
-    return data.map(mapAnnouncement);
+    return (await attachRecipients(data)).map(mapAnnouncement);
   }
 
   /**
@@ -90,7 +111,8 @@ export class PgAnnouncementRepository implements IAnnouncementRepository {
 
     if (!data) return [];
 
-    const filtered = data.filter((a: any) => {
+    const withRecipients = await attachRecipients(data);
+    const filtered = withRecipients.filter((a: any) => {
       const createdAt = new Date(a.created_at);
       if (createdAt < twoDaysAgo) return false;
 

@@ -672,11 +672,11 @@ const DISPOSABLE_DOMAINS: string[] = [
 
 /**
  * Ekspresi reguler untuk validasi format email dasar.
- * - Local part: huruf, angka, underscore, tanda hubung
+ * - Local part: huruf, angka, titik, underscore, %, plus, tanda hubung
+ *   (Gmail bertitik seperti nama.siswa@gmail.com valid)
  * - Domain: huruf, angka, tanda hubung, dengan setidaknya satu titik
- * - Tidak mengizinkan titik, plus, atau karakter khusus lainnya di local part
  */
-const EMAIL_REGEX = /^[a-zA-Z0-9_-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
 /**
  * normalizeGmail — Normalisasi alamat Gmail untuk pengecekan duplikat.

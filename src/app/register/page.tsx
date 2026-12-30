@@ -531,7 +531,7 @@ export default function RegisterPage() {
                 />
                 <label htmlFor="terms" className={styles.checkboxLabel}>
                   Saya menyetujui{" "}
-                  <a href="#">Syarat & Ketentuan</a> yang berlaku
+                  <a href="/syarat">Syarat & Ketentuan</a> yang berlaku
                 </label>
               </div>
               {fieldErrors.agreed && (

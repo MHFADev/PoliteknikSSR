@@ -39,6 +39,7 @@ export const NAV: Record<string, NavItem[]> = {
     { href: "/dashboard/pembimbing/kegiatan-harian", label: "Penilaian Kegiatan", icon: NotebookPen, group: "Penilaian" },
     { href: "/dashboard/pembimbing/sertifikat-rekap", label: "Sertifikat & Nilai", icon: Award, group: "Penilaian" },
     { href: "/dashboard/pembimbing/qr",          label: "Generate QR",        icon: QrCode, group: "Penilaian" },
+    { href: "/dashboard/pembimbing/kalender",    label: "Kalender Bimbingan", icon: CalendarDays, group: "Penilaian" },
     { href: "/dashboard/pembimbing/panduan",     label: "Panduan",            icon: BookOpen, group: "Info" },
     { href: "/dashboard/pembimbing/profile",     label: "Profil Saya",        icon: UserCircle, group: "Akun" },
     { href: "/dashboard/pembimbing/settings",    label: "Pengaturan",         icon: Settings, group: "Akun" },
@@ -147,5 +148,10 @@ export const NAV_PERMISSION: Record<string, PermissionKey> = {
 };
 export function filterNavByPermissions(items: NavItem[], permissions?: string[]): NavItem[] {
   if (!permissions) return items;
-  return items.filter((i) => !NAV_PERMISSION[i.href] || permissions.includes(NAV_PERMISSION[i.href]));
+  return items.filter((i) => {
+    if (i.href === "/dashboard/admin/pengguna") {
+      return permissions.includes("users.manage") || permissions.includes("access.manage");
+    }
+    return !NAV_PERMISSION[i.href] || permissions.includes(NAV_PERMISSION[i.href]);
+  });
 }

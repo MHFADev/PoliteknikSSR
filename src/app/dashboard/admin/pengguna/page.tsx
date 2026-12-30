@@ -62,8 +62,14 @@ export default async function AdminUsersPage() {
   }
   const profiles = (data ?? []) as unknown as Profile[];
 
-  if (myProfile && !hasPermission(myProfile.role as never, (myProfile as {custom_permissions?: unknown}).custom_permissions ?? null, "users.manage")) {
-    return (<div className={styles.pageContainer}><div className={styles.pageHeader}><h1>Kelola Pengguna</h1><p role="alert">Kamu tidak punya hak akses “Kelola pengguna”. Minta owner mengaktifkannya lewat tombol Hak Akses di daftar pengguna.</p></div></div>);
+  const myPermissions = myProfile
+    ? effectivePermissions(myProfile.role as never, (myProfile as {custom_permissions?: unknown}).custom_permissions ?? null)
+    : [];
+  const canManageUsers = myPermissions.includes("users.manage");
+  const canManageAccess =
+    myProfile?.role === "owner" || myProfile?.role === "root" || myPermissions.includes("access.manage");
+  if (myProfile && !canManageUsers && !canManageAccess) {
+    return (<div className={styles.pageContainer}><div className={styles.pageHeader}><h1>Kelola Pengguna</h1><p role="alert">Kamu tidak punya hak “Kelola pengguna” atau “Atur hak akses pengguna”. Minta owner mengaktifkannya lewat tombol Hak Akses di daftar pengguna.</p></div></div>);
   }
   const pendingUsers = await getPendingUsers();
   const pendingIds = new Set(pendingUsers.map((u) => u.id));
@@ -86,12 +92,6 @@ export default async function AdminUsersPage() {
     return p.school_name || p.study_programs?.school_name || null;
   }
 
-  function identityLine(p: Profile) {
-    return [p.identity_number, p.kelas, jurusanOf(p)]
-      .filter(Boolean)
-      .join(" · ");
-  }
-
   function avatar(p: Profile) {
     return (
       <span className={styles.avatar} aria-hidden="true">
@@ -106,13 +106,22 @@ export default async function AdminUsersPage() {
   }
 
   function accessButton(p: Profile) {
-    if (myProfile?.role !== "owner" || currentUser?.id === p.id) return null;
+    if (!canManageAccess || currentUser?.id === p.id) return null;
+    if (p.role === "owner" || p.role === "root") return null;
     return (
-      <AccessManager userId={p.id} userName={p.full_name} role={p.role} custom={p.custom_permissions ?? null} />
+      <AccessManager
+        userId={p.id}
+        userName={p.full_name}
+        role={p.role}
+        custom={p.custom_permissions ?? null}
+        callerRole={myProfile?.role ?? "admin"}
+        callerPermissions={myPermissions}
+      />
     );
   }
 
   function dotsMenu(p: Profile) {
+    if (!canManageUsers) return null;
     return (
       <UserActionsMenu
         userId={p.id}
@@ -138,16 +147,22 @@ export default async function AdminUsersPage() {
     <div className={styles.pageContainer}>
       <div className={styles.pageHeader}>
         <h1>Kelola Pengguna</h1>
-        <p>Lihat dan kelola semua pengguna (siswa, pembimbing, dan admin)</p>
+        <p>
+          {canManageUsers
+            ? "Lihat dan kelola semua pengguna (siswa, pembimbing, dan admin)."
+            : "Kamu diberi hak mengatur hak akses pengguna lain oleh owner."}
+        </p>
       </div>
 
-      <Card className={styles.outerCard}>
-        <CardHeader title="Registrasi Menunggu Persetujuan" />
-        <PendingApprovals pendingUsers={pendingUsers} />
-      </Card>
+      {canManageUsers && (
+        <Card className={styles.outerCard}>
+          <CardHeader title="Registrasi Menunggu Persetujuan" />
+          <PendingApprovals pendingUsers={pendingUsers} />
+        </Card>
+      )}
 
       <Card className={styles.outerCard}>
-        <CardHeader title="Daftar Pengguna" action={<AddStudentModal />} />
+        <CardHeader title="Daftar Pengguna" action={canManageUsers ? <AddStudentModal /> : undefined} />
 
         {profiles.length === 0 ? (
           <div className={styles.emptyState}>
@@ -244,15 +259,24 @@ export default async function AdminUsersPage() {
                             <span className={styles.selfTag}>Kamu</span>
                           )}
                         </span>
-                        <span className={styles.nameSub}>
-                          {identityLine(p) || "Belum ada NIS/kelas/jurusan"}
-                        </span>
-                        {schoolOf(p) && (
-                          <span className={styles.schoolSub}>
-                            <span className={styles.schoolLabel}>Asal sekolah</span>
-                            <span className={styles.schoolValue}>{schoolOf(p)}</span>
+                        <span className={styles.detailGrid}>
+                          <span className={styles.detailItem}>
+                            <span className={styles.detailLabel}>NIS/NIP</span>
+                            <span className={styles.detailValue}>{p.identity_number || "-"}</span>
                           </span>
-                        )}
+                          <span className={styles.detailItem}>
+                            <span className={styles.detailLabel}>Kelas</span>
+                            <span className={styles.detailValue}>{p.kelas || "-"}</span>
+                          </span>
+                          <span className={styles.detailItem}>
+                            <span className={styles.detailLabel}>Jurusan</span>
+                            <span className={styles.detailValue}>{jurusanOf(p) || "-"}</span>
+                          </span>
+                          <span className={`${styles.detailItem} ${styles.detailWide}`}>
+                            <span className={styles.detailLabel}>Asal sekolah</span>
+                            <span className={styles.detailValue}>{schoolOf(p) || "-"}</span>
+                          </span>
+                        </span>
                       </span>
                       <span className={styles.cardMenu}>{dotsMenu(p)}</span>
                     </div>
