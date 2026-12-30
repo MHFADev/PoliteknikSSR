@@ -59,7 +59,7 @@ export function Sidebar({ role, fullName, avatarUrl, permissions }: SidebarProps
     const tourAttr = `${role}-${item.href.split("/").pop() || "dashboard"}`
     const badgeCount = notificationCounts[item.href] ?? 0;
     rendered.push(
-      <Link key={item.href} href={item.href} className={styles.link} data-tour={tourAttr}>
+      <Link key={item.href} href={item.href} className={styles.link}>
         {active && (
           <motion.div
             layoutId="sidebar-active"
@@ -94,12 +94,12 @@ export function Sidebar({ role, fullName, avatarUrl, permissions }: SidebarProps
         <nav className={styles.nav}>
           {rendered}
           {collapsed && (
-            <button onClick={() => setShowAll(true)} className={styles.showAllBtn} data-tour="expand-sidebar">
+            <button onClick={() => setShowAll(true)} className={styles.showAllBtn}>
               Menu lainnya <ChevronDown className="h-4 w-4" />
             </button>
           )}
           {showAll && items.length > MAX_VISIBLE && (
-            <button onClick={() => setShowAll(false)} className={styles.showAllBtn} data-tour="expand-sidebar">
+            <button onClick={() => setShowAll(false)} className={styles.showAllBtn}>
               Sembunyikan <ChevronDown className="h-4 w-4 rotate-180" />
             </button>
           )}

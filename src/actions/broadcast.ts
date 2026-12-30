@@ -1,5 +1,7 @@
 "use server";
 
+import { isUuid } from "@/lib/auth/admin-guard-rules";
+
 import { Repositories } from "@/lib/repositories";
 import { createDbClient } from "@/lib/db/table";
 import { revalidatePath } from "next/cache";
@@ -8,7 +10,6 @@ import { requireCaller,
   requirePermission, ACCESS_DENIED, ADMIN_ROLES, STAFF_ROLES } from "@/lib/auth/guard";
 import { fetchAllRows } from "@/lib/repositories/paginate";
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function getStudyPrograms() {
   // Dipakai halaman admin broadcast + AddStudentModal (admin).
@@ -64,7 +65,7 @@ export async function sendAnnouncement(
   }
   if (
     studyProgramIds.length > 100 ||
-    studyProgramIds.some((id) => typeof id !== "string" || !UUID_RE.test(id))
+    studyProgramIds.some((id) => !isUuid(id))
   ) {
     return { success: false, message: "Daftar jurusan tujuan tidak valid." };
   }
@@ -112,7 +113,7 @@ export async function sendAnnouncement(
 export async function deleteAnnouncement(id: string) {
   const caller = await requirePermission("announcements.manage");
   if (!caller) return { success: false, message: ACCESS_DENIED };
-  if (typeof id !== "string" || !UUID_RE.test(id)) {
+  if (!isUuid(id)) {
     return { success: false, message: "ID pengumuman tidak valid." };
   }
 

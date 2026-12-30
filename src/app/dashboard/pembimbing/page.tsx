@@ -180,7 +180,7 @@ export default async function PembimbingOverviewPage() {
       </div>
 
       {/* ─── Stat Ringkas — 4 kartu compact ──────────────────── */}
-      <div className={styles.statRow} data-tour="pdash-stats">
+      <div className={styles.statRow}>
         <StatCard
           label="Siswa Bimbingan"
           value={studentCount ?? 0}
@@ -210,7 +210,7 @@ export default async function PembimbingOverviewPage() {
       {/* ─── 2 Kolom: Chart + Daftar Siswa ───────────────────── */}
       <div className={styles.twoCol}>
         {/* Chart tren kehadiran */}
-        <Card className={styles.flipCard} data-tour="pdash-chart">
+        <Card className={styles.flipCard}>
           <CardHeader
             title="Tren 7 Hari"
             subtitle="Hadir · Telat · Izin · Alfa"
@@ -219,7 +219,7 @@ export default async function PembimbingOverviewPage() {
         </Card>
 
         {/* Daftar siswa bimbingan */}
-        <Card className={styles.flipCard} data-tour="pdash-students">
+        <Card className={styles.flipCard}>
           <CardHeader
             title="Siswa Bimbingan"
             subtitle={`${studentsWithStatus.length} siswa — hari ini`}

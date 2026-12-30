@@ -302,7 +302,7 @@ export function MentorSelector({ studentJurusanId, profileMode = false, onMentor
       <div className="rounded-xl border border-outline bg-card p-5">
         <div className="flex items-center gap-3 mb-3">
           <div className="w-10 h-10 rounded-full bg-amber-50 flex items-center justify-center shrink-0">
-            <GraduationCap className="h-5 w-5 text-amber-600" />
+            <GraduationCap className="h-5 w-5 text-amber-700" />
           </div>
           <div>
             <h3 className="text-sm font-semibold text-deep">Pilih Pembimbing</h3>
@@ -355,7 +355,7 @@ const JURUSAN_COLORS = [
   "bg-[#dbeafe] text-[#1d4ed8]",
   "bg-violet-100 text-violet-600",
   "bg-emerald-100 text-emerald-600",
-  "bg-amber-100 text-amber-600",
+  "bg-amber-100 text-amber-700",
   "bg-rose-100 text-rose-600",
   "bg-teal-bg text-teal",
 ];
@@ -384,7 +384,7 @@ function InfoRow({
     accent === "leaf"
       ? "text-leaf-deep"
       : accent === "amber"
-        ? "text-amber-600"
+        ? "text-amber-700"
         : "text-mist-dim";
   return (
     <div className="bg-card px-4 py-3 flex items-center gap-3">

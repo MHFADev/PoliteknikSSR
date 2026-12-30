@@ -428,7 +428,7 @@ export default function PembimbingSertifikatRekapPage() {
         </div>
       )}
 
-      <div className={styles.statsRow} data-tour="sert-stats">
+      <div className={styles.statsRow}>
         <div className={styles.statCard}>
           <Users className={styles.statIcon} />
           <div>
@@ -445,7 +445,7 @@ export default function PembimbingSertifikatRekapPage() {
         </div>
       </div>
 
-      <div className={styles.tabs} data-tour="sert-tabs">
+      <div className={styles.tabs}>
         <button onClick={() => setTab("certificate")} className={`${styles.tab} ${tab === "certificate" ? styles.tabActive : ""}`}>
           <FileText className="h-4 w-4" />
           Upload Sertifikat
@@ -461,7 +461,7 @@ export default function PembimbingSertifikatRekapPage() {
       </div>
 
       {tab === "certificate" && (
-        <Card data-tour="sert-cert-form">
+        <Card>
           <CardHeader title="Kirim Sertifikat PKL" />
           <div className={styles.formBody}>
             <div className={styles.formGroup}>

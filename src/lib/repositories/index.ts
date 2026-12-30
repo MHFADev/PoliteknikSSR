@@ -25,7 +25,6 @@ export type { ILogbookRepository } from "./interfaces/ILogbookRepository";
 export type { IAnnouncementRepository } from "./interfaces/IAnnouncementRepository";
 export type { ILocationRepository } from "./interfaces/ILocationRepository";
 export type { IStudyProgramRepository } from "./interfaces/IStudyProgramRepository";
-export type { IAuthProvider, AuthUser } from "./interfaces/IAuthProvider";
 export type { IStorageProvider, StorageFile } from "./interfaces/IStorageProvider";
 
 import type { IUserRepository } from "./interfaces/IUserRepository";

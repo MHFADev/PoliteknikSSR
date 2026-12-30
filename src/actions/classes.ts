@@ -1,12 +1,13 @@
 "use server";
 
+import { isUuid } from "@/lib/auth/admin-guard-rules";
+
 import { createDbClient } from "@/lib/db/table";
 import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
 import { CLASSES_TAG } from "@/lib/repositories/cache-tags";
 import { requireCaller,
   requirePermission, ACCESS_DENIED, ADMIN_ROLES } from "@/lib/auth/guard";
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function validateClassName(nama: unknown): { trimmed: string } | { error: string } {
   const trimmed = typeof nama === "string" ? nama.trim() : "";
@@ -62,7 +63,7 @@ export async function addClass(nama: string): Promise<{ id?: string; error?: str
 export async function renameClass(id: string, nama: string): Promise<{ error?: string }> {
   const caller = await requirePermission("classes.manage");
   if (!caller) return { error: ACCESS_DENIED };
-  if (typeof id !== "string" || !UUID_RE.test(id)) return { error: "ID kelas tidak valid." };
+  if (!isUuid(id)) return { error: "ID kelas tidak valid." };
 
   const valid = validateClassName(nama);
   if ("error" in valid) return { error: valid.error };
@@ -78,7 +79,7 @@ export async function renameClass(id: string, nama: string): Promise<{ error?: s
 export async function deleteClass(id: string): Promise<{ error?: string }> {
   const caller = await requirePermission("classes.manage");
   if (!caller) return { error: ACCESS_DENIED };
-  if (typeof id !== "string" || !UUID_RE.test(id)) return { error: "ID kelas tidak valid." };
+  if (!isUuid(id)) return { error: "ID kelas tidak valid." };
 
   const db = createDbClient();
   const { error } = await db.from("classes").delete().eq("id", id);

@@ -538,3 +538,13 @@
 - Fix kalender foto hadir: ambil record presensi dulu tanpa saring role siswa/approved, supaya presensi lama owner/admin/test tetap tampil; pembimbing tetap hanya bimbingannya.
 - Icon Sakit diganti sesuai referensi Hilmi: lingkaran penuh warna status + salib putih + ring luar (SVG sendiri di StatusBadge).
 - Kalender di dashboard admin/owner sekarang juga menampilkan foto siswa hadir per tanggal + panel Yang hadir, sama seperti halaman Kalender.
+
+## 2026-12-30 — Audit profesional + hard test + clean code
+- Hard test produksi: 47/47 route menu semua role 200, dashboard siswa 362-569 ms (dulu 38 detik, fix performa terverifikasi), guard antar-role rapat.
+- Hard test UI demo: 84/95 mentah, 9 artefak tes lulus retest, 2 FAIL axe kontras diperbaiki (token teks #55677d, amber-700).
+- Menu Lokasi GPS kini tampil juga untuk admin berhak locations.manage (sebelumnya hanya owner/root di nav padahal halaman+hak mengizinkan admin); nav admin/owner/root disatukan satu definisi.
+- /api/me: Cache-Control private, no-store (data sesi personal).
+- Validasi izin/logbook: minLength form disamakan 50 karakter + hint placeholder, sama dengan server.
+- Clean code: 20 file mati/yatim (2.681 baris) dikosongkan jadi stub (komponen yatim, CSS yatim, neon-migrate, PgAuthProvider/IAuthProvider), atribut data-tour sisa tutorial dihapus 38x/17 file, UUID_RE duplikat 7x disatukan ke isUuid, dependency date-fns + ws dihapus.
+- npm test hijau lagi: fallback react.cache di harness test-neon-layer, test migrasi usang dihapus dari rantai.
+- Palet biru bawaan tidak diubah.

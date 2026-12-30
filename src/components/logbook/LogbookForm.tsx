@@ -110,12 +110,12 @@ export function LogbookForm({ userId, existingContent, existingPhotoUrl }: { use
         </div>
         <textarea
           required
-          minLength={20}
+          minLength={50}
           maxLength={100}
           rows={6}
           value={content}
           onChange={(e) => setContent(e.target.value)}
-          placeholder="Ceritakan aktivitas PKL kamu hari ini: apa yang dikerjakan, kendala yang dihadapi, dan hal baru yang dipelajari..."
+          placeholder="Minimal 50 karakter. Ceritakan aktivitas PKL kamu hari ini: apa yang dikerjakan, kendala yang dihadapi, dan hal baru yang dipelajari..."
           className={styles.textArea}
         />
         

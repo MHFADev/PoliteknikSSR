@@ -23,7 +23,7 @@ export default async function PembimbingIzinPage() {
         <p>Tinjau dan proses pengajuan izin siswa bimbinganmu.</p>
       </div>
 
-      <div data-tour="pizin-list">
+      <div>
         <PendingLeaveApprovals initialRequests={(data as any) ?? []} />
       </div>
     </div>

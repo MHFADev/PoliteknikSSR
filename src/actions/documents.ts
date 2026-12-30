@@ -1,5 +1,7 @@
 "use server";
 
+import { isUuid } from "@/lib/auth/admin-guard-rules";
+
 import { createDbClient } from "@/lib/db/table";
 import { revalidatePath } from "next/cache";
 import type { PrakerinRecapData } from "@/lib/types";
@@ -17,7 +19,6 @@ import { fetchAllRows } from "@/lib/repositories/paginate";
 
 export type { PrakerinRecapData } from "@/lib/types";
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_FILE_BYTES = 20 * 1024 * 1024; // sama dengan batas uploadFile
 const ALLOWED_FILE_EXTS = [".pdf", ".jpg", ".jpeg", ".png", ".gif", ".webp"];
 const ALLOWED_FILE_TYPES = [
@@ -59,7 +60,7 @@ async function validateRecipient(
   caller: Caller,
   studentId: string
 ): Promise<{ ok: true } | { error: string }> {
-  if (typeof studentId !== "string" || !UUID_RE.test(studentId)) {
+  if (!isUuid(studentId)) {
     return { error: "ID siswa penerima tidak valid." };
   }
   const { data: student } = await createDbClient()
@@ -243,7 +244,7 @@ export async function getSentDocuments(): Promise<
 export async function markAsRead(documentId: string): Promise<void> {
   const caller = await requireCaller();
   if (!caller) return;
-  if (typeof documentId !== "string" || !UUID_RE.test(documentId)) return;
+  if (!isUuid(documentId)) return;
 
   const db = createDbClient();
   await db
@@ -259,7 +260,7 @@ export async function toggleKeepDocument(
 ): Promise<{ success: boolean; message?: string }> {
   const caller = await requireCaller();
   if (!caller) return { success: false, message: ACCESS_DENIED };
-  if (typeof documentId !== "string" || !UUID_RE.test(documentId)) {
+  if (!isUuid(documentId)) {
     return { success: false, message: "ID dokumen tidak valid." };
   }
   if (typeof keep !== "boolean") {

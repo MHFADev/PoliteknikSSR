@@ -43,11 +43,11 @@ export default async function SiswaLogbookPage() {
       </div>
 
       <div className={styles.formGrid}>
-        <div data-tour="logbook-form">
+        <div>
           <LogbookForm userId={user!.id} existingContent={todayEntry?.content} existingPhotoUrl={todayEntry?.photo_url ?? undefined} />
         </div>
 
-        <Card data-tour="logbook-history">
+        <Card>
           <CardHeader title="Riwayat Kegiatan" />
           <div className={styles.historyList}>
             {history && history.length > 0 ? (

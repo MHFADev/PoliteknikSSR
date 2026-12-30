@@ -22,7 +22,7 @@ export default async function PembimbingLogbookPage() {
         <p>Review dan beri nilai logbook siswa bimbinganmu.</p>
       </div>
 
-      <div data-tour="plogbook-list">
+      <div>
         <LogbookReviewList initialEntries={(data as any) ?? []} />
       </div>
     </div>

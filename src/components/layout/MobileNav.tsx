@@ -151,7 +151,6 @@ export function MobileNav({ role, fullName, avatarUrl, permissions }: Props) {
             <Link
               key={item.href}
               href={item.href}
-              data-tour={tourAttr}
               aria-label={item.label}
               title={item.label}
               className={cn(styles.navItem, active && styles.navItemActive)}
@@ -174,7 +173,6 @@ export function MobileNav({ role, fullName, avatarUrl, permissions }: Props) {
           <div className={styles.moreWrapper}>
             <button
               onClick={() => setShowMore(!showMore)}
-              data-tour="expand-more"
               className={cn(styles.navItem, showMore && styles.navItemActive)}
             >
               <div className={styles.navIconWrap}>
@@ -203,7 +201,6 @@ export function MobileNav({ role, fullName, avatarUrl, permissions }: Props) {
                         <Link
                           key={item.href}
                           href={item.href}
-                          data-tour={tourAttr}
                           onClick={() => setShowMore(false)}
                           className={cn(styles.moreItem, active && styles.moreItemActive)}
                         >

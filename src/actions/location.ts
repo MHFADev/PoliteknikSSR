@@ -1,5 +1,7 @@
 "use server";
 
+import { isUuid } from "@/lib/auth/admin-guard-rules";
+
 import { Repositories } from "@/lib/repositories";
 import {
   requireCaller,
@@ -9,7 +11,6 @@ import {
   isValidCoordinates,
 } from "@/lib/auth/guard";
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function validateLocation(
   nama: string,
@@ -114,7 +115,7 @@ export async function addLocation(nama: string, latitude: number, longitude: num
 export async function updateLocation(id: string, nama: string, latitude: number, longitude: number, radius_meters: number) {
   const caller = await requirePermission("locations.manage");
   if (!caller) return { success: false, message: ACCESS_DENIED };
-  if (typeof id !== "string" || !UUID_RE.test(id)) {
+  if (!isUuid(id)) {
     return { success: false, message: "ID lokasi tidak valid." };
   }
 
@@ -134,7 +135,7 @@ export async function updateLocation(id: string, nama: string, latitude: number,
 export async function deleteLocation(id: string) {
   const caller = await requirePermission("locations.manage");
   if (!caller) return { success: false, message: ACCESS_DENIED };
-  if (typeof id !== "string" || !UUID_RE.test(id)) {
+  if (!isUuid(id)) {
     return { success: false, message: "ID lokasi tidak valid." };
   }
 

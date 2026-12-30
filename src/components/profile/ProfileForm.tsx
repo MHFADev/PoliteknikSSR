@@ -282,7 +282,7 @@ export function ProfileForm() {
           - Upload gambar yang dikompres agresif (max 150KB)
           - Preview langsung tanpa refresh halaman
           ========================================== */}
-      <Card variant="skylearn" data-tour="profile-photo">
+      <Card variant="skylearn">
         <div className={styles.formSectionTitle}>
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
             <Camera className="h-5 w-5 text-[#2563eb]" />
@@ -357,7 +357,7 @@ export function ProfileForm() {
           - Form edit nama, NIS/NIP, kelas
           - Email dan role hanya ditampilkan (readonly)
           ========================================== */}
-      <Card variant="skylearn" data-tour="profile-data">
+      <Card variant="skylearn">
         <div className={styles.formSectionTitle}>
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
             <User className="h-5 w-5 text-[#2563eb]" />
@@ -459,7 +459,7 @@ export function ProfileForm() {
           - Verifikasi password lama sebelum ganti
           - Password baru minimal 8 karakter
           ========================================== */}
-      <Card variant="skylearn" data-tour="profile-password">
+      <Card variant="skylearn">
         <div className={styles.formSectionTitle}>
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
             <Key className="h-5 w-5 text-[#2563eb]" />

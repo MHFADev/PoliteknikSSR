@@ -13,11 +13,11 @@
 :root {
   /* ── Teks ─────────────────────────────── */
   --color-deep: #1b3c53;
-  --color-mist-dim: #64748b;
+  --color-mist-dim: #55677d; /* #64748b di bg halaman hanya 4,40:1, gagal AA */
   --color-steel: #456882;
   --color-ink: #0f172a;
   --color-ink-muted: #475569;
-  --color-ink-subtle: #64748b; /* was #94a3b8 = 2.56:1, gagal AA */
+  --color-ink-subtle: #55677d; /* #64748b di bg halaman hanya 4,40:1, gagal AA */
 
   /* ── Border / Outline ─────────────────── */
   --color-outline: #e2e8f0;

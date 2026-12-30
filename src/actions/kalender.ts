@@ -1,5 +1,7 @@
 "use server";
 
+import { isUuid } from "@/lib/auth/admin-guard-rules";
+
 import { Repositories } from "@/lib/repositories";
 import { createDbClient } from "@/lib/db/table";
 import { revalidatePath } from "next/cache";
@@ -21,7 +23,6 @@ import {
 } from "@/lib/attendance-status";
 import { getResolvedAttendanceSettings } from "@/lib/repositories/postgresql/PgAttendanceRepository";
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function isValidYearMonth(year: unknown, month: unknown): boolean {
@@ -68,7 +69,7 @@ function validateEvent(input: EventInput): { clean: EventInput } | { error: stri
   if (input.tipe !== "libur" && input.tipe !== "event") {
     return { error: "Tipe event tidak valid." };
   }
-  if (input.student_id != null && (typeof input.student_id !== "string" || !UUID_RE.test(input.student_id))) {
+  if (input.student_id != null && !isUuid(input.student_id)) {
     return { error: "ID siswa tujuan tidak valid." };
   }
   return {
@@ -89,7 +90,7 @@ export async function getEvents(year: number, month: number, studentId?: string 
   if (!isValidYearMonth(year, month)) return [];
   // Siswa hanya boleh melihat event umum + event untuk dirinya.
   const isStaff = STAFF_ROLES.includes(caller.role);
-  if (isStaff && studentId != null && !UUID_RE.test(studentId)) return [];
+  if (isStaff && studentId != null && !isUuid(studentId)) return [];
   const effectiveStudentId = isStaff ? studentId ?? null : caller.id;
   return Repositories.calendar().getEvents(year, month, effectiveStudentId);
 }
@@ -166,7 +167,7 @@ export async function updateEvent(
 ) {
   const caller = await requirePermission("calendar.manage");
   if (!caller) return { success: false, message: ACCESS_DENIED };
-  if (typeof id !== "string" || !UUID_RE.test(id)) {
+  if (!isUuid(id)) {
     return { success: false, message: "ID event tidak valid." };
   }
 
@@ -193,7 +194,7 @@ export async function updateEvent(
 export async function deleteEvent(id: string) {
   const caller = await requirePermission("calendar.manage");
   if (!caller) return { success: false, message: ACCESS_DENIED };
-  if (typeof id !== "string" || !UUID_RE.test(id)) {
+  if (!isUuid(id)) {
     return { success: false, message: "ID event tidak valid." };
   }
 
@@ -210,7 +211,7 @@ export async function getStudentAttendanceByMonth(studentId: string, year: numbe
   const empty = { records: [], leaves: [], studentSince: null };
   const caller = await requireCaller();
   if (!caller) return empty;
-  if (typeof studentId !== "string" || !UUID_RE.test(studentId)) return empty;
+  if (!isUuid(studentId)) return empty;
   if (!isValidYearMonth(year, month)) return empty;
   // Siswa hanya data dirinya; pembimbing hanya bimbingannya; admin semua.
   if (caller.role === "siswa") {

@@ -15,7 +15,7 @@ export default async function PembimbingQRPage() {
       </div>
 
       <div className={styles.qrCentered}>
-        <div className={styles.qrWrapper} data-tour="pqr-card">
+        <div className={styles.qrWrapper}>
           <QRGeneratorCard initialSession={session ?? null} showSettings={false} />
         </div>
       </div>

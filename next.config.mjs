@@ -28,7 +28,6 @@ const nextConfig = {
     optimizePackageImports: [
       "@coolicons/react",
       
-      "date-fns",
       "framer-motion",
     ],
   },

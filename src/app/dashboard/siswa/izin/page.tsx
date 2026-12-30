@@ -35,11 +35,11 @@ export default async function SiswaIzinPage() {
       </div>
 
       <div className={styles.formGrid}>
-        <div data-tour="izin-form">
+        <div>
           <LeaveRequestForm />
         </div>
 
-        <Card data-tour="izin-history">
+        <Card>
           <CardHeader title="Riwayat Pengajuan" />
           <div className={styles.historyList}>
             {history && history.length > 0 ? (

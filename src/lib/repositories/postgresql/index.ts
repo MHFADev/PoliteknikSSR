@@ -13,5 +13,4 @@ export { PgLogbookRepository } from "./PgLogbookRepository";
 export { PgAnnouncementRepository } from "./PgAnnouncementRepository";
 export { PgLocationRepository } from "./PgLocationRepository";
 export { PgStudyProgramRepository } from "./PgStudyProgramRepository";
-export { PgAuthProvider } from "./PgAuthProvider";
 export { PgStorageProvider } from "./PgStorageProvider";

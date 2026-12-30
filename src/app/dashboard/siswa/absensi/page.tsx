@@ -21,7 +21,7 @@ function LiveClock() {
   }, []);
   const wib = new Date(now.toLocaleString("en-US", { timeZone: "Asia/Jakarta" }));
   return (
-    <div data-tour="absensi-clock" style={{ textAlign: "center", padding: "0.75rem 1rem", background: "linear-gradient(135deg, #0F172A 0%, #1E293B 100%)", borderRadius: "1rem", color: "#fff" }}>
+    <div style={{ textAlign: "center", padding: "0.75rem 1rem", background: "linear-gradient(135deg, #0F172A 0%, #1E293B 100%)", borderRadius: "1rem", color: "#fff" }}>
       <div style={{ fontSize: "0.75rem", opacity: 0.6, marginBottom: "0.15rem" }}>
         {DAYS[wib.getDay()]}, {wib.getDate()} {MONTHS[wib.getMonth()]} {wib.getFullYear()}
       </div>
@@ -63,11 +63,11 @@ export default function SiswaAbsensiPage() {
 
       <LiveClock />
 
-      <div data-tour="absensi-gps">
+      <div>
         <GpsStatusCard state={gps} onRetry={start} />
       </div>
 
-      <Card className={styles.scannerCard} data-tour="absensi-scan">
+      <Card className={styles.scannerCard}>
         <QRScanner
           gpsReady={inside}
           gpsDisabledReason={

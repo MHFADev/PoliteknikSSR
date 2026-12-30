@@ -1,16 +1,17 @@
 "use server";
 
+import { isUuid } from "@/lib/auth/admin-guard-rules";
+
 import { createDbClient } from "@/lib/db/table";
 import { requireCaller, STAFF_ROLES } from "@/lib/auth/guard";
 
 type Notif = { user_id: string; title: string; message?: string; link?: string };
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function sanitizeNotif(item: unknown): Notif | null {
   if (!item || typeof item !== "object") return null;
   const n = item as Notif;
-  if (typeof n.user_id !== "string" || !UUID_RE.test(n.user_id)) return null;
+  if (!isUuid(n.user_id)) return null;
   const title = typeof n.title === "string" ? n.title.trim() : "";
   if (!title || title.length > 200) return null;
   const message =

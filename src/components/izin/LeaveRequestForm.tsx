@@ -144,12 +144,12 @@ export function LeaveRequestForm() {
           </div>
           <textarea
             required
-            minLength={10}
+            minLength={50}
             maxLength={100}
             rows={3}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder="Jelaskan alasan pengajuan secara singkat..."
+            placeholder="Jelaskan alasan pengajuan (minimal 50 karakter)..."
             className={styles.textArea}
           />
         </div>

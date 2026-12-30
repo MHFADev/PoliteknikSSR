@@ -1,3 +1,2 @@
-// Konfigurasi database: Neon Postgres via DATABASE_URL,
-// demo in-memory via PKL_DEMO_MODE=1, selain itu mode setup.
-export { getDbMode, isDemoMode, SETUP_MESSAGE, type DbMode } from "./db/mode";
+/* Dihapus 2026-12-30 (audit clean code): tidak ada pengimpor. File dipertahankan sebagai stub karena push-files tidak bisa menghapus file repo; aman di-git-rm. */
+export {};

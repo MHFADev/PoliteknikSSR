@@ -348,7 +348,7 @@ export default function SiswaKalenderPage() {
         )}
       </div>
 
-      <div className={styles.statGrid} data-tour="kalender-stats">
+      <div className={styles.statGrid}>
         <div className={styles.statCard}>
           <div className={`${styles.statIcon} ${styles.statIconGreen}`}>
             <CalendarCheck className="h-5 w-5" />
@@ -453,7 +453,7 @@ export default function SiswaKalenderPage() {
 
       <div className={styles.contentLayout}>
         <div className={styles.calendarSection}>
-          <Card data-tour="kalender-grid">
+          <Card>
             <div className={styles.calendarNav}>
               <div className={styles.calendarNavGroup}>
                 <button type="button" onClick={prevMonth} className={styles.calendarNavBtn} aria-label="Bulan sebelumnya">
@@ -585,7 +585,7 @@ export default function SiswaKalenderPage() {
 
         <div className={styles.sidebar}>
           {/* Upcoming Events */}
-          <Card className={styles.sidebarCard} data-tour="kalender-events">
+          <Card className={styles.sidebarCard}>
             <CardHeader
               title="Event Mendatang"
               action={
@@ -636,7 +636,7 @@ export default function SiswaKalenderPage() {
           </Card>
 
           {/* Quick Stats */}
-          <Card className={styles.sidebarCard} data-tour="kalender-summary">
+          <Card className={styles.sidebarCard}>
             <CardHeader title="Ringkasan Bulan" />
             <div className={styles.quickStats}>
               <div className={styles.quickStatItem}>

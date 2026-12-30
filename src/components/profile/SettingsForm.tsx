@@ -426,7 +426,7 @@ export function SettingsForm({ role }: SettingsFormProps) {
               Kartu duplikat Periode/QR Expiry/Default Radius di sini
               dihapus (2026-12-23) — nilai QR yang berlaku tetap yang di
               app_settings, radius diatur per titik di peta. */}
-          <Card variant="skylearn" data-tour="admin-presensi-settings">
+          <Card variant="skylearn">
             <div className={styles.formSectionTitle}>
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                 <MapPin className="h-5 w-5 text-[#2563eb]" />

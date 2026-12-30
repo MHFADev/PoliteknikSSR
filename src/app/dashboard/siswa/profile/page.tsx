@@ -32,7 +32,7 @@ export default async function SiswaProfilePage() {
         <p>Kelola data diri, pembimbing, dan password akun kamu.</p>
       </div>
 
-      <div data-tour="profile-mentor">
+      <div>
         <MentorSelector studentJurusanId={profile?.jurusan_id} profileMode />
       </div>
 

@@ -5,7 +5,7 @@
  * yang diizinkan untuk presensi (geofence).
  *
  * Geofence tidak terbuka publik: wajib login + approved (semua role).
- * Dipakai komponen LocationVerifier (siswa).
+ * Dipakai halaman absensi siswa untuk cek radius GPS.
  */
 
 import { NextResponse } from "next/server";

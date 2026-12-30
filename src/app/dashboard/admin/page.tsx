@@ -273,7 +273,7 @@ export default async function AdminOverviewPage() {
       </div>
 
       {/* ─── Stat Ringkas — 1 baris, responsive ──────────────── */}
-      <div className={styles.statRow} data-tour="adash-stats">
+      <div className={styles.statRow}>
         <StatCard
           label="Siswa"
           value={siswaCount ?? 0}

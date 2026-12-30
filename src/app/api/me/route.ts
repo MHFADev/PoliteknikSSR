@@ -15,6 +15,9 @@ import { getDbMode } from "@/lib/db/mode";
  * query profiles dari browser). Juga menyegarkan claims cookie
  * middleware dari DB (mis. sesudah admin approve).
  */
+// Data sesi personal: jangan pernah masuk cache bersama.
+const NO_STORE = { "Cache-Control": "private, no-store" } as const;
+
 export async function GET() {
   const mode = getDbMode();
   const user = await getSessionUser();
@@ -25,7 +28,7 @@ export async function GET() {
     if (store.get(SESSION_COOKIE)?.value || store.get(CLAIMS_COOKIE)?.value) {
       await destroySession();
     }
-    return NextResponse.json({ mode, user: null });
+    return NextResponse.json({ mode, user: null }, { headers: NO_STORE });
   }
   const db = createDbClient();
   const { data: profile } = await db
@@ -35,12 +38,15 @@ export async function GET() {
     .maybeSingle();
   if (!profile) {
     await destroySession();
-    return NextResponse.json({ mode, user: null });
+    return NextResponse.json({ mode, user: null }, { headers: NO_STORE });
   }
   await setClaimsCookieFromProfile(user.id, profile);
   const { metadata, users, ...rest } = profile;
-  return NextResponse.json({
-    mode,
-    user: { ...rest, email: users?.email ?? user.email, blocked: metadata?.blocked === true },
-  });
+  return NextResponse.json(
+    {
+      mode,
+      user: { ...rest, email: users?.email ?? user.email, blocked: metadata?.blocked === true },
+    },
+    { headers: NO_STORE },
+  );
 }

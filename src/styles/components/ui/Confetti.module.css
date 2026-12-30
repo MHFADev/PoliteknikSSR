@@ -1,18 +1,1 @@
-/* Confetti - Komponen animasi confetti untuk perayaan */
-.confettiContainer {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 50;
-  overflow: hidden;
-}
-
-.confettiPiece {
-  position: absolute;
-  top: -10px;
-  border-radius: 9999px;
-}
-
-.confettiPieceSquare {
-  border-radius: 0;
-}
+/* Dihapus 2026-12-30 (audit clean code): CSS yatim tanpa pengimpor. Stub karena push-files tidak bisa menghapus file repo; aman di-git-rm. */

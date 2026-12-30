@@ -57,6 +57,9 @@ for (const file of fs.readdirSync(OUT, { recursive: true })) {
 const require = createRequire(import.meta.url);
 process.env.NODE_PATH = process.cwd() + "/node_modules";
 require("node:module").Module._initPaths();
+// react.cache hanya ada di runtime RSC Next; di Node polos beri fallback identitas.
+const react = require("react");
+if (typeof react.cache !== "function") react.cache = (fn) => fn;
 const { createDbClient } = require(`${OUT}/lib/db/table.js`);
 const session = require(`${OUT}/lib/auth/session.js`);
 const google = require(`${OUT}/lib/auth/google.js`);

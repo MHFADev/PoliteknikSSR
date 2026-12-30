@@ -21,6 +21,27 @@ import { type AppIcon } from "@/components/ui/Icon";
 
 export type NavItem = { href: string; label: string; icon: AppIcon; group?: string };
 
+// Admin/owner/root berbagi menu yang sama; hak akses per menu
+// disaring filterNavByPermissions (mis. Lokasi GPS butuh
+// locations.manage, yang memang hak operasional admin).
+const ADMIN_NAV: NavItem[] = [
+  { href: "/dashboard/admin",            label: "Dashboard",           icon: LayoutDashboard, group: "Utama" },
+  { href: "/dashboard/admin/absensi",     label: "Rekap Absensi",      icon: FileText, group: "Manajemen" },
+  { href: "/dashboard/admin/pengguna",    label: "Kelola Pengguna",    icon: Users, group: "Manajemen" },
+  { href: "/dashboard/admin/study-programs", label: "Program Studi",   icon: GraduationCap, group: "Manajemen" },
+  { href: "/dashboard/admin/kelas",        label: "Kelola Kelas",      icon: ListOrdered, group: "Manajemen" },
+  { href: "/dashboard/admin/sertifikat-rekap", label: "Sertifikat & Nilai", icon: Award, group: "Manajemen" },
+  { href: "/dashboard/admin/qr",          label: "Generate QR",        icon: QrCode, group: "Manajemen" },
+  { href: "/dashboard/admin/izin",        label: "Data Izin",          icon: FileText, group: "Data" },
+  { href: "/dashboard/admin/kegiatan-harian", label: "Data Kegiatan",  icon: NotebookPen, group: "Data" },
+  { href: "/dashboard/admin/kalender",    label: "Kalender PKL",       icon: CalendarDays, group: "Data" },
+  { href: "/dashboard/admin/broadcast",   label: "Broadcast",          icon: Megaphone, group: "Komunikasi" },
+  { href: "/dashboard/admin/lokasi",      label: "Lokasi GPS",         icon: MapPin, group: "Laporan" },
+  { href: "/dashboard/admin/export",      label: "Ekspor Data",        icon: Download, group: "Laporan" },
+  { href: "/dashboard/admin/profile",     label: "Profil Saya",        icon: UserCircle, group: "Akun" },
+  { href: "/dashboard/admin/settings",    label: "Pengaturan",         icon: Settings, group: "Akun" },
+];
+
 export const NAV: Record<string, NavItem[]> = {
   siswa: [
     { href: "/dashboard/siswa",             label: "Dashboard",       icon: LayoutDashboard, group: "Utama" },
@@ -44,79 +65,24 @@ export const NAV: Record<string, NavItem[]> = {
     { href: "/dashboard/pembimbing/profile",     label: "Profil Saya",        icon: UserCircle, group: "Akun" },
     { href: "/dashboard/pembimbing/settings",    label: "Pengaturan",         icon: Settings, group: "Akun" },
   ],
-  admin: [
-    { href: "/dashboard/admin",            label: "Dashboard",           icon: LayoutDashboard, group: "Utama" },
-    { href: "/dashboard/admin/absensi",     label: "Rekap Absensi",      icon: FileText, group: "Manajemen" },
-    { href: "/dashboard/admin/pengguna",    label: "Kelola Pengguna",    icon: Users, group: "Manajemen" },
-    { href: "/dashboard/admin/study-programs", label: "Program Studi",   icon: GraduationCap, group: "Manajemen" },
-    { href: "/dashboard/admin/kelas",        label: "Kelola Kelas",      icon: ListOrdered, group: "Manajemen" },
-    { href: "/dashboard/admin/sertifikat-rekap", label: "Sertifikat & Nilai", icon: Award, group: "Manajemen" },
-    { href: "/dashboard/admin/qr",          label: "Generate QR",        icon: QrCode, group: "Manajemen" },
-    { href: "/dashboard/admin/izin",        label: "Data Izin",          icon: FileText, group: "Data" },
-    { href: "/dashboard/admin/kegiatan-harian", label: "Data Kegiatan",  icon: NotebookPen, group: "Data" },
-    { href: "/dashboard/admin/kalender",    label: "Kalender PKL",       icon: CalendarDays, group: "Data" },
-    { href: "/dashboard/admin/broadcast",   label: "Broadcast",          icon: Megaphone, group: "Komunikasi" },
-    { href: "/dashboard/admin/export",      label: "Ekspor Data",        icon: Download, group: "Laporan" },
-    { href: "/dashboard/admin/profile",     label: "Profil Saya",        icon: UserCircle, group: "Akun" },
-    { href: "/dashboard/admin/settings",    label: "Pengaturan",         icon: Settings, group: "Akun" },
-  ],
-  owner: [
-    { href: "/dashboard/admin",            label: "Dashboard",           icon: LayoutDashboard, group: "Utama" },
-    { href: "/dashboard/admin/absensi",     label: "Rekap Absensi",      icon: FileText, group: "Manajemen" },
-    { href: "/dashboard/admin/pengguna",    label: "Kelola Pengguna",    icon: Users, group: "Manajemen" },
-    { href: "/dashboard/admin/study-programs", label: "Program Studi",   icon: GraduationCap, group: "Manajemen" },
-    { href: "/dashboard/admin/kelas",        label: "Kelola Kelas",      icon: ListOrdered, group: "Manajemen" },
-    { href: "/dashboard/admin/sertifikat-rekap", label: "Sertifikat & Nilai", icon: Award, group: "Manajemen" },
-    { href: "/dashboard/admin/qr",          label: "Generate QR",        icon: QrCode, group: "Manajemen" },
-    { href: "/dashboard/admin/izin",        label: "Data Izin",          icon: FileText, group: "Data" },
-    { href: "/dashboard/admin/kegiatan-harian", label: "Data Kegiatan",  icon: NotebookPen, group: "Data" },
-    { href: "/dashboard/admin/kalender",    label: "Kalender PKL",       icon: CalendarDays, group: "Data" },
-    { href: "/dashboard/admin/broadcast",   label: "Broadcast",          icon: Megaphone, group: "Komunikasi" },
-    { href: "/dashboard/admin/lokasi",      label: "Lokasi GPS",         icon: MapPin, group: "Laporan" },
-    { href: "/dashboard/admin/export",      label: "Ekspor Data",        icon: Download, group: "Laporan" },
-    { href: "/dashboard/admin/profile",     label: "Profil Saya",        icon: UserCircle, group: "Akun" },
-    { href: "/dashboard/admin/settings",    label: "Pengaturan",         icon: Settings, group: "Akun" },
-  ],
-  root: [
-    { href: "/dashboard/admin",            label: "Dashboard",           icon: LayoutDashboard, group: "Utama" },
-    { href: "/dashboard/admin/absensi",     label: "Rekap Absensi",      icon: FileText, group: "Manajemen" },
-    { href: "/dashboard/admin/pengguna",    label: "Kelola Pengguna",    icon: Users, group: "Manajemen" },
-    { href: "/dashboard/admin/study-programs", label: "Program Studi",   icon: GraduationCap, group: "Manajemen" },
-    { href: "/dashboard/admin/kelas",        label: "Kelola Kelas",      icon: ListOrdered, group: "Manajemen" },
-    { href: "/dashboard/admin/sertifikat-rekap", label: "Sertifikat & Nilai", icon: Award, group: "Manajemen" },
-    { href: "/dashboard/admin/qr",          label: "Generate QR",        icon: QrCode, group: "Manajemen" },
-    { href: "/dashboard/admin/izin",        label: "Data Izin",          icon: FileText, group: "Data" },
-    { href: "/dashboard/admin/kegiatan-harian", label: "Data Kegiatan",  icon: NotebookPen, group: "Data" },
-    { href: "/dashboard/admin/kalender",    label: "Kalender PKL",       icon: CalendarDays, group: "Data" },
-    { href: "/dashboard/admin/broadcast",   label: "Broadcast",          icon: Megaphone, group: "Komunikasi" },
-    { href: "/dashboard/admin/lokasi",      label: "Lokasi GPS",         icon: MapPin, group: "Laporan" },
-    { href: "/dashboard/admin/export",      label: "Ekspor Data",        icon: Download, group: "Laporan" },
-    { href: "/dashboard/admin/profile",     label: "Profil Saya",        icon: UserCircle, group: "Akun" },
-    { href: "/dashboard/admin/settings",    label: "Pengaturan",         icon: Settings, group: "Akun" },
-  ],
+  admin: ADMIN_NAV,
+  owner: ADMIN_NAV,
+  root: ADMIN_NAV,
 };
+
+const ADMIN_MAIN_NAV: NavItem[] = [
+  { href: "/dashboard/admin",         label: "Dashboard",  icon: LayoutDashboard },
+  { href: "/dashboard/admin/absensi",  label: "Absensi",   icon: FileText },
+  { href: "/dashboard/admin/qr",       label: "QR Code",   icon: QrCode },
+  { href: "/dashboard/admin/pengguna", label: "Pengguna",  icon: Users },
+];
 
 export const MAIN_NAV: Record<string, NavItem[]> = {
   siswa: NAV.siswa.slice(0, 4),
   pembimbing: NAV.pembimbing.slice(0, 3),
-  admin: [
-    { href: "/dashboard/admin",         label: "Dashboard",  icon: LayoutDashboard },
-    { href: "/dashboard/admin/absensi",  label: "Absensi",   icon: FileText },
-    { href: "/dashboard/admin/qr",       label: "QR Code",   icon: QrCode },
-    { href: "/dashboard/admin/pengguna", label: "Pengguna",  icon: Users },
-  ],
-  owner: [
-    { href: "/dashboard/admin",         label: "Dashboard",  icon: LayoutDashboard },
-    { href: "/dashboard/admin/absensi",  label: "Absensi",   icon: FileText },
-    { href: "/dashboard/admin/qr",       label: "QR Code",   icon: QrCode },
-    { href: "/dashboard/admin/pengguna", label: "Pengguna",  icon: Users },
-  ],
-  root: [
-    { href: "/dashboard/admin",         label: "Dashboard",  icon: LayoutDashboard },
-    { href: "/dashboard/admin/absensi",  label: "Absensi",   icon: FileText },
-    { href: "/dashboard/admin/qr",       label: "QR Code",   icon: QrCode },
-    { href: "/dashboard/admin/pengguna", label: "Pengguna",  icon: Users },
-  ],
+  admin: ADMIN_MAIN_NAV,
+  owner: ADMIN_MAIN_NAV,
+  root: ADMIN_MAIN_NAV,
 };
 
 export const MORE_NAV: Record<string, NavItem[]> = {
