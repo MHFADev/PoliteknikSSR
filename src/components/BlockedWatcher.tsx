@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { signOutAction } from "@/actions/auth";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -9,10 +9,29 @@ import {
   X,
 } from "@coolicons/react";
 
+/*
+ * Penjaga sesi semua halaman terlindungi (dipasang sekali di root
+ * layout). Dulu watcher hanya ada di 3 layout dashboard dan hanya
+ * polling 15 detik: korban paksa logout di /absen, /complete-profile,
+ * /waiting-approval, tab latar/PWA (interval dibekukan browser), atau
+ * yang klik menu (halaman cache) diam di halaman terakhir selamanya,
+ * tidak pernah balik login. Kini cek juga saat pindah halaman, tab
+ * kembali aktif (visibility/focus/pageshow), dan jaringan online.
+ */
+const PROTECTED_PREFIXES = ["/dashboard", "/absen", "/complete-profile", "/waiting-approval"];
+const POLL_MS = 5000;
+function isProtected(pathname: string | null): boolean {
+  if (!pathname) return false;
+  return PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + "/"));
+}
+
 export function BlockedWatcher() {
   const router = useRouter();
+  const pathname = usePathname();
   const [showPopup, setShowPopup] = useState(false);
   const blockedRef = useRef(false);
+  const leavingRef = useRef(false);
+  const inFlightRef = useRef(false);
 
   const handleBlocked = useCallback(() => {
     if (blockedRef.current) return;
@@ -20,30 +39,43 @@ export function BlockedWatcher() {
     setShowPopup(true);
   }, []);
 
-  useEffect(() => {
-    let intervalId: ReturnType<typeof setInterval>;
-
-    async function checkApproved() {
-      try {
-        const res = await fetch("/api/me", { cache: "no-store" });
-        const data = await res.json();
-        if (res.ok && !data.user) {
-          // Sesi dicabut admin (paksa logout) / kedaluwarsa: bersihkan
-          // cookie lewat rute khusus lalu ke login, jangan blank/loop.
-          window.location.replace("/api/auth/session-ended");
-          return;
-        }
-        if (data.user && (data.user.blocked || data.user.approved === false)) {
-          handleBlocked();
-        }
-      } catch { /* jaringan putus: coba lagi interval berikut */ }
-    }
-
-    checkApproved();
-    intervalId = setInterval(checkApproved, 15000);
-
-    return () => clearInterval(intervalId);
+  const checkApproved = useCallback(async () => {
+    if (leavingRef.current || inFlightRef.current) return;
+    if (!isProtected(window.location.pathname)) return;
+    inFlightRef.current = true;
+    try {
+      const res = await fetch("/api/me", { cache: "no-store" });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data && !data.user) {
+        leavingRef.current = true;
+        window.location.replace("/api/auth/session-ended");
+        return;
+      }
+      if (data?.user && (data.user.blocked || data.user.approved === false)) {
+        handleBlocked();
+      }
+    } catch { /* jaringan putus: coba lagi cek berikut */ }
+    finally { inFlightRef.current = false; }
   }, [handleBlocked]);
+
+  // Klik menu sesudah sesi dicabut: cek segera, jangan sajikan cache.
+  useEffect(() => { checkApproved(); }, [pathname, checkApproved]);
+
+  useEffect(() => {
+    const intervalId = setInterval(checkApproved, POLL_MS);
+    const onVisible = () => { if (document.visibilityState === "visible") checkApproved(); };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", checkApproved);
+    window.addEventListener("pageshow", checkApproved);
+    window.addEventListener("online", checkApproved);
+    return () => {
+      clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", checkApproved);
+      window.removeEventListener("pageshow", checkApproved);
+      window.removeEventListener("online", checkApproved);
+    };
+  }, [checkApproved]);
 
   async function handleLogout() {
     await signOutAction();

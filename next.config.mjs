@@ -21,6 +21,10 @@ const nextConfig = {
     formats: ["image/avif", "image/webp"],
   },
   experimental: {
+    // Halaman dinamis tidak disajikan dari cache router client:
+    // sesudah sesi dicabut, klik menu harus refetch ke server,
+    // bukan menampilkan halaman lama lalu diam/blank di sana.
+    staleTimes: { dynamic: 0, static: 180 },
     // Lampiran screenshot laporan maks 5 MB lewat server action.
     serverActions: { bodySizeLimit: "6mb" },
     // Per-icon/per-modul: barrel import tidak menarik seluruh paket.

@@ -15,7 +15,6 @@ import { Sidebar } from "@/components/layout/Sidebar";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { NotificationProvider } from "@/components/layout/NotificationProvider";
 import { RealtimeClock } from "@/components/RealtimeClock";
-import { BlockedWatcher } from "@/components/BlockedWatcher";
 import { dashboardPathForRole } from "@/lib/auth/guard-rules";
 import { getSessionUser } from "@/lib/auth/session";
 import { getCallerProfile } from "@/lib/auth/guard";
@@ -45,7 +44,6 @@ export default async function AdminLayout({
     /* 🔥 Layout — bg pake var() biar otomatis ngikut mode gelap/terang */
     <NotificationProvider>
       <div className="flex min-h-dvh flex-col lg:flex-row">
-        <BlockedWatcher />
         <Sidebar role={userRole} fullName={profile?.full_name ?? "Admin"} avatarUrl={profile?.avatar_url ?? null} permissions={permissions} />
         <MobileNav role={userRole} fullName={profile?.full_name ?? "Admin"} avatarUrl={profile?.avatar_url ?? null} permissions={permissions} />
 

@@ -9,6 +9,7 @@ import type { Metadata, Viewport } from "next";
 import { RouteProgressBar } from "@/components/RouteProgressBar";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
+import { BlockedWatcher } from "@/components/BlockedWatcher";
 import "./globals.css";
 
 import { Inter, Plus_Jakarta_Sans, Josefin_Sans } from "next/font/google";
@@ -73,6 +74,7 @@ export default function RootLayout({
         <ThemeProvider>
           <RouteProgressBar />
           <ServiceWorkerRegister />
+          <BlockedWatcher />
           {children}
         </ThemeProvider>
       </body>

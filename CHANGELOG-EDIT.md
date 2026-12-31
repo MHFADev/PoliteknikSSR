@@ -1,3 +1,16 @@
+## 2026-12-31 — Paksa logout tidak blank, korban balik login cepat
+- Akar: BlockedWatcher hanya ada di 3 layout dashboard dan hanya
+  polling 15 detik. Korban di /absen, /complete-profile,
+  /waiting-approval tidak pernah dicek; tab latar/PWA intervalnya
+  dibekukan browser; klik menu menyajikan halaman cache router.
+  Hasilnya korban diam di halaman terakhir/blank, tidak balik login.
+- Watcher kini dipasang sekali di root layout untuk semua halaman
+  terlindungi, polling 5 detik + cek segera saat pindah halaman,
+  tab kembali aktif (visibility/focus/pageshow), dan online.
+- staleTimes.dynamic=0: klik menu refetch ke server, bukan cache.
+- error.tsx global: tidak ada lagi blank putih permanen; sesi
+  berakhir langsung ke login, gangguan lain tampil pesan + tombol.
+
 ## 2026-12-31 — Batas upload gambar 4MB + tanggal WIB kalender/ekspor (QA)
 - /api/upload (foto profil/bukti izin/foto logbook) batasnya 20MB
   padahal payload Vercel maks ~4,5MB: file 5-20MB gagal di platform
