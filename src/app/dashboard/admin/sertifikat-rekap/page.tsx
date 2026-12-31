@@ -490,7 +490,7 @@ export default function SertifikatRekapPage() {
                     <>
                       <FileText className="h-8 w-8 opacity-40" />
                       <span>Klik untuk pilih file</span>
-                      <span className={styles.fileHint}>PDF, JPG, PNG (maks. 10MB)</span>
+                      <span className={styles.fileHint}>PDF, JPG, PNG (maks. 4MB)</span>
                     </>
                   )}
                 </label>
@@ -867,7 +867,7 @@ export default function SertifikatRekapPage() {
                       <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setPrakerinFile(null); }} className={styles.fileRemoveBtn}><X className="h-4 w-4" /></button>
                     </div>
                   ) : (
-                    <><FileText className="h-8 w-8 opacity-40" /><span>Klik untuk pilih file</span><span className={styles.fileHint}>PDF, JPG, PNG (maks. 10MB)</span></>
+                    <><FileText className="h-8 w-8 opacity-40" /><span>Klik untuk pilih file</span><span className={styles.fileHint}>PDF, JPG, PNG (maks. 4MB)</span></>
                   )}
                 </label>
               </div>
