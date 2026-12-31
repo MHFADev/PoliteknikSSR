@@ -8,6 +8,7 @@ import { randomUUID } from "crypto";
 import { requireCaller,
   requirePermission, ACCESS_DENIED, STAFF_ROLES } from "@/lib/auth/guard";
 import { getAppSettings } from "@/lib/repositories/postgresql/app-settings";
+import { wibParts } from "@/lib/attendance-rules";
 
 async function getQrExpiryHours(): Promise<number> {
   const data = await getAppSettings();
@@ -34,7 +35,9 @@ export async function generateTodaySession() {
   const user = caller;
 
   const sessionId = randomUUID();
-  const sessionDate = new Date().toISOString().slice(0, 10);
+  // Tanggal sesi WIB, sama dengan getTodaySession/auto-checkin.
+  // Tanggal UTC membuat sesi nyasar ke kemarin pada 00.00-06.59 WIB.
+  const sessionDate = wibParts(new Date()).date;
   const durationHours = await getQrExpiryHours();
   const expiresAt = new Date(Date.now() + durationHours * 60 * 60 * 1000);
 

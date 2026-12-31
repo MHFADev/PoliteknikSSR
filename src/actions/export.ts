@@ -17,8 +17,8 @@ export async function getExportAttendance(dateFrom: string, dateTo: string) {
   const db = createDbClient();
   const run = (sel: string) => fetchAllRows<any>((from, to) =>
     db.from("attendance_records").select(sel)
-      .gte("scanned_at", `${dateFrom}T00:00:00`)
-      .lte("scanned_at", `${dateTo}T23:59:59`)
+      .gte("scanned_at", `${dateFrom}T00:00:00+07:00`)
+      .lte("scanned_at", `${dateTo}T23:59:59+07:00`)
       .order("scanned_at", { ascending: false })
       .order("id", { ascending: true })
       .range(from, to)
@@ -36,8 +36,8 @@ export async function getExportLeave(dateFrom: string, dateTo: string) {
   const data = await fetchAllRows<any>((from, to) =>
     db.from("leave_requests")
       .select("created_at, type, status, start_date, end_date, reason, profiles!leave_requests_student_id_fkey(full_name, identity_number, kelas)")
-      .gte("created_at", `${dateFrom}T00:00:00`)
-      .lte("created_at", `${dateTo}T23:59:59`)
+      .gte("created_at", `${dateFrom}T00:00:00+07:00`)
+      .lte("created_at", `${dateTo}T23:59:59+07:00`)
       .order("created_at", { ascending: false })
       .order("id", { ascending: true })
       .range(from, to)

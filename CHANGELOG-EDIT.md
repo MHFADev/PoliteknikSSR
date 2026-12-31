@@ -1,3 +1,20 @@
+## 2026-12-31 — Tanggal sesi QR pakai WIB (QA)
+- Temuan QA kode: generateTodaySession memakai tanggal UTC,
+  sedangkan getTodaySession dan presensi GPS otomatis memakai
+  tanggal WIB. Generate QR jam 00.00-06.59 WIB membuat sesi
+  bertanggal kemarin (menimpa sesi kemarin) dan QR hilang
+  saat halaman dimuat ulang.
+- generateTodaySession kini memakai wibParts (Asia/Jakarta).
+- Ekspor presensi/izin: batas rentang kini eksplisit +07:00
+  (sebelumnya tanpa zona, bergeser mengikuti zona database).
+
+## 2026-12-31 — Sinkron label tema pengaturan (QA)
+- Temuan QA: toggle tema Gelap langsung gelap, tapi keluar tanpa
+  Simpan lalu kembali label balik "Terang" padahal UI gelap;
+  klik toggle malah mengunci Gelap lagi.
+- SettingsForm kini mengambil tema terpasang di perangkat
+  (localStorage) saat memuat, label selalu sama dengan tampilan.
+
 ## 2026-12-31 — Sidebar admin ringkas berkelompok
 - Menu admin/owner dikelompokkan Pantau (Dashboard, Rekap Absensi,
   Kalender, Generate QR), Kelola (Pengguna, Izin, Kegiatan, Upload,

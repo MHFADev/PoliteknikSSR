@@ -96,7 +96,16 @@ export function SettingsForm({ role }: SettingsFormProps) {
       // Panggil server action getSettings untuk mendapatkan preferensi user
       const data = await getSettings();
       if (data) {
-        setSettings(data);
+        // Tema yang benar-benar terpasang di perangkat (localStorage)
+        // menang atas nilai server: toggle menerapkan tema seketika,
+        // jadi bila user keluar tanpa Simpan, label harus tetap sama
+        // dengan tampilan, bukan balik ke nilai server lama.
+        const appliedTheme = localStorage.getItem("theme");
+        setSettings(
+          appliedTheme === "dark" || appliedTheme === "light"
+            ? { ...data, theme: appliedTheme }
+            : data
+        );
       } else {
         setError("Gagal memuat pengaturan. Silakan refresh halaman.");
       }
