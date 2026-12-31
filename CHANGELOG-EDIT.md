@@ -1,3 +1,8 @@
+## 2026-12-31 — Modal hak akses teks tidak kepotong (QA)
+- Temuan QA visual: modal Hak Akses mewarisi white-space:nowrap dan
+  rata tengah dari sel tabel, teks petunjuk/deskripsi kepotong di
+  tepi kanan modal. Dialog kini rata kiri + wrap normal.
+
 ## 2026-12-31 — Tanggal beranda WIB + validasi dokumen sertifikat (QA)
 - Temuan QA kode: beranda admin/pembimbing/siswa memakai tanggal UTC
   untuk statistik "hari ini", tren 7 hari, dan awal bulan; jam

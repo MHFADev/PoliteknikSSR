@@ -28,7 +28,8 @@
 @media(max-width:560px){.backdrop{align-items:flex-end;padding:0}.dialog{max-width:none;border-radius:18px 18px 0 0;max-height:92dvh}.foot{flex-direction:column}.save,.reset{width:100%}}
 
 /* Modal hak akses lebih lega dan mudah dipindai */
-.dialog{max-width:620px}
+.dialog{max-width:620px;text-align:left;white-space:normal}
+.rowText{flex:1}
 .hint{font-size:14.5px}
 .list{gap:6px;padding-bottom:8px}
 .row{align-items:flex-start;min-height:58px;padding:11px 12px;border:1px solid transparent}
