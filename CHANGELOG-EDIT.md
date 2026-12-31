@@ -1,3 +1,11 @@
+## 2026-12-31 — Scope pembimbing: logbook + izin hanya bimbingan (QA)
+- Temuan QA: halaman Penilaian Logbook pembimbing menampilkan
+  logbook SEMUA siswa (query tanpa filter), halaman Persetujuan
+  Izin mengandalkan komentar RLS lama padahal Neon tanpa RLS.
+- Helper getReviewScopeIds di guard: admin/owner/root semua,
+  pembimbing hanya student_mentors-nya, role lain kosong.
+  Dipakai kedua halaman; aksi nilai/approve sudah ter-scope.
+
 ## 2026-12-30 — Kartu GPS ringkas + layout absensi satu kartu
 - Saran Hilmi: jangan kebanyakan teks, layout numpuk.
 - Kartu GPS: judul status besar, satu baris jarak+akurasi,

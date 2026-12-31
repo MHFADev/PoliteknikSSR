@@ -150,6 +150,23 @@ export async function canReviewStudent(
   return false;
 }
 
+/**
+ * Scope daftar review: null = semua siswa (admin/owner/root);
+ * pembimbing = hanya id siswa bimbingannya (bisa kosong);
+ * role lain = [] (tidak lihat apa pun). Neon tidak punya RLS,
+ * jadi setiap query daftar wajib memakai scope ini.
+ */
+export async function getReviewScopeIds(caller: Caller): Promise<string[] | null> {
+  if (["admin", "owner", "root"].includes(caller.role)) return null;
+  if (caller.role !== "pembimbing") return [];
+  const { data } = await createDbClient()
+    .from("student_mentors")
+    .select("student_id")
+    .eq("mentor_id", caller.id)
+    .limit(1000);
+  return (data || []).map((r: any) => r.student_id);
+}
+
 /** Pemanggil approved yang punya hak akses tertentu (default role + override owner). */
 export async function requirePermission(key: PermissionKey): Promise<Caller | null> {
   const caller = await requireCaller();
