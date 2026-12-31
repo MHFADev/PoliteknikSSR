@@ -21,6 +21,7 @@ import type { Database } from "@/types/database";
 import { createDbClient } from "@/lib/db/table";
 import { revalidatePath } from "next/cache";
 import { getSessionUser } from "@/lib/auth/session";
+import { todayISODate } from "@/lib/utils";
 
 // -----------------------------------------------------------
 // Tipe internal untuk hasil query Pg + join profiles
@@ -318,7 +319,7 @@ export class PgCalendarRepository implements ICalendarRepository {
     totalSiswa: number;
   }> {
     const db = createDbClient();
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayISODate(); // WIB, bukan UTC
 
     const [
       { count: totalEvents, error: errTotal },
@@ -360,7 +361,7 @@ export class PgCalendarRepository implements ICalendarRepository {
    */
   async getUpcomingEvents(limit: number): Promise<CalendarEvent[]> {
     const db = createDbClient();
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayISODate(); // WIB, bukan UTC
 
     const { data, error } = await db
       .from("calendar_events")

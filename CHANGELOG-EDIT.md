@@ -1,3 +1,13 @@
+## 2026-12-31 — Batas upload gambar 4MB + tanggal WIB kalender/ekspor (QA)
+- /api/upload (foto profil/bukti izin/foto logbook) batasnya 20MB
+  padahal payload Vercel maks ~4,5MB: file 5-20MB gagal di platform
+  tanpa pesan aplikasi. Kini 4MB dengan pesan jelas (gambar hasil
+  kompresi client jauh di bawah itu).
+- PgCalendarRepository getAdminStats/getUpcomingEvents dan default
+  tanggal halaman Ekspor memakai tanggal UTC; jam 00.00-06.59 WIB
+  event hari ini terhitung belum mendatang dan ekspor kurang sehari.
+  Kini todayISODate (WIB).
+
 ## 2026-12-31 — Modal hak akses teks tidak kepotong (QA)
 - Temuan QA visual: modal Hak Akses mewarisi white-space:nowrap dan
   rata tengah dari sel tabel, teks petunjuk/deskripsi kepotong di

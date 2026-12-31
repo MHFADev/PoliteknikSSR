@@ -21,6 +21,7 @@ import {
   type ExportColumn,
 } from "@/lib/export-data";
 import { Button } from "@/components/ui/Button";
+import { shiftISODate, todayISODate } from "@/lib/utils";
 import { Card, CardHeader } from "@/components/ui/Card";
 import styles from "@/styles/pages/dashboard/admin/Export.module.css";
 
@@ -30,14 +31,10 @@ export default function AdminExportPage() {
   const [loadingKey, setLoadingKey] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
   const [format, setFormat] = useState<FormatType>("xlsx");
-  const [dateFrom, setDateFrom] = useState(() => {
-    const d = new Date();
-    d.setMonth(d.getMonth() - 1);
-    return d.toISOString().slice(0, 10);
-  });
-  const [dateTo, setDateTo] = useState(() =>
-    new Date().toISOString().slice(0, 10),
-  );
+  // Default tanggal WIB (bukan UTC/perangkat): jam 00.00-06.59 WIB
+  // tanggal UTC masih kemarin, ekspor "sampai hari ini" kurang sehari.
+  const [dateFrom, setDateFrom] = useState(() => shiftISODate(todayISODate(), -30));
+  const [dateTo, setDateTo] = useState(() => todayISODate());
 
   function triggerExport<T extends Record<string, unknown>>(
     rows: T[],

@@ -12,7 +12,7 @@ import { requireCaller, ACCESS_DENIED } from "@/lib/auth/guard";
 const ALLOWED_BUCKETS = ["avatars", "leave-proofs", "logbook_photos"] as const;
 const ALLOWED_EXTS = [".jpg", ".jpeg", ".png", ".gif", ".webp"];
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp", "image/jpg"];
-const MAX_FILE_BYTES = 20 * 1024 * 1024; // batas existing uploadToGitHub
+const MAX_FILE_BYTES = 4 * 1024 * 1024; // payload Vercel maks ~4,5MB; gambar hasil kompresi client jauh di bawah ini
 
 export async function POST(req: NextRequest) {
   try {
@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "File tidak valid" }, { status: 400 });
     }
     if (file.size > MAX_FILE_BYTES) {
-      return NextResponse.json({ error: "Ukuran file maksimal 20MB" }, { status: 400 });
+      return NextResponse.json({ error: "Ukuran file maksimal 4MB" }, { status: 400 });
     }
     const bytes = Buffer.from(await file.arrayBuffer());
     const sniff = bytes.subarray(0, 12);
