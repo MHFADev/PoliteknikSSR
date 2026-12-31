@@ -413,3 +413,34 @@
   .detailGrid{grid-template-columns:1fr}
   .detailWide{grid-column:auto}
 }
+
+/* ── Pencarian + saringan pengguna (QA sesi 10) ── */
+.filterBar{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:10px}
+.filterField{display:flex;flex-direction:column;gap:5px;flex:1 1 150px;min-width:0}
+.filterField:first-child{flex:2 1 240px}
+.filterField span{font-size:12.5px;font-weight:700;color:var(--muted-foreground,#475569)}
+.filterField input,.filterField select{
+  min-height:48px;width:100%;padding:0 12px;border-radius:10px;
+  border:1px solid var(--color-outline,#cbd5e1);
+  background:var(--color-surface,#fff);color:var(--foreground,#0f172a);
+  font-size:14.5px;
+}
+.filterField input:focus-visible,.filterField select:focus-visible{
+  outline:2px solid #2563eb;outline-offset:1px;border-color:#2563eb;
+}
+.filterButton{
+  min-height:48px;padding:0 22px;border:0;border-radius:10px;cursor:pointer;
+  background:#2563eb;color:#fff;font-size:14.5px;font-weight:700;
+}
+.filterButton:hover{background:#1d4ed8}
+.filterReset{
+  min-height:48px;display:inline-flex;align-items:center;padding:0 14px;
+  border-radius:10px;border:1px solid var(--color-outline,#cbd5e1);
+  color:#1d4ed8;font-size:14.5px;font-weight:700;text-decoration:none;
+}
+.filterCount{font-size:13.5px;color:var(--muted-foreground,#475569);margin:0 0 12px}
+@media (max-width:640px){
+  .filterField{flex:1 1 130px}
+  .filterField:first-child{flex:1 1 100%}
+  .filterButton{flex:1 1 120px}
+}

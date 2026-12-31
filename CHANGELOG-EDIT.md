@@ -1,3 +1,12 @@
+## 2026-12-31 — Pencarian + saringan Kelola Pengguna (QA)
+- Temuan QA sesi 9: Kelola Pengguna tidak punya pencarian/filter,
+  admin harus scroll manual — makin berat saat pengguna bertambah.
+- Kini ada cari nama/NIS/NIP/kelas/jurusan/asal sekolah + saringan
+  role (siswa/pembimbing/admin) dan status (aktif/menunggu/diblokir),
+  dengan hitungan "Menampilkan X dari Y pengguna", tombol Reset, dan
+  empty-state bila tidak ada yang cocok. Saringan lewat query string
+  server-side: awet saat refresh/back, tanpa mengubah hak akses.
+
 ## 2026-12-31 — Modal konfirmasi teks tidak kepotong (QA)
 - Temuan QA visual sesi 9: modal konfirmasi Kelola Pengguna (Blokir/
   Hapus/Paksa Logout/Ubah Role) mewarisi white-space:nowrap dan rata

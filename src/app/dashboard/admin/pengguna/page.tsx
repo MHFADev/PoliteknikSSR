@@ -38,7 +38,7 @@ type Profile = {
   study_programs: { nama: string; school_name?: string | null } | null;
 };
 
-export default async function AdminUsersPage() {
+export default async function AdminUsersPage({ searchParams }: { searchParams?: { q?: string; role?: string; status?: string } }) {
   const db = createDbClient();
 
   const currentUser = await getSessionUser();
@@ -61,7 +61,7 @@ export default async function AdminUsersPage() {
     ({ data } = await db.from("profiles").select(baseSelect.replace("nama, school_name", "nama").replace("school_name,", ""))
       .neq("role", "owner").neq("role", "root").order("created_at", { ascending: false }));
   }
-  const profiles = (data ?? []) as unknown as Profile[];
+  const allProfiles = (data ?? []) as unknown as Profile[];
 
   const myPermissions = myProfile
     ? effectivePermissions(myProfile.role as never, (myProfile as {custom_permissions?: unknown}).custom_permissions ?? null)
@@ -92,6 +92,19 @@ export default async function AdminUsersPage() {
   function schoolOf(p: Profile) {
     return p.school_name || p.study_programs?.school_name || null;
   }
+
+  const q = (searchParams?.q ?? "").trim().toLowerCase().slice(0, 80);
+  const roleFilter = ["siswa", "pembimbing", "admin"].includes(searchParams?.role ?? "") ? searchParams!.role! : "";
+  const statusFilter = ["aktif", "menunggu", "diblokir"].includes(searchParams?.status ?? "") ? searchParams!.status! : "";
+  const isFiltered = Boolean(q || roleFilter || statusFilter);
+  const profiles = allProfiles.filter((p) => {
+    if (roleFilter && p.role !== roleFilter) return false;
+    if (statusFilter && statusOf(p).short.toLowerCase() !== statusFilter) return false;
+    if (!q) return true;
+    const hay = [p.full_name, p.identity_number, p.kelas, jurusanOf(p), schoolOf(p), p.role]
+      .filter(Boolean).join(" ").toLowerCase();
+    return q.split(/\s+/).every((w) => hay.includes(w));
+  });
 
   function avatar(p: Profile) {
     return (
@@ -165,7 +178,7 @@ export default async function AdminUsersPage() {
       <Card className={styles.outerCard}>
         <CardHeader title="Daftar Pengguna" action={canManageUsers ? <span style={{display:"inline-flex",gap:8,flexWrap:"wrap"}}><AddMentorModal /><AddStudentModal /></span> : undefined} />
 
-        {profiles.length === 0 ? (
+        {allProfiles.length === 0 ? (
           <div className={styles.emptyState}>
             <p>Belum ada pengguna.</p>
             <p className={styles.emptyHint}>
@@ -175,6 +188,41 @@ export default async function AdminUsersPage() {
           </div>
         ) : (
           <>
+            <form method="get" className={styles.filterBar} role="search" aria-label="Cari dan saring pengguna">
+              <label className={styles.filterField}>
+                <span>Cari pengguna</span>
+                <input type="search" name="q" defaultValue={searchParams?.q ?? ""} placeholder="Nama, NIS/NIP, kelas, jurusan, sekolah" autoComplete="off" />
+              </label>
+              <label className={styles.filterField}>
+                <span>Role</span>
+                <select name="role" defaultValue={roleFilter}>
+                  <option value="">Semua role</option>
+                  <option value="siswa">Siswa</option>
+                  <option value="pembimbing">Pembimbing</option>
+                  <option value="admin">Admin</option>
+                </select>
+              </label>
+              <label className={styles.filterField}>
+                <span>Status</span>
+                <select name="status" defaultValue={statusFilter}>
+                  <option value="">Semua status</option>
+                  <option value="aktif">Aktif</option>
+                  <option value="menunggu">Menunggu</option>
+                  <option value="diblokir">Diblokir</option>
+                </select>
+              </label>
+              <button type="submit" className={styles.filterButton}>Cari</button>
+              {isFiltered && <a href="/dashboard/admin/pengguna" className={styles.filterReset}>Reset</a>}
+            </form>
+            <p className={styles.filterCount} role="status">
+              Menampilkan {profiles.length} dari {allProfiles.length} pengguna{isFiltered ? " sesuai saringan" : ""}.
+            </p>
+            {profiles.length === 0 ? (
+              <div className={styles.emptyState}>
+                <p>Tidak ada pengguna yang cocok.</p>
+                <p className={styles.emptyHint}>Coba kata kunci lain, atau <a href="/dashboard/admin/pengguna">reset saringan</a> untuk melihat semua pengguna.</p>
+              </div>
+            ) : (<>
             {/* Desktop / tablet lebar: tabel */}
             <div className={styles.tableWrapper}>
               <table className={styles.table}>
@@ -294,6 +342,7 @@ export default async function AdminUsersPage() {
                 );
               })}
             </ul>
+            </>)}
           </>
         )}
       </Card>
