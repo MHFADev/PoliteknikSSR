@@ -19,7 +19,7 @@ import { fetchAllRows } from "@/lib/repositories/paginate";
 
 export type { PrakerinRecapData } from "@/lib/types";
 
-const MAX_FILE_BYTES = 20 * 1024 * 1024; // sama dengan batas uploadFile
+const MAX_FILE_BYTES = 4 * 1024 * 1024; // payload server action Vercel maks ~4,5MB
 const ALLOWED_FILE_EXTS = [".pdf", ".jpg", ".jpeg", ".png", ".gif", ".webp"];
 const ALLOWED_FILE_TYPES = [
   "application/pdf",
@@ -38,7 +38,7 @@ function validateDocumentFile(file: unknown): { file: File } | { error: string }
     return { error: "File tidak valid." };
   }
   if (f.size > MAX_FILE_BYTES) {
-    return { error: "Ukuran file maksimal 20MB." };
+    return { error: "Ukuran file maksimal 4MB." };
   }
   const ext = "." + f.name.split(".").pop()?.toLowerCase();
   if (!ALLOWED_FILE_EXTS.includes(ext)) {
@@ -49,6 +49,24 @@ function validateDocumentFile(file: unknown): { file: File } | { error: string }
     return { error: "Tipe file tidak diizinkan. Gunakan PDF atau gambar (JPG, PNG, GIF, WEBP)." };
   }
   return { file: f };
+}
+
+/** Isi file harus benar-benar PDF/gambar sesuai ekstensinya (magic bytes). */
+async function hasValidMagicBytes(file: File): Promise<boolean> {
+  const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+  const ascii = (from: number, to: number) =>
+    String.fromCharCode(...head.slice(from, to));
+  const ext = "." + file.name.split(".").pop()?.toLowerCase();
+  if (ext === ".pdf") return ascii(0, 5) === "%PDF-";
+  if (ext === ".jpg" || ext === ".jpeg")
+    return head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
+  if (ext === ".png")
+    return [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every(
+      (b, i) => head[i] === b
+    );
+  if (ext === ".gif") return ascii(0, 4) === "GIF8";
+  if (ext === ".webp") return ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP";
+  return false;
 }
 
 /**
@@ -91,6 +109,9 @@ export async function sendCertificate(
     const validFile = validateDocumentFile(formData?.get?.("file"));
     if ("error" in validFile) return { success: false, message: validFile.error };
     const file = validFile.file;
+    if (!(await hasValidMagicBytes(file))) {
+      return { success: false, message: "Isi file tidak sesuai formatnya. Gunakan PDF atau gambar asli." };
+    }
 
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
@@ -144,6 +165,9 @@ export async function sendPrakerinRecap(
     if (file && file.size > 0) {
       const validFile = validateDocumentFile(file);
       if ("error" in validFile) return { success: false, message: validFile.error };
+      if (!(await hasValidMagicBytes(validFile.file))) {
+        return { success: false, message: "Isi file tidak sesuai formatnya. Gunakan PDF atau gambar asli." };
+      }
       const arrayBuffer = await validFile.file.arrayBuffer();
       const buffer = Buffer.from(arrayBuffer);
       const result = await uploadFile(buffer, validFile.file.name, "student-documents", studentId);

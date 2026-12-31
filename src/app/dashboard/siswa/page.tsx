@@ -49,9 +49,8 @@ export default async function SiswaOverviewPage() {
 
   const profile = await getCallerProfile(user!.id);
 
-  const startOfMonth = new Date();
-  startOfMonth.setDate(1);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayISODate();
+  const startOfMonth = `${today.slice(0, 7)}-01T00:00:00+07:00`;
   const yearAgo = new Date();
   yearAgo.setFullYear(yearAgo.getFullYear() - 1);
   const yearAhead = new Date();
@@ -75,7 +74,7 @@ export default async function SiswaOverviewPage() {
       .select("id", { count: "exact", head: true })
       .eq("student_id", user!.id)
       .eq("status", "hadir")
-      .gte("scanned_at", startOfMonth.toISOString()),
+      .gte("scanned_at", startOfMonth),
     db
       .from("leave_requests")
       .select("id", { count: "exact", head: true })

@@ -31,16 +31,15 @@ import {
 } from "@coolicons/react/duotone/round";
 import styles from "@/styles/pages/dashboard/pembimbing/Overview.module.css";
 import { getSessionUser } from "@/lib/auth/session";
+import { shiftISODate, todayISODate, wibDateKey } from "@/lib/utils";
 
 export default async function PembimbingOverviewPage() {
   const db = createDbClient();
 
   const user = await getSessionUser();
 
-  const today = new Date().toISOString().slice(0, 10);
-  const sevenDaysAgo = new Date();
-  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
-  const sevenDaysAgoStr = sevenDaysAgo.toISOString().slice(0, 10);
+  const today = todayISODate();
+  const sevenDaysAgoStr = shiftISODate(today, -6);
 
   // ─── Ambil daftar siswa bimbingan dulu ────────────────────────────
   const { data: mentorStudents } = await db
@@ -68,7 +67,7 @@ export default async function PembimbingOverviewPage() {
       .from("attendance_records")
       .select("status, scanned_at, student_id")
       .in("student_id", mIds)
-      .gte("scanned_at", `${today}T00:00:00`),
+      .gte("scanned_at", `${today}T00:00:00+07:00`),
     db
       .from("leave_requests")
       .select("*", { count: "exact", head: true })
@@ -78,7 +77,7 @@ export default async function PembimbingOverviewPage() {
       .from("attendance_records")
       .select("status, scanned_at, student_id")
       .in("student_id", mIds)
-      .gte("scanned_at", sevenDaysAgo.toISOString()),
+      .gte("scanned_at", `${sevenDaysAgoStr}T00:00:00+07:00`),
     db
       .from("leave_requests")
       .select("type, start_date, end_date, status, student_id")
@@ -103,13 +102,13 @@ export default async function PembimbingOverviewPage() {
   // ─── Trend Map (7 hari) ────────────────────────────────────────────
   const trendMap = new Map<string, AttendanceTrendPoint>();
   for (let i = 6; i >= 0; i--) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
+    const dateKey = shiftISODate(today, -i);
     const label = new Intl.DateTimeFormat("id-ID", {
       day: "2-digit",
       month: "short",
-    }).format(d);
-    trendMap.set(d.toISOString().slice(0, 10), {
+      timeZone: "UTC",
+    }).format(new Date(`${dateKey}T00:00:00Z`));
+    trendMap.set(dateKey, {
       date: label,
       hadir: 0,
       telat: 0,
@@ -119,7 +118,7 @@ export default async function PembimbingOverviewPage() {
   }
 
   myWeekRecords?.forEach((r) => {
-    const key = r.scanned_at.slice(0, 10);
+    const key = wibDateKey(r.scanned_at);
     const point = trendMap.get(key);
     if (point) {
       if (r.status === "hadir") point.hadir += 1;
@@ -128,10 +127,11 @@ export default async function PembimbingOverviewPage() {
   });
 
   weekLeaves?.forEach((leave) => {
-    const start = new Date(leave.start_date);
-    const end = new Date(leave.end_date);
-    for (const d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-      const key = d.toISOString().slice(0, 10);
+    for (
+      let key = leave.start_date.slice(0, 10);
+      key <= leave.end_date.slice(0, 10);
+      key = shiftISODate(key, 1)
+    ) {
       const point = trendMap.get(key);
       if (point) point.izin += 1;
     }

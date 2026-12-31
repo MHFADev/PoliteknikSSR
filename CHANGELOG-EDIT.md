@@ -1,3 +1,13 @@
+## 2026-12-31 — Tanggal beranda WIB + validasi dokumen sertifikat (QA)
+- Temuan QA kode: beranda admin/pembimbing/siswa memakai tanggal UTC
+  untuk statistik "hari ini", tren 7 hari, dan awal bulan; jam
+  00.00-06.59 WIB yang tampil data kemarin. todayISODate kini WIB,
+  batas query presensi eksplisit +07:00, bucket tren per tanggal WIB.
+- Dokumen sertifikat/rekap: isi file kini dicek magic bytes sesuai
+  ekstensi (PDF/JPG/PNG/GIF/WEBP), batas 20MB diturunkan ke 4MB
+  karena payload server action Vercel maks ~4,5MB (file lebih besar
+  sebelumnya gagal tanpa pesan jelas).
+
 ## 2026-12-31 — Tanggal sesi QR pakai WIB (QA)
 - Temuan QA kode: generateTodaySession memakai tanggal UTC,
   sedangkan getTodaySession dan presensi GPS otomatis memakai

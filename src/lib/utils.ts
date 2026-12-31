@@ -43,5 +43,21 @@ export function formatDate(date: string | Date, withTime = false) {
  * @returns String tanggal (e.g. "2026-07-11")
  */
 export function todayISODate() {
-  return new Date().toISOString().slice(0, 10);
+  // Tanggal WIB (UTC+7), bukan UTC/perangkat: jam 00.00-06.59 WIB
+  // tanggal UTC masih kemarin, statistik "hari ini" jadi salah hari.
+  return new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+/** Geser tanggal YYYY-MM-DD sebanyak `days` hari (aritmetika UTC, bebas zona). */
+export function shiftISODate(date: string, days: number) {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Tanggal WIB (YYYY-MM-DD) dari timestamp ISO, mis. scanned_at UTC. */
+export function wibDateKey(iso: string) {
+  return new Date(new Date(iso).getTime() + 7 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
 }

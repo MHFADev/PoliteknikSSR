@@ -40,7 +40,7 @@ import {
   GraduationCap as GraduationCapDuo,
   Users as UsersDuo,
 } from "@coolicons/react/duotone/round";
-import { formatDate } from "@/lib/utils";
+import { formatDate, shiftISODate, todayISODate, wibDateKey } from "@/lib/utils";
 import Link from "next/link";
 import { StatusIcon } from "@/components/ui/StatusBadge";
 import styles from "@/styles/pages/dashboard/admin/Overview.module.css";
@@ -58,10 +58,8 @@ export default async function AdminOverviewPage() {
     .single();
 
   const schedule = await getAttendanceSettings();
-  const today = new Date().toISOString().slice(0, 10);
-  const sevenDaysAgo = new Date();
-  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
-  const sevenDaysAgoStr = sevenDaysAgo.toISOString().slice(0, 10);
+  const today = todayISODate();
+  const sevenDaysAgoStr = shiftISODate(today, -6);
   const yearAgo = new Date();
   yearAgo.setFullYear(yearAgo.getFullYear() - 1);
   const yearAhead = new Date();
@@ -92,7 +90,7 @@ export default async function AdminOverviewPage() {
     db
       .from("attendance_records")
       .select("status, student_id, scanned_at")
-      .gte("scanned_at", `${today}T00:00:00`),
+      .gte("scanned_at", `${today}T00:00:00+07:00`),
     db
       .from("leave_requests")
       .select("id", { count: "exact", head: true })
@@ -100,7 +98,7 @@ export default async function AdminOverviewPage() {
     db
       .from("attendance_records")
       .select("status, scanned_at, student_id")
-      .gte("scanned_at", sevenDaysAgo.toISOString()),
+      .gte("scanned_at", `${sevenDaysAgoStr}T00:00:00+07:00`),
     db
       .from("calendar_events")
       .select("id, title, event_date, tipe")
@@ -212,13 +210,12 @@ export default async function AdminOverviewPage() {
   // ─── Trend Map (7 hari) ────────────────────────────────────────────
   const trendMap = new Map<string, AttendanceTrendPoint>();
   for (let i = 6; i >= 0; i--) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    const dateKey = d.toISOString().slice(0, 10);
+    const dateKey = shiftISODate(today, -i);
     const label = new Intl.DateTimeFormat("id-ID", {
       day: "2-digit",
       month: "short",
-    }).format(d);
+      timeZone: "UTC",
+    }).format(new Date(`${dateKey}T00:00:00Z`));
     trendMap.set(dateKey, {
       date: label,
       hadir: 0,
@@ -229,7 +226,7 @@ export default async function AdminOverviewPage() {
   }
 
   weekRecords?.forEach((r) => {
-    const key = r.scanned_at.slice(0, 10);
+    const key = wibDateKey(r.scanned_at);
     const point = trendMap.get(key);
     if (point) {
       if (r.status === "hadir") point.hadir += 1;
@@ -238,10 +235,11 @@ export default async function AdminOverviewPage() {
   });
 
   weekLeaves?.forEach((leave) => {
-    const start = new Date(leave.start_date);
-    const end = new Date(leave.end_date);
-    for (const d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-      const key = d.toISOString().slice(0, 10);
+    for (
+      let key = leave.start_date.slice(0, 10);
+      key <= leave.end_date.slice(0, 10);
+      key = shiftISODate(key, 1)
+    ) {
       const point = trendMap.get(key);
       if (point) point.izin += 1;
     }
