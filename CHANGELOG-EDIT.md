@@ -1,3 +1,13 @@
+## 2026-12-31 — Sidebar admin ringkas berkelompok
+- Menu admin/owner dikelompokkan Pantau (Dashboard, Rekap Absensi,
+  Kalender, Generate QR), Kelola (Pengguna, Izin, Kegiatan, Upload,
+  Kelas, Program Studi), Laporan + Pengaturan dilipat jelas
+  ("N menu", bisa dibuka, grup aktif otomatis terbuka).
+- Footer sidebar satu baris: profil ringkas + ikon Tentang/Keluar,
+  tidak lagi menutupi scroll menu. Indikator gradasi + chevron
+  saat menu masih bisa di-scroll. Logo lebih kecil.
+- Sheet Lainnya mobile = semua menu di luar bottom nav.
+
 ## 2026-12-31 — Scope pembimbing: logbook + izin hanya bimbingan (QA)
 - Temuan QA: halaman Penilaian Logbook pembimbing menampilkan
   logbook SEMUA siswa (query tanpa filter), halaman Persetujuan

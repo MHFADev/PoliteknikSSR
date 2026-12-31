@@ -24,23 +24,25 @@ export type NavItem = { href: string; label: string; icon: AppIcon; group?: stri
 // Admin/owner/root berbagi menu yang sama; hak akses per menu
 // disaring filterNavByPermissions (mis. Lokasi GPS butuh
 // locations.manage, yang memang hak operasional admin).
+// Urutan admin dari yang paling sering dibuka untuk memantau PKL:
+// Pantau (harian) -> Kelola -> Laporan -> Pengaturan (jarang).
 const ADMIN_NAV: NavItem[] = [
-  { href: "/dashboard/admin",            label: "Dashboard",           icon: LayoutDashboard, group: "Utama" },
-  { href: "/dashboard/admin/absensi",     label: "Rekap Absensi",      icon: FileText, group: "Manajemen" },
-  { href: "/dashboard/admin/pengguna",    label: "Kelola Pengguna",    icon: Users, group: "Manajemen" },
-  { href: "/dashboard/admin/study-programs", label: "Program Studi",   icon: GraduationCap, group: "Manajemen" },
-  { href: "/dashboard/admin/kelas",        label: "Kelola Kelas",      icon: ListOrdered, group: "Manajemen" },
-  { href: "/dashboard/admin/sertifikat-rekap", label: "Sertifikat & Nilai", icon: Award, group: "Manajemen" },
-  { href: "/dashboard/admin/qr",          label: "Generate QR",        icon: QrCode, group: "Manajemen" },
-  { href: "/dashboard/admin/izin",        label: "Data Izin",          icon: FileText, group: "Data" },
-  { href: "/dashboard/admin/kegiatan-harian", label: "Data Kegiatan",  icon: NotebookPen, group: "Data" },
-  { href: "/dashboard/admin/upload-siswa", label: "Upload Siswa", icon: FileText, group: "Data" },
-  { href: "/dashboard/admin/kalender",    label: "Kalender PKL",       icon: CalendarDays, group: "Data" },
-  { href: "/dashboard/admin/broadcast",   label: "Broadcast",          icon: Megaphone, group: "Komunikasi" },
-  { href: "/dashboard/admin/lokasi",      label: "Lokasi GPS",         icon: MapPin, group: "Laporan" },
+  { href: "/dashboard/admin",            label: "Dashboard",           icon: LayoutDashboard, group: "Pantau" },
+  { href: "/dashboard/admin/absensi",     label: "Rekap Absensi",      icon: FileText, group: "Pantau" },
+  { href: "/dashboard/admin/kalender",    label: "Kalender PKL",       icon: CalendarDays, group: "Pantau" },
+  { href: "/dashboard/admin/qr",          label: "Generate QR",        icon: QrCode, group: "Pantau" },
+  { href: "/dashboard/admin/pengguna",    label: "Kelola Pengguna",    icon: Users, group: "Kelola" },
+  { href: "/dashboard/admin/izin",        label: "Data Izin",          icon: FileText, group: "Kelola" },
+  { href: "/dashboard/admin/kegiatan-harian", label: "Data Kegiatan",  icon: NotebookPen, group: "Kelola" },
+  { href: "/dashboard/admin/upload-siswa", label: "Upload Siswa", icon: FileText, group: "Kelola" },
+  { href: "/dashboard/admin/kelas",        label: "Kelola Kelas",      icon: ListOrdered, group: "Kelola" },
+  { href: "/dashboard/admin/study-programs", label: "Program Studi",   icon: GraduationCap, group: "Kelola" },
   { href: "/dashboard/admin/export",      label: "Ekspor Data",        icon: Download, group: "Laporan" },
-  { href: "/dashboard/admin/profile",     label: "Profil Saya",        icon: UserCircle, group: "Akun" },
-  { href: "/dashboard/admin/settings",    label: "Pengaturan",         icon: Settings, group: "Akun" },
+  { href: "/dashboard/admin/sertifikat-rekap", label: "Sertifikat & Nilai", icon: Award, group: "Laporan" },
+  { href: "/dashboard/admin/broadcast",   label: "Broadcast",          icon: Megaphone, group: "Pengaturan" },
+  { href: "/dashboard/admin/lokasi",      label: "Lokasi GPS",         icon: MapPin, group: "Pengaturan" },
+  { href: "/dashboard/admin/profile",     label: "Profil Saya",        icon: UserCircle, group: "Pengaturan" },
+  { href: "/dashboard/admin/settings",    label: "Pengaturan Sistem",  icon: Settings, group: "Pengaturan" },
 ];
 
 export const NAV: Record<string, NavItem[]> = {
@@ -91,13 +93,13 @@ export const MAIN_NAV: Record<string, NavItem[]> = {
   root: ADMIN_MAIN_NAV,
 };
 
-export const MORE_NAV: Record<string, NavItem[]> = {
-  siswa: NAV.siswa.slice(4),
-  pembimbing: NAV.pembimbing.slice(3),
-  admin: NAV.admin.slice(4),
-  owner: NAV.owner.slice(4),
-  root: NAV.root.slice(4),
-};
+// Sheet "Lainnya" = semua menu di luar bottom nav, apa pun urutannya.
+export const MORE_NAV: Record<string, NavItem[]> = Object.fromEntries(
+  Object.keys(NAV).map((role) => [
+    role,
+    NAV[role].filter((i) => !MAIN_NAV[role].some((m) => m.href === i.href)),
+  ])
+);
 import type { PermissionKey } from "@/lib/auth/permissions";
 /** Menu yang butuh hak akses tertentu; tanpa hak, menu disembunyikan. */
 export const NAV_PERMISSION: Record<string, PermissionKey> = {
