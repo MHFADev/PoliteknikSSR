@@ -1,3 +1,10 @@
+## 2026-12-31 — Modal konfirmasi teks tidak kepotong (QA)
+- Temuan QA visual sesi 9: modal konfirmasi Kelola Pengguna (Blokir/
+  Hapus/Paksa Logout/Ubah Role) mewarisi white-space:nowrap dan rata
+  tengah dari sel tabel, pesan kepotong di tepi kanan modal — akar
+  sama dengan modal hak akses. ConfirmDialog kini reset rata kiri +
+  wrap normal untuk semua pemakai.
+
 ## 2026-12-31 — Paksa logout tidak blank, korban balik login cepat
 - Akar: BlockedWatcher hanya ada di 3 layout dashboard dan hanya
   polling 15 detik. Korban di /absen, /complete-profile,

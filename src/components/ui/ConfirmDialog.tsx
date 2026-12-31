@@ -92,6 +92,11 @@ export function ConfirmDialog({
               border: "1px solid var(--color-outline, #E2E8F0)",
               boxShadow: "0 20px 60px rgba(0, 0, 0, 0.15)",
               padding: "1.5rem",
+              // Dialog sering dirender di dalam sel tabel (nowrap + rata
+              // tengah); tanpa reset ini judul/pesan kepotong tepi kanan.
+              textAlign: "left",
+              whiteSpace: "normal",
+              overflowWrap: "anywhere",
             }}
             initial={{ opacity: 0, y: 24, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
