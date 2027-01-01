@@ -190,11 +190,11 @@ export function SettingsForm({ role }: SettingsFormProps) {
    * ToggleSwitch — Komponen toggle on/off internal
    * Menggunakan div + button pattern, tanpa dependensi tambahan.
    *
-   * @param key   - Nama field settings
+   * @param settingKey - Nama field settings
    * @param label - Label yang ditampilkan
    * @param desc  - Deskripsi opsional di bawah label
    */
-  const ToggleSwitch = ({ key: settingKey, label, desc }: { key: string; label: string; desc?: string }) => (
+  const ToggleSwitch = ({ settingKey, label, desc }: { settingKey: string; label: string; desc?: string }) => (
     <div className={styles.toggleRow}>
       <div>
         <div className={styles.toggleLabel}>{label}</div>
@@ -285,9 +285,9 @@ export function SettingsForm({ role }: SettingsFormProps) {
               </button>
             </div>
 
-            <ToggleSwitch key="notifications" label="Notifikasi Aplikasi" desc="Terima notifikasi dari aplikasi" />
-            <ToggleSwitch key="compactMode" label="Mode Ringkas" desc="Tampilkan informasi secara lebih ringkas" />
-            <ToggleSwitch key="dailyReminder" label="Pengingat Harian" desc="Dapatkan pengingat untuk mengisi kegiatan harian" />
+            <ToggleSwitch settingKey="notifications" label="Notifikasi Aplikasi" desc="Terima notifikasi dari aplikasi" />
+            <ToggleSwitch settingKey="compactMode" label="Mode Ringkas" desc="Tampilkan informasi secara lebih ringkas" />
+            <ToggleSwitch settingKey="dailyReminder" label="Pengingat Harian" desc="Dapatkan pengingat untuk mengisi kegiatan harian" />
           </Card>
 
           <Card variant="skylearn">
@@ -324,17 +324,17 @@ export function SettingsForm({ role }: SettingsFormProps) {
             </p>
 
             <ToggleSwitch
-              key="notifyNewLeaveRequest"
+              settingKey="notifyNewLeaveRequest"
               label="Notifikasi Pengajuan Izin Baru"
               desc="Dapatkan notifikasi saat siswa mengajukan izin baru"
             />
             <ToggleSwitch
-              key="notifyNewLogbook"
+              settingKey="notifyNewLogbook"
               label="Notifikasi Kegiatan Harian Baru"
               desc="Dapatkan notifikasi saat siswa mengisi kegiatan harian"
             />
             <ToggleSwitch
-              key="notifications"
+              settingKey="notifications"
               label="Notifikasi Email"
               desc="Terima notifikasi melalui email"
             />
@@ -464,7 +464,7 @@ export function SettingsForm({ role }: SettingsFormProps) {
               Atur notifikasi sistem untuk pengguna.
             </p>
 
-            <ToggleSwitch key="notifications" label="Notifikasi Sistem" desc="Kirim notifikasi sistem ke semua pengguna" />
+            <ToggleSwitch settingKey="notifications" label="Notifikasi Sistem" desc="Kirim notifikasi sistem ke semua pengguna" />
           </Card>
 
           {/* 🔥 Theme toggle: Terang / Gelap - untuk admin */}

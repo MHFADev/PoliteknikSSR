@@ -1,3 +1,12 @@
+## 2027-01-01 — Toggle pengaturan berfungsi per kunci (QA)
+- Temuan QA sesi 17: semua toggle Pengaturan (Notifikasi, Mode
+  Ringkas, Pengingat Harian, notifikasi pembimbing/admin) berbagi
+  satu kunci kosong karena prop bernama `key` — prop cadangan React
+  yang tidak diteruskan ke komponen. Klik satu toggle menyalakan
+  semuanya, dan Simpan tidak menyimpan apa pun (reload balik mati).
+- Prop diganti nama jadi `settingKey` di definisi dan semua pemakai;
+  tiap toggle kini berdiri sendiri dan tersimpan per pengguna.
+
 ## 2026-12-31 — Pencarian + saringan Kelola Pengguna (QA)
 - Temuan QA sesi 9: Kelola Pengguna tidak punya pencarian/filter,
   admin harus scroll manual — makin berat saat pengguna bertambah.
