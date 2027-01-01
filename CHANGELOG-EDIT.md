@@ -1,3 +1,11 @@
+## 2027-01-01 — Manual siswa: pilih pembimbing sebelum absen
+- QA sesi 16 membuktikan absensi hanya bisa sesudah siswa memilih
+  pembimbing, tapi manual siswa tidak menyebut gerbang itu.
+- Bab 1 jadi urutan hari pertama: daftar → disetujui admin → login →
+  Profil Saya pilih Pembimbing PKL dulu → foto profil → absensi.
+  Bab presensi + bab presensi gagal menegaskan syarat yang sama.
+- PDF Manual Book Siswa diperbarui isi yang sama (edisi 1 Jan 2027).
+
 ## 2027-01-01 — Toggle pengaturan berfungsi per kunci (QA)
 - Temuan QA sesi 17: semua toggle Pengaturan (Notifikasi, Mode
   Ringkas, Pengingat Harian, notifikasi pembimbing/admin) berbagi
